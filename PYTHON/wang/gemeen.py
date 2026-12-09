@@ -121,6 +121,27 @@ def wnum(v):
     return ("-" if v < 0 else " ") + s + " "
 
 
+def cnv(v, img):
+    """CONVERT getal TO alfa,(image): zoals PRINTUSING maar met voorloopnullen (CONVERT 406291923 TO
+    (##########) = '0406291923'); komma's en punten blijven op hun plaats."""
+    teken = img[0] if img[0] in "+-" else ""
+    kern = img[1:] if teken else img
+    geh, _, dec_img = kern.partition(".")
+    dec = dec_img.count("#")
+    s = f"{abs(float(v)):.{dec}f}"
+    ig, _, fd = s.partition(".")
+    n = geh.count("#")
+    if len(ig) > n:
+        return "#" * len(img)
+    cijfers = iter(ig.rjust(n, "0"))
+    uit = "".join(next(cijfers) if ch == "#" else ch for ch in geh)
+    if dec_img or "." in kern:
+        uit += "." + fd
+    if teken:
+        uit = ("-" if float(v) < 0 else ("+" if teken == "+" else " ")) + uit
+    return uit
+
+
 def tab(s, kol):
     """TAB(kol): aanvullen met spaties tot kolom kol (niets als de regel al voorbij kol staat)."""
     return s if len(s) >= kol else s.ljust(kol)

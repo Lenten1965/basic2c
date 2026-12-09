@@ -8,7 +8,8 @@ lege regel), nieuw blad (HEX(0C)) na 54 regels, kop in breed schrift (HEX(0E)).
 WANGprint zoals global5: /k=1 /f=0 /LC. Alleen lezen (D19-kopie in BACKUP).
 De exportlijst (regels 4390-4560) en het doorlinken naar INVERKGR (QJ<>0) horen niet bij het menu.
 """
-from ..gemeen import Rapport, kies_uitvoer, lever_af, pu, tab, wnum
+from ..prijzen import wround
+from ..gemeen import Rapport, cnv, kies_uitvoer, lever_af, pu, tab, wnum
 from ..relaties import dc, relatie
 from ..wangbestand import unpack
 
@@ -41,7 +42,7 @@ def leveranciers(y0):
         s = list(r["S"])
         c6 = r["C"][6]
         s1 = int(c6 / 10) * 10 ** 9 + s[1]
-        s_ = "BE" + pu("#,###,###,###", s1)
+        s_ = "BE" + cnv(s1, "#,###,###,###")
         if y0 == 2 and s[3] == 0 and s[4] == 0:
             continue
         e3 = r["T2"][2]
@@ -49,7 +50,7 @@ def leveranciers(y0):
             s[3], s[4] = s[3] / 100, s[4] / 100
         s1l = list(s)
         if e3 != 1:  # BFR -> EURO (E1 = 1 sinds 2002)
-            s1l[3], s1l[4] = round(s1l[3] / E0, 2), round(s1l[4] / E0, 2)
+            s1l[3], s1l[4] = wround(s1l[3] / E0, 2), wround(s1l[4] / E0, 2)
         yield r["K"], r["N_ruw"], s_, r["P"][3], s1l[3], s1l[4]
 
 
@@ -69,7 +70,7 @@ def lijst(d, y0):
                 rap.blad()
             b += 1
             rap.p("\x0eAlfab lijst leveranciers - ALAIN ")
-            rap.p("\n")  # PRINT HEX(0A)
+            rap.p("")  # PRINT HEX(0A)
             rap.p("van levnr :" + wnum(a[6]) + "tot" + wnum(a[7]) + " Blz" + wnum(b) + " Dat: " + wnum(d1))
             kop = tab("", 85) + "LLST F !"
             kop = tab(kop, 94) + pu(P_, "OMZ VR JR")
@@ -78,7 +79,7 @@ def lijst(d, y0):
             rap.p("")
         rap.p(tab(tab(wnum(k), 10) + _t(n[1]), 45) + _t(n[4]))
         rap.p(pu(IMG, _t(n[2]), _t(n[3]), s_, p3, o3, o4))
-        rap.p("\n")  # PRINT HEX(0A)
+        rap.p("")  # PRINT HEX(0A)
         bln02 += 3
     rap.blad()
     return rap

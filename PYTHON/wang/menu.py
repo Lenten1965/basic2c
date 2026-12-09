@@ -55,7 +55,7 @@ PROG_MODULE = {
     "VRIJART0": "vrijart0", "CHEQKAS0": "cheqkas0", "BESTELB6": "bestelb6", "COPBEST6": "copbest6",
     "INBKBST7": "inbkbst7", "ENDART0": "endart0", "INVERKGR": "inverkgr", "FILEART1": "fileart1",
     "GBFLOPP1": "gbflopp1", "OFFERTES": "offertes", "ZKART4": "zkart4",
-    "LEVALFA": "levalfa",
+    "LEVALFA": "levalfa", "LEVFICH": "levfich",
 }
 
 # Niet meer in gebruik volgens Alain: niet omgezet (werkbons, verhuur, onderhoud, herstellingen, cheques, contracten)
