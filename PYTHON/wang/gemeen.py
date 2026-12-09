@@ -206,6 +206,77 @@ class Rapport:
         return pad
 
 
+def pus(image, *waarden):
+    """PRINTUSING zoals BASIC-2C wanneer er minder waarden dan velden zijn: de uitvoer stopt bij het
+    eerste veld zonder waarde (de tekst ervoor wordt nog afgedrukt)."""
+    uit, i, w = [], 0, list(waarden)
+    for m in _VELD.finditer(image):
+        uit.append(image[i:m.start()])
+        if not w:
+            return "".join(uit)
+        uit.append(_getal(w.pop(0), m.group(0)))
+        i = m.end()
+    uit.append(image[i:])
+    return "".join(uit)
+
+
+class WangUit:
+    """Printuitvoer zoals global5 ze naar PRINTER.TXT schrijft: PRINT = regel + CR/LF, HEX(0A) = enkel LF,
+    HEX(0C) = nieuw blad. tekst() = het bestand byte voor byte (voor de archieven op J:),
+    rapport(...) = een Rapport voor scherm/bestand/WANGprint."""
+
+    def __init__(self):
+        self.stukken = []
+
+    def p(self, s=""):
+        self.stukken.append(str(s) + "\r\n")
+
+    def lf(self, n=1):
+        self.stukken.append("\n" * n)
+
+    def ff(self):
+        self.stukken.append("\f")
+
+    def tekst(self):
+        return "".join(self.stukken)
+
+    def leeg(self):
+        return not self.stukken
+
+    def regels(self):
+        """Regels voor Rapport: een LF wordt een lege regel, FF een blad."""
+        uit, cur = [], ""
+        for ch in self.tekst():
+            if ch == "\r":
+                continue
+            if ch == "\n":
+                uit.append(cur)
+                cur = ""
+            elif ch == "\f":
+                if cur:
+                    uit.append(cur)
+                    cur = ""
+                uit.append("\f")
+            else:
+                cur += ch
+        if cur:
+            uit.append(cur)
+        return uit
+
+    def rapport(self, naam, **kw):
+        rap = Rapport(naam, **kw)
+        for r in self.regels():
+            if r == "\f":
+                rap.blad()
+            else:
+                rap.p(r)
+        return rap
+
+    def bewaar(self, pad):
+        os.makedirs(os.path.dirname(pad), exist_ok=True)
+        with open(pad, "w", encoding="cp1252", errors="replace", newline="") as f:
+            f.write(self.tekst())
+
 def kies_uitvoer(t, rij=2, kol=30):
     """Vervangt 'KEUZE PRINTER'. 1 = scherm, 2 = bestand, 3 = bestand + openen, 4 = printer, 0 = einde.
     Bij 4 wordt het printernummer onthouden in t.printer_nr (standaard: de printer van dit station)."""

@@ -116,7 +116,9 @@ def opdracht(bestand, nr, formulier=0, kopies=1, breed=False):
         cmd.append("?")  # voorbeeld op het scherm
     else:
         cmd += [f"/p=1{pr['lade']}", f"/pn={pr['windowsnaam']}"]
-    if breed:
+    if breed in ("LS", "/LS"):
+        cmd.append("/LS")  # zoals LS01$=" /LS" in het global5-programma
+    elif breed:
         cmd.append("/LC")  # A4 liggend/compact (Courier 8) voor lijnen breder dan 80
     return cmd
 
