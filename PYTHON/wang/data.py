@@ -182,7 +182,8 @@ class Data:
 
     def heeft_werkkopie(self):
         return os.path.exists(os.path.join(WERK, "lijstnamen.json")) or bool(
-            glob.glob(os.path.join(WERK, "lijsten", "*.json")))
+            glob.glob(os.path.join(WERK, "lijsten", "*.json"))) or bool(
+            glob.glob(os.path.join(WERK, "platters", "*.json")))
 
     def is_gewijzigd(self, naam):
         return os.path.exists(self._werkpad(naam))

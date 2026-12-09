@@ -57,6 +57,11 @@ def dc(dev, naam, aantal=None):
     return _cache[k]
 
 
+def vergeet_cache():
+    """Na een DATA SAVE in de werkkopie: catalogusbestanden opnieuw lezen."""
+    _cache.clear()
+
+
 def sleutels(dev, naam, aantal):
     """Sleutelbestand zoals LEVKEY1/KLIKEY: [(tekst9, nr)], einde bij HEX(FF)."""
     uit = []
@@ -121,3 +126,14 @@ def ufact_tekst(t3, st=2000):
     w, _ = open_platter("D25").waarden(int(t3) // 5 + st)
     a = int(t3) % 5
     return _t(w[a]), [None] + unpack(w[5 + a], 8)
+
+
+def schrijf_relatie(r, reden="", dev="D19", s0=10000):
+    """DATA SAVE DA T#1,(nr+10000) K,N$(),C$,T$ naar de werkkopie (overlay). Neemt r["N_ruw"][1..4] (bytes),
+    r["S"] (N$(5), +#########), r["P"] (N$(6), ######), r["C"] (C$, ##) en r["T"] over."""
+    from .platters import schrijf_da
+    from .wangbestand import pack
+    n = r["N_ruw"]
+    velden = [float(r["K"]), bytes(n[1]), bytes(n[2]), bytes(n[3]), bytes(n[4]),
+              pack(r["S"][1:7], 9, True), pack(r["P"][1:11], 6), pack(r["C"][1:9], 2), bytes(r["T"])]
+    schrijf_da(dev, int(r["nr"]) + s0, velden, reden)
