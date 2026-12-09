@@ -97,7 +97,7 @@ Zoals op de Wang (server + terminals): één gedeelde datamap, per PC een termin
 | `data_map` (standaard `PYTHON\`) | `werkkopie\`, `cache\`, `printers.json`, `terminals.json`, `stations\` | **gedeeld** |
 | `uitvoer_map` (standaard `PYTHON\uitvoer\<PC>`) | rapporten, afdrukbestanden, `fouten.log` | per station |
 
-**Opzetten op het netwerk**
+**Opzetten op het netwerk** - gewoon met `INSTALLEER` (keuze 2 = server, 3 = nieuwe terminal; `PYTHON\installatie.py`). Met de hand:
 1. Zet BASIC2C (of enkel de gegevens) op de server, bv. `\\server\wang`.
 2. `PYTHON\instellingen.json` (zie `instellingen.voorbeeld.json`): `{"data_map": "\\server\wang\data", "bron_map": "\\server\wang\BASIC2C"}`
    (of omgevingsvariabele `WANG_DATA`). Staat het programma zelf op de share, dan geldt dit bestand voor alle PC's.

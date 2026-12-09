@@ -6,6 +6,8 @@
 #   - Linux: Python 3 + venv + Qt-bibliotheken via apt / dnf / zypper / pacman
 #  Daarna: eigen Python-omgeving ~/.basic2c-python met PySide6 (Qt6) en een
 #  startknop "BASIC2C". Afdrukken: voorlopig PDF's in BASIC2C/PDF.
+#  Tussendoor: soort installatie (PYTHON/installatie.py): 1 single user vanaf
+#  USB-stick, 2 server inrichten, 3 nieuwe terminal (startmenu, printer).
 # ===========================================================================
 BASIS="$(cd "$(dirname "$0")/.." && pwd)"
 VENV="$HOME/.basic2c-python"
@@ -86,6 +88,9 @@ echo " PySide6 (Qt6) installeren of bijwerken (internet nodig) ..."
 "$VENV/bin/python3" -c "import PySide6.QtWidgets, PySide6.QtPrintSupport" 2>/dev/null \
     || stop "PySide6 werkt nog niet. Kijk de meldingen hierboven na."
 echo " OK: Python en PySide6 werken."
+
+# Soort installatie: single user (USB), server, nieuwe terminal
+"$VENV/bin/python3" "$BASIS/PYTHON/installatie.py"
 
 chmod +x "$BASIS"/*.command "$BASIS"/*.sh "$BASIS"/SCRIPTS/*.sh 2>/dev/null
 
