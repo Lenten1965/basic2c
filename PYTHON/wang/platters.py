@@ -143,3 +143,9 @@ def kopie_nemen(devs, datum=None, melding=print):
     with _lock:
         _open.clear()
     return uit
+
+
+def schrijf_dc(dev, naam, velden, reden=""):
+    """DBACKSPACE #x,BEG : DATA SAVE DC #x,velden - het eerste record van catalogusbestand `naam`."""
+    begin, _ = open_platter(dev).catalogus()[naam]
+    schrijf_da(dev, begin, velden, reden or naam)
