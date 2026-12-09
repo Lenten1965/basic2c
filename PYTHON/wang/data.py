@@ -19,22 +19,17 @@ import glob
 import json
 import os
 import threading
-import time
-from contextlib import contextmanager
 
 from .wangbestand import Platter, tekst, unpack, wang_getal
 
-from . import config
+from . import config, sloten
 from .config import STATION, WERK, schrijf_json
+from .sloten import Gelijktijdig  # noqa: F401  (hier altijd geïmporteerd door de taken)
 
 PYMAP = config.PROGMAP
 BASIS = config.BRON_MAP
 EXPORT = os.path.join(BASIS, "EXPORT")
 UIT = os.path.join(EXPORT, "uit")
-
-
-class Gelijktijdig(Exception):
-    """Een ander station heeft dezelfde gegevens intussen gewijzigd: niet overschrijven."""
 
 
 HOOFDVELDEN = ["B5", "A4", "A5", "B4", "P4", "P5", "H4", "C4", "S4", "S5", "C5"]
@@ -137,7 +132,8 @@ class Lijst:
 
 
 class Data:
-    """Alle gegevens, lui geladen. Eén gedeelde instantie (thread-veilig genoeg voor één gebruiker)."""
+    """Alle gegevens, lui geladen. Eén instantie per station; de werkkopie is gedeeld tussen de stations
+    (schrijfsloten per record + versiecontrole)."""
 
     def __init__(self):
         self.lock = threading.RLock()
@@ -175,7 +171,7 @@ class Data:
 
     def bewaar_lijstnamen(self, namen):
         p = os.path.join(WERK, "lijstnamen.json")
-        with self.schrijfslot():
+        with self.schrijfslot("lijstnamen"):
             if _versie(p) != self._namen_versie:
                 raise Gelijktijdig("LIJSTNAMEN INTUSSEN GEWIJZIGD OP EEN ANDER STATION")
             schrijf_json(p, namen)
@@ -237,7 +233,7 @@ class Data:
     def bewaar_lijst(self, lijst, reden):
         """Schrijft ALLEEN naar PYTHON\\werkkopie, nooit naar de platter."""
         p = self._werkpad(lijst.naam)
-        with self.lock, self.schrijfslot():
+        with self.lock, self.schrijfslot(f"lijst_{lijst.naam}"):
             nu = _versie(p)
             if nu != lijst.versie:
                 raise Gelijktijdig(f"LIJST {lijst.naam} INTUSSEN GEWIJZIGD OP {_door(p)}")
@@ -248,35 +244,11 @@ class Data:
             lijst.versie = _versie(p)
             self.log(f"{lijst.naam}: {reden}")
 
-    @contextmanager
-    def schrijfslot(self, wacht=10.0, oud=60.0):
-        """Eén station tegelijk schrijft in de werkkopie (zoals HOLD/vergrendelen op de Wang-server).
-        Een slot ouder dan `oud` seconden (station gecrasht) wordt opgeruimd."""
-        p = os.path.join(WERK, ".schrijfslot")
-        eind = time.monotonic() + wacht
-        while True:
-            try:
-                fd = os.open(p, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-                os.write(fd, STATION.encode())
-                os.close(fd)
-                break
-            except FileExistsError:
-                try:
-                    if time.time() - os.path.getmtime(p) > oud:
-                        os.remove(p)
-                        continue
-                except OSError:
-                    continue
-                if time.monotonic() > eind:
-                    raise Gelijktijdig(f"WERKKOPIE BEZET DOOR {_door(p, slot=True)}")
-                time.sleep(0.1)
-        try:
-            yield
-        finally:
-            try:
-                os.remove(p)
-            except OSError:
-                pass
+    def schrijfslot(self, naam=None, wacht=10.0, oud=60.0):
+        """Schrijfslot in de gedeelde werkkopie (zie sloten.py).
+        naam=None: de hele werkkopie (zoals vroeger); naam="lijst_0062", "0000", ...: alleen dat record,
+        zodat stations die verschillende gegevens bewaren elkaar niet ophouden."""
+        return sloten.slot(naam, wacht=wacht, oud=oud)
 
     def werk_stempel(self):
         """Verandert telkens er iets in de werkkopie bewaard wordt (voor de zoekindex)."""
@@ -305,13 +277,15 @@ class Data:
 
     def schrap_werkbestand(self, naam):
         p = self._werkpad(naam)
-        with self.schrijfslot():
+        with self.schrijfslot(f"lijst_{naam}"):
             if os.path.exists(p):
                 os.remove(p)
 
     def log(self, tekst_):
+        # één write per regel: meerdere stations kunnen tegelijk aan het gedeelde logboek toevoegen
+        regel = f"{dt.datetime.now():%Y-%m-%d %H:%M:%S}  {STATION:<12} {tekst_}\n"
         with open(os.path.join(WERK, "wijzigingen.log"), "a", encoding="utf-8") as f:
-            f.write(f"{dt.datetime.now():%Y-%m-%d %H:%M:%S}  {STATION:<12} {tekst_}\n")
+            f.write(regel)
 
     def alle_lijsten(self):
         for n in self.lijstnamen():
@@ -404,7 +378,7 @@ class Data:
     def bewaar_0000(self, wijz, reden):
         """wijz = {rec: rij of None}; samengevoegd met wat er al in de werkkopie staat."""
         p = os.path.join(WERK, "0000.json")
-        with self.lock, self.schrijfslot():
+        with self.lock, self.schrijfslot("0000"):
             w = self.wijz_0000()
             w.update(wijz)
             schrijf_json(p, {"wijz": w})

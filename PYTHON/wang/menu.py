@@ -87,9 +87,10 @@ def hoofd(t):
     d.datum = dt.date.today()
     from . import artindex
     artindex.op_achtergrond()  # zoekindex voor taak 6 alvast laden/opbouwen
-    keuze = menu_tza(t, d)
-    while keuze == "MN":
-        keuze = menu_mn(t, d)
+    # startmenu per terminal (global5: elke terminal start in zijn eigen menu, bv. terminal 2 -> MENU.TZA)
+    keuze = "TZA" if config.startmenu() == "MENU.TZA" else "MN"
+    while keuze:
+        keuze = menu_tza(t, d) if keuze == "TZA" else menu_mn(t, d)
 
 
 def scherm_mn(t, d):
@@ -105,7 +106,8 @@ def scherm_mn(t, d):
 
 
 def menu_mn(t, d):
-    """MENU.MN: 0 = einde, 25 = MENU.TZA, 25.n = item n uit MENU.TZA; andere menu's nog niet omgezet."""
+    """MENU.MN: 0 = einde, 25 = MENU.TZA, 25.n = item n uit MENU.TZA, 17 = printers, 18 = terminals;
+    andere menu's nog niet omgezet."""
     while True:
         scherm_mn(t, d)
         t.at(22, 0, 79)
@@ -135,6 +137,15 @@ def menu_mn(t, d):
             if sub.isdigit() and 1 <= int(sub) <= 39:
                 _start_taak(t, d, int(sub))
             return "TZA"
+        if naam in ("FREEPRNT", "TERMINAL"):
+            from .taken import terminal
+            try:
+                (terminal.printers if naam == "FREEPRNT" else terminal.terminals)(t, d)
+            except Afgebroken:
+                raise
+            except Exception as e:  # noqa: BLE001
+                druk_return(t, f"FOUT IN {naam}: {type(e).__name__}: {e}"[:70], 22, 0)
+            continue
         if naam == "CL-B2C":
             druk_return(t, "DATA-BACKUP NAAR BASIC2C WERKT ENKEL IN GLOBAL5", 22, 0)
             continue

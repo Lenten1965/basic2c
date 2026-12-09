@@ -5,16 +5,15 @@ Op de Wang zet een programma een lijsthoofd (B5$), een artikel (B7$) of een best
 met het terminalnummer; na een vastgelopen terminal blijft dat staan en maakt VRIJART0 het weer vrij ("z").
 
 De Python-versie zet niets bezet: twee stations die dezelfde lijst wijzigen worden opgevangen bij het
-bewaren (Gelijktijdig), en de werkkopie heeft alleen een kort schrijfslot (PYTHON\werkkopie\.schrijfslot).
+bewaren (Gelijktijdig), en de werkkopie heeft korte schrijfsloten (werkkopie\.schrijfslot en werkkopie\.sloten\*.slot).
 Deze taak toont daarom:
   1 = ENKEL HOOFD / 2 = ARTIKEL EN HOOFD: de bezet-markering zoals ze in de kopie van de Wang staat
       (alleen ter info, de kopie wordt niet gewijzigd);
-  3 = het schrijfslot van de werkkopie: tonen en, na bevestiging, verwijderen (bv. na een crash).
+  3 = de schrijfsloten van de werkkopie: tonen en, na bevestiging, verwijderen (bv. na een crash).
 """
 import os
-import time
 
-from ..config import WERK
+from .. import sloten
 from ..gemeen import druk_return
 
 
@@ -75,33 +74,36 @@ def _lijst_en_artikel(t, d, met_artikel):
 
 
 def _slot(t):
-    p = os.path.join(WERK, ".schrijfslot")
+    """Alle schrijfsloten van de gedeelde werkkopie (het hele slot en de sloten per record)."""
     t.cls()
-    t.at(2, 10).p("SCHRIJFSLOT VAN DE WERKKOPIE")
-    if not os.path.exists(p):
+    t.at(2, 10).p("SCHRIJFSLOTEN VAN DE WERKKOPIE")
+    lijst = sloten.alle_sloten()
+    if not lijst:
         druk_return(t, "DE WERKKOPIE IS NIET BEZET", 10, 10)
         return
-    try:
-        with open(p, encoding="utf-8") as f:
-            door = f.read().strip() or "?"
-        ouder = int(time.time() - os.path.getmtime(p))
-    except OSError:
-        door, ouder = "?", 0
-    t.at(6, 10).p(f"BEZET DOOR STATION {door} SINDS {ouder} SECONDEN")
-    t.at(10, 10)
-    if t.getal("MAG HET SLOT VERWIJDERD WORDEN (JA=1 / NEE=RETURN) : ", 1, "", leeg=0) == 1:
+    for i, (naam, door, ouder) in enumerate(lijst[:12]):
+        t.at(4 + i, 10).p(f"{i + 1:>2} {naam[:30]:<30} {door[:14]:<14} {ouder:>6} SEC")
+    t.at(18, 10)
+    nr = t.getal("WELK SLOT VERWIJDEREN (0=GEEN, 99=ALLE) : ", 2, "", leeg=0)
+    if nr in (0, "ESC") or not isinstance(nr, int):
+        return
+    weg = lijst if nr == 99 else lijst[nr - 1:nr] if 1 <= nr <= len(lijst) else []
+    t.at(19, 10)
+    if not weg or t.getal("ZEKER? ENKEL ALS HET STATION VASTZIT (JA=1) : ", 1, "", leeg=0) != 1:
+        return
+    for naam, _, _ in weg:
         try:
-            os.remove(p)
-            druk_return(t, "SLOT VERWIJDERD", 12, 10)
-        except OSError as e:
-            druk_return(t, f"NIET GELUKT: {e}"[:60], 12, 10)
+            os.remove(sloten.pad(None if naam == "WERKKOPIE" else naam))
+        except OSError:
+            pass
+    druk_return(t, f"{len(weg)} SLOT(EN) VERWIJDERD", 21, 10)
 
 
 def start(t, d):
     while True:
         t.cls()
         t.at(2, 20).p("VRIJ GEVEN VAN BESTELLIJSTEN & LIJSTHOOFD EN/OF ARTIKELS")
-        t.at(10, 10).p("3 = SCHRIJFSLOT WERKKOPIE").at(11, 10).p("2 = ARTIKEL EN HOOFD")
+        t.at(10, 10).p("3 = SCHRIJFSLOTEN WERKKOPIE").at(11, 10).p("2 = ARTIKEL EN HOOFD")
         t.at(12, 10).p("1 = ENKEL HOOFD").at(14, 10)
         y = t.getal("0 = EINDE ", 2, "", leeg=0)
         if y in (0, "ESC"):

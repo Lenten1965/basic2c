@@ -201,7 +201,10 @@ def _start(pad, nr, formulier, kopies, breed, uitvoeren, archief=None):
         # TESTSTAND (station-instelling "pdf_test": true): niet afdrukken, maar met WANGprint 3 (Python)
         # dezelfde commandline uitvoeren met /pdf= -> BASIC2C\PDF\<naam>_<tijd>.pdf
         os.makedirs(PDF_MAP, exist_ok=True)
-        pdf = os.path.join(PDF_MAP, os.path.splitext(os.path.basename(pad))[0] + ".pdf")
+        basis = os.path.splitext(os.path.basename(pad))[0]
+        pdf = os.path.join(PDF_MAP, basis + ".pdf")
+        if os.path.exists(pdf):  # gedeelde PDF-map: twee stations in dezelfde seconde
+            pdf = os.path.join(PDF_MAP, f"{basis}_{config.STATION}.pdf")
         wp = wangprint_py()
         py = sys.executable.replace("pythonw.exe", "python.exe")
         cmd = [py, wp] + [c for c in cmd[len(wangprint_prefix()):] if c != "?"] + [f"/pdf={pdf}"]

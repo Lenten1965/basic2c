@@ -87,26 +87,50 @@ wint voor prijscode 1 (`*`). Inkoop: nettoprijs P6(5) of lijstprijs x C6(7) x to
 
 `python test_scherm.py 6 0062/16 0` speelt invoer af (eerste waarde = job) en drukt elk scherm als tekst af.
 
-## Meerdere stations (voorbereid) en afdrukken
+## Meerdere stations (multi user) en afdrukken
 
-Nu draait alles op één PC, maar de mappen zijn al gescheiden zoals op de Wang (server + terminals):
+Zoals op de Wang (server + terminals): één gedeelde datamap, per PC een terminalnummer met eigen startmenu en printer.
 
-| map | inhoud | gedeeld? |
+| map / bestand | inhoud | gedeeld? |
 |---|---|---|
 | `bron_map` (standaard `BASIC2C\`) | `BACKUP\` platter-kopieën, `EXPORT\` CL-export | alleen lezen |
-| `data_map` (standaard `PYTHON\`) | `werkkopie\`, `cache\`, `printers.json`, `stations\` | **gedeeld** |
+| `data_map` (standaard `PYTHON\`) | `werkkopie\`, `cache\`, `printers.json`, `terminals.json`, `stations\` | **gedeeld** |
 | `uitvoer_map` (standaard `PYTHON\uitvoer\<PC>`) | rapporten, afdrukbestanden, `fouten.log` | per station |
 
-* Netwerk later: in `PYTHON\instellingen.json` `{"data_map": "\\server\wang\data"}` (of omgevingsvariabele `WANG_DATA`).
-* Per station: `stations\<PCNAAM>.json` = `{"terminal": 1, "printer": 6}` (zoals #TERM en de standaardprinter PN01).
-* Schrijven: één schrijfslot (`werkkopie\.schrijfslot`), veilig wegschrijven (tijdelijk bestand + vervangen) en
-  een versiecontrole: werd een lijst intussen door een ander station bewaard, dan weigert het programma te
-  overschrijven ("NIET BEWAARD: LIJST ... INTUSSEN GEWIJZIGD OP <PC>"). Het logboek vermeldt het station.
-* Afdrukken: keuze **4=PRINTER** bij de uitvoer. Printertabel `printers.json` = PRINTERS van D11
-  (omschrijving, Windows-naam, lade); er wordt gecontroleerd of de Windows-printer op deze PC bestaat
-  (zoals `wangprint printers`). Daarna `WANGprint bestand /k=1 /f=0 /p=1<lade> /pn=<naam> [/LC]`; printer 6 = voorbeeld.
-* **Teststand**: met `"pdf_test": true` in het stationsbestand wordt niets afgedrukt maar maakt WANGprint 3
-  (Python) een PDF in `BASIC2C\PDF`. Staat nu AAN voor ALAIN-PC.
+**Opzetten op het netwerk**
+1. Zet BASIC2C (of enkel de gegevens) op de server, bv. `\\server\wang`.
+2. `PYTHON\instellingen.json` (zie `instellingen.voorbeeld.json`): `{"data_map": "\\server\wang\data", "bron_map": "\\server\wang\BASIC2C"}`
+   (of omgevingsvariabele `WANG_DATA`). Staat het programma zelf op de share, dan geldt dit bestand voor alle PC's.
+3. Start op elke PC één keer het menu: `data_map\stations\<PCNAAM>.json` wordt aangemaakt (terminal 1).
+4. MENU.MN **18 = INGEVEN TERMINALS** (vanuit MENU.TZA: 40, dan 18):
+   1 = terminalnummer van deze PC, 2 = per terminal startmenu (TZA/MN) en standaardprinter,
+   3 = eigen printer voor deze PC (wint van de tabel), 4 = teststand PDF aan/uit.
+   Dat komt in `terminals.json` (gedeeld) en `stations\<PC>.json`, bv.
+   `terminals.json` = `{"1": {"menu": "MENU.MN", "printer": 1}, "2": {"menu": "MENU.TZA", "printer": 3}}`
+   en `stations\TOONZAAL2.json` = `{"terminal": 2, "pdf_test": false}`.
+5. MENU.MN **17 = INGEVEN PRINTERS** toont de printertabel (`printers.json` = PRINTERS van D11) en welke printers op deze PC gevonden worden.
+
+Stationnaam = `WANG_STATION`, anders in een Extern bureaublad-sessie `%CLIENTNAME%` (alle sessies op een
+terminalserver delen dezelfde `%COMPUTERNAME%`), anders `%COMPUTERNAME%`. `WANG_TERMINAL=n` overschrijft het
+terminalnummer (bv. een tweede venster op dezelfde PC). Het venster toont menu, station en terminal in de titel.
+
+**Gelijktijdig schrijven**
+* Slot per record (`wang/sloten.py`): `werkkopie\.sloten\lijst_<naam>.slot`, `lijstnamen`, `0000`, `bons_<afdeling>`,
+  `bons_klanten`. Twee stations die verschillende lijsten of afdelingen bewaren, wachten niet op elkaar.
+* Het slot op de hele werkkopie (`werkkopie\.schrijfslot`) blijft voor taken die veel bestanden samen schrijven
+  (INBKBST7, BESTELB6, FILEART1, INVERKGR, GBFLOPP1); het sluit alle recordsloten uit.
+* Een slot ouder dan 60 seconden (vastgelopen PC) wordt opgeruimd; taak 12 keuze 3 toont alle sloten en kan ze verwijderen.
+* Versiecontrole blijft: werd een lijst intussen door een ander station bewaard, dan "NIET BEWAARD: LIJST ... INTUSSEN GEWIJZIGD OP <PC>".
+* Leveringsbons: bewaren twee stations tegelijk een bon in dezelfde afdeling, dan krijgt de tweede het volgende vrije
+  bonnummer (getoond na het bewaren en op de afdruk); de tellers A2() worden herberekend. Het logboek vermeldt het station.
+* Testen zonder tweede PC: `python test_multiuser.py` (4 stations x 25 bewerkingen op een tijdelijke map; `python test_multiuser.py 8 40` = 8 stations).
+
+**Afdrukken**: keuze **4=PRINTER** bij de uitvoer. Printertabel `printers.json` = PRINTERS van D11
+(omschrijving, Windows-naam, lade); er wordt gecontroleerd of de Windows-printer op deze PC bestaat
+(zoals `wangprint printers`). Daarna `WANGprint bestand /k=1 /f=0 /p=1<lade> /pn=<naam> [/LC]`; printer 6 = voorbeeld.
+RETURN bij de printervraag = de standaardprinter van deze terminal.
+* **Teststand**: met `"pdf_test": true` in het stationsbestand (standaard voor een nieuw station) wordt niets afgedrukt
+  maar maakt WANGprint 3 (Python) een PDF in `BASIC2C\PDF`. Echt afdrukken: `"pdf_test": false` (of 18, keuze 4).
 
 ## Platterkopieën en hulplagen
 

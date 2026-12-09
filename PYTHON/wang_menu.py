@@ -22,7 +22,9 @@ class Venster(QMainWindow):
     def __init__(self, t):
         super().__init__()
         self.t = t
-        self.setWindowTitle("MENU TOONZAAL ALAIN - D52 (Python)")
+        from wang import config
+        st = config.station()
+        self.setWindowTitle(f"{config.startmenu()} - {config.STATION} - TERMINAL {st['terminal']} (Python)")
         self.scherm = WangScherm(t)
         self.setCentralWidget(self.scherm)
         self.resize(1100, 720)

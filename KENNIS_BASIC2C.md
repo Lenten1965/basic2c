@@ -85,14 +85,29 @@ Het verschil zit **alleen in instellingen**, niet in de code (`PYTHON/wang/confi
 | `data_map` (instellingen.json of `WANG_DATA`) | `PYTHON\` | gedeelde netwerkmap: `werkkopie\`, `cache\`, `printers.json`, `stations\` |
 | `bron_map` | `BASIC2C\` | map met BACKUP/EXPORT op het netwerk |
 | `server_map` (of `WANG_SERVER`) | `BASIC2C\SERVER2012` | kopie van de J:-share op het netwerk |
-| `stations\<PCNAAM>.json` | één station | per PC: `terminal`, `printer`, `uitvoer_map`, `pdf_test` |
+| `stations\<PCNAAM>.json` | één station | per PC: `terminal`, eventueel eigen `printer`/`menu`, `uitvoer_map`, `pdf_test` |
+| `terminals.json` (in `data_map`) | niet nodig | per terminalnummer: `menu` (startmenu) en `printer` (PN01) |
 
-Voorbeeld: `PYTHON/instellingen.voorbeeld.json`. Stationnaam = `%COMPUTERNAME%` of `WANG_STATION`.
+Voorbeeld: `PYTHON/instellingen.voorbeeld.json`. Stationnaam = `WANG_STATION`, in een Extern
+bureaublad-sessie `%CLIENTNAME%`, anders `%COMPUTERNAME%`. `WANG_TERMINAL` overschrijft het terminalnummer.
 
-Wat er al is: gedeelde datamap, schrijfslot, versiecontrole, terminalnummer en printer per station,
-uitvoer per station. **Nog te doen voor multi user**: eigen startmenu per terminalnummer (zoals
-global5: terminal → menu), echte printers per station (nu PDF), slot per record in plaats van één
-slot voor de hele werkkopie, en testen met twee PC's tegelijk.
+Multi user (gebouwd 9-12-2026):
+- **Startmenu per terminal**: `terminals.json` = `{"2": {"menu": "MENU.TZA", "printer": 3}, ...}`, in te
+  vullen via MENU.MN 18 "INGEVEN TERMINALS". Volgorde: stationsbestand > terminaltabel > standaard
+  (terminal 1, MENU.TZA, printer 6 = voorbeeld). Alleen MENU.TZA en MENU.MN bestaan in Python; een ander
+  menu start MENU.MN. MENU.MN 17 "INGEVEN PRINTERS" toont de printertabel en wat op deze PC bestaat.
+- **Printer per terminal/station**: standaardprinter uit de terminaltabel of het stationsbestand; echt
+  afdrukken = `"pdf_test": false` in `stations\<PC>.json` (of MENU.MN 18, keuze 4). PDF's van twee
+  stations in dezelfde seconde krijgen het station in de naam.
+- **Slot per record** (`PYTHON/wang/sloten.py`): `werkkopie\.sloten\<naam>.slot` per lijst
+  (`lijst_0062`), `lijstnamen`, `0000`, per afdeling bons (`bons_T2AFILE`) en `bons_klanten`. Het oude
+  slot op de hele werkkopie (`.schrijfslot`) blijft voor taken die veel bestanden tegelijk schrijven
+  (INBKBST7, BESTELB6, FILEART1, INVERKGR, GBFLOPP1) en sluit de recordsloten uit. Sloten ouder dan 60 s
+  worden opgeruimd; VRIJART0 keuze 3 toont en verwijdert ze. Versiecontrole blijft erbovenop.
+- **Bonnummers**: maken twee stations tegelijk een bon in dezelfde afdeling, dan krijgt de tweede bij het
+  bewaren het volgende vrije nummer en worden de tellers A2() herberekend (vroeger: "INTUSSEN GEBRUIKT").
+- **Test**: `python PYTHON/test_multiuser.py [stations] [bewerkingen]` start meerdere stations als aparte
+  processen op een tijdelijke gedeelde map. Nog te doen: test met twee echte PC's op de netwerkmap.
 
 ## 5. Werkafspraken
 
