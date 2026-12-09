@@ -100,6 +100,32 @@ def ddmmjj_naar_tekst(x):
     return f"{s[0:2]}/{s[2:4]}/{s[4:6]}"
 
 
+def wnum(v):
+    """PRINT van een getal zoals BASIC-2C: tekenplaats (spatie of -), cijfers zonder overbodige nullen
+    (0.5 -> .5), afsluitende spatie. Bv. wnum(20001) = ' 20001 '."""
+    v = float(v)
+    if v == 0:
+        return " 0 "
+    a = abs(v)
+    if a >= 1e13 or a < 1e-10:
+        man, ex = f"{a:.12E}".split("E")
+        s = f"{man.rstrip('0').rstrip('.')}E{int(ex):+03d}"
+    else:
+        s = f"{a:.13g}" if a >= 1 else f"{a:.13f}"
+        if "e" in s:
+            s = f"{a:.13f}"
+        if "." in s:
+            s = s.rstrip("0").rstrip(".")
+        if s.startswith("0."):
+            s = s[1:]
+    return ("-" if v < 0 else " ") + s + " "
+
+
+def tab(s, kol):
+    """TAB(kol): aanvullen met spaties tot kolom kol (niets als de regel al voorbij kol staat)."""
+    return s if len(s) >= kol else s.ljust(kol)
+
+
 # ------------------------------------------------------------------ meldingen
 def druk_return(t, tekst, rij=22, kol=0):
     t.at(rij, kol, KOL_REST(kol))
