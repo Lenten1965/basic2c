@@ -1,0 +1,57 @@
+# BASIC2C - alleen code, scripts en documentatie in git.
+# Werkwijze: ALLES negeren, dan enkel toegelaten mappen/bestanden terugzetten.
+# NOOIT data in git: platters, BACKUP, EXPORT, SERVER2012, RUNTIME, PDF,
+# werkkopie, cache, uitvoer, stations, klant-/factuurgegevens, sleutels.
+
+/*
+
+# --- Hoofdmap ---
+!/.gitignore
+!/.gitattributes
+!/KENNIS_BASIC2C.md
+!/HANDLEIDING.txt
+!/INSTALLEER.bat
+!/INSTALLEER.command
+!/INSTALLEER.sh
+!/START_BASIC2C.bat
+!/START_BASIC2C.command
+!/START_BASIC2C.sh
+!/wangtype.py
+!/PROG2TXT.TXT
+!/TXT2PROG.TXT
+
+# --- PYTHON (menu) ---
+!/PYTHON/
+/PYTHON/*
+!/PYTHON/*.py
+!/PYTHON/LEESMIJ.md
+!/PYTHON/requirements.txt
+!/PYTHON/START_MENU.bat
+!/PYTHON/wang.ico
+!/PYTHON/instellingen.voorbeeld.json
+!/PYTHON/wang/
+
+# --- WANGPRINT (Python-bron) ---
+!/WANGPRINT/
+/WANGPRINT/wangprint/reservekopie/
+
+# --- CL (exportprogramma's) ---
+!/CL/
+
+# --- SCRIPTS ---
+!/SCRIPTS/
+
+# --- Overal uitsluiten ---
+__pycache__/
+*.pyc
+*.log
+*.pkl
+*.bs2
+*.BS2
+*.exe
+instellingen.json
+printers.json
+api_key*
+*secret*
+*.env
+entra*.txt

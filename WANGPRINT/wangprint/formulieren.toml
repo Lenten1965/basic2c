@@ -1,0 +1,437 @@
+# WANGprint - formulieren en briefhoofden
+#
+# Dit bestand wordt bijgehouden met de formulier-editor (formuliereditor.py).
+# Met de hand aanpassen mag ook; de editor bewaart alle sleutels, maar
+# schrijft het commentaar opnieuw.
+#
+# Alle posities zijn in 1/100 inch, gemeten vanaf de oorsprong (zie
+# config.toml: oorsprong), net zoals in WANGprint v2.
+#
+# Elementen:
+#   { soort = "tekst", x, y, tekst, font, pt, kleur, vet, cursief, onderlijnd, b, h, draai }
+#       b = breedte van het tekstvak (tekst loopt dan door op een volgende regel)
+#       h = hoogte van het tekstvak (wat niet past, valt weg)
+#       draai = rotatie in graden rond (x, y)
+#       meerdere regels: gebruik \n in de tekst of een tekst tussen """
+#   { soort = "lijn", x1, y1, x2, y2, dikte, kleur }
+#   { soort = "lijnen", lijnen = [[x1, y1, x2, y2], ...], dikte, kleur }
+#   { soort = "kader", x, y, b, h, dikte, kleur }
+#   { soort = "afbeelding", x, y, b, h, bestand }   (bestand relatief t.o.v. deze map)
+#
+# Kleuren: namen zoals limegreen, red, black, gray, lightgray of #RRGGBB.
+# Zonder kleur wordt de huiskleur gebruikt ([stijl] huiskleur).
+
+[stijl]
+huiskleur = "limegreen"
+
+# --------------------------------------------------------------------------
+# Formulieren: /f=N (N = 0 tot 9), +20 = KOPIE-stempel
+#   briefhoofd   : onderdeel met logo en firmanaam ("" = geen)
+#   overlays     : onderdelen die altijd getekend worden, in deze volgorde
+#   tekst_x/y    : verschuiving van de WANG-tekst (v2: -25 / 0 / 200 ...)
+#   tekst_x_liggend : verschuiving bij /LS en /LC (anders tekst_x)
+#   cr_vanaf/cr_naar : bij CR met Y >= cr_vanaf springt Y naar cr_naar (v2-gedrag)
+#   pagina_einde : (blanco) nieuwe pagina bij CR als Y groter is
+#   paginanummer : paginanummer rechtsboven
+# --------------------------------------------------------------------------
+[formulier.0]
+naam = "Blanco"
+briefhoofd = ""
+overlays = []
+tekst_x = 0
+tekst_x_liggend = 50
+tekst_y = 7
+paginanummer = true
+cr_vanaf = 1090
+pagina_einde = 1100
+
+[formulier.1]
+naam = "Factuur"
+briefhoofd = "briefhoofd"
+overlays = ["factuur"]
+tekst_x = -25
+tekst_y = 0
+cr_vanaf = 1090
+cr_naar = 920
+
+[formulier.2]
+naam = "Bon"
+briefhoofd = "briefhoofd"
+overlays = ["bon_voet"]
+tekst_x = 0
+tekst_y = 200
+cr_vanaf = 1090
+cr_naar = 920
+
+[formulier.3]
+naam = "Werkbon"
+briefhoofd = "briefhoofd"
+overlays = []
+tekst_x = -25
+tekst_y = 0
+cr_vanaf = 1090
+cr_naar = 920
+
+[formulier.5]
+naam = "Factuur met overschrijving"
+briefhoofd = "briefhoofd_klein"
+overlays = ["factuur_klein"]
+tekst_x = -25
+tekst_y = 0
+cr_vanaf = 1090
+cr_naar = 200
+
+# --------------------------------------------------------------------------
+# Onderdeel briefhoofd: gebruikt door formulier 1 (Factuur), 2 (Bon), 3 (Werkbon)
+# --------------------------------------------------------------------------
+[[overlay.briefhoofd]]
+soort = "afbeelding"
+x = 23
+y = 0
+b = 113
+h = 165
+bestand = "afbeeldingen/logo_groot.png"
+
+[[overlay.briefhoofd]]
+soort = "lijn"
+x1 = 23
+y1 = 170
+x2 = 758
+y2 = 170
+dikte = 1
+
+[[overlay.briefhoofd]]
+soort = "tekst"
+x = 170
+y = 40
+tekst = "DHOLLANDER A."
+font = "Arial"
+pt = 48
+
+[[overlay.briefhoofd]]
+soort = "tekst"
+x = 290
+y = 60
+tekst = ""
+font = "Arial"
+pt = 48
+kleur = "red"
+
+[[overlay.briefhoofd]]
+soort = "tekst"
+x = 185
+y = 146
+tekst = "Sint -Pieterskaai 17                                                                    8000 BRUGGE"
+font = "Arial"
+pt = 11
+
+[[overlay.briefhoofd]]
+soort = "tekst"
+x = 23
+y = 180
+tekst = ""
+font = "Brush Script MT"
+pt = 16
+cursief = true
+
+# --------------------------------------------------------------------------
+# Onderdeel briefhoofd_klein: gebruikt door formulier 5 (Factuur met overschrijving)
+# --------------------------------------------------------------------------
+[[overlay.briefhoofd_klein]]
+soort = "afbeelding"
+x = 23
+y = 0
+b = 75
+h = 110
+bestand = "afbeeldingen/logo_klein.jpg"
+
+[[overlay.briefhoofd_klein]]
+soort = "lijn"
+x1 = 23
+y1 = 112
+x2 = 758
+y2 = 112
+dikte = 1
+
+[[overlay.briefhoofd_klein]]
+soort = "tekst"
+x = 140
+y = 25
+tekst = "DHOLLANDER A."
+font = "Arial"
+pt = 36
+
+[[overlay.briefhoofd_klein]]
+soort = "tekst"
+x = 152
+y = 95
+tekst = "Sint -Pieterskaai 17                                              8000 BRUGGE"
+font = "Arial"
+pt = 10
+
+# --------------------------------------------------------------------------
+# Onderdeel factuur_klein: gebruikt door formulier 5 (Factuur met overschrijving)
+# --------------------------------------------------------------------------
+[[overlay.factuur_klein]]
+soort = "tekst"
+x = 600
+y = 10
+b = 230
+tekst = """
+
+Tel. 050318056
+IBAN BE90 2800 5596 8532
+BIC   GEBABEBB
+BTW BE0519.841.707
+Reg.nr. 05.26.01
+boekhouding@dhollander.be"""
+font = "Arial"
+pt = 9
+
+[[overlay.factuur_klein]]
+soort = "tekst"
+x = 23
+y = 170
+tekst = "Brugge,"
+font = "Arial"
+pt = 9
+
+[[overlay.factuur_klein]]
+soort = "tekst"
+x = 23
+y = 205
+tekst = "BTW-NR"
+font = "Arial"
+pt = 9
+
+[[overlay.factuur_klein]]
+soort = "tekst"
+x = 25
+y = 288
+b = 420
+tekst = " AANTAL                  OMSCHRIJVING"
+font = "Arial"
+pt = 7
+vet = true
+
+[[overlay.factuur_klein]]
+soort = "tekst"
+x = 540
+y = 288
+b = 420
+tekst = "EENHEIDSPRIJS       TOTAAL"
+font = "Arial"
+pt = 7
+vet = true
+
+[[overlay.factuur_klein]]
+soort = "tekst"
+x = 720
+y = 288
+b = 60
+tekst = "BTW cd"
+font = "Arial"
+pt = 7
+vet = true
+
+[[overlay.factuur_klein]]
+soort = "tekst"
+x = 23
+y = 679
+tekst = "BTW cd"
+font = "Arial"
+pt = 7
+vet = true
+
+[[overlay.factuur_klein]]
+soort = "tekst"
+x = 23
+y = 700
+tekst = "Goederen"
+font = "Arial"
+pt = 7
+vet = true
+
+[[overlay.factuur_klein]]
+soort = "tekst"
+x = 23
+y = 724
+tekst = "BTW"
+font = "Arial"
+pt = 7
+vet = true
+
+[[overlay.factuur_klein]]
+soort = "tekst"
+x = 774
+y = 315
+draai = 90
+tekst = "Algemene verkoopsvoorwaarden op www.dhollander.be"
+font = "Arial"
+pt = 7
+vet = true
+
+[[overlay.factuur_klein]]
+soort = "lijnen"
+dikte = 0.5
+lijnen = [
+  [23, 286, 23, 738], [96, 286, 96, 738], [540, 286, 540, 737],
+  [630, 286, 630, 670], [718, 286, 718, 670], [758, 286, 758, 714],
+  [207, 678, 207, 738], [318, 678, 318, 738], [429, 678, 429, 738],
+  [23, 286, 758, 286], [23, 303, 758, 303], [23, 678, 758, 678],
+  [23, 696, 758, 696], [23, 715, 540, 715], [23, 738, 758, 738],
+]
+
+[[overlay.factuur_klein]]
+soort = "kader"
+x = 540
+y = 696
+b = 218
+h = 41
+dikte = 2
+
+# --------------------------------------------------------------------------
+# Onderdeel factuur: gebruikt door formulier 1 (Factuur)
+# --------------------------------------------------------------------------
+[[overlay.factuur]]
+soort = "tekst"
+x = -6
+y = 194
+b = 230
+tekst = """
+Tel. 050 31 80 56
+BNP FORTIS BE90280055968532
+BTW BE0519.841.707
+Reg.nr. 05.26.01
+boekhouding@dhollander.be"""
+font = "Arial"
+pt = 9
+
+[[overlay.factuur]]
+soort = "tekst"
+x = 435
+y = 358
+b = 150
+tekst = "BRUGGE,"
+font = "Arial"
+pt = 9
+
+[[overlay.factuur]]
+soort = "tekst"
+x = 25
+y = 405
+b = 420
+tekst = " AANTAL                  OMSCHRIJVING"
+font = "Arial"
+pt = 7
+vet = true
+
+[[overlay.factuur]]
+soort = "tekst"
+x = 543
+y = 400
+b = 420
+tekst = "EENHEIDSPRIJS       TOTAAL"
+font = "Arial"
+pt = 7
+vet = true
+
+[[overlay.factuur]]
+soort = "tekst"
+x = 722
+y = 400
+b = 40
+tekst = "BTW Code"
+font = "Arial"
+pt = 7
+vet = true
+
+[[overlay.factuur]]
+soort = "tekst"
+x = 105
+y = 1008
+b = 624
+tekst = "CODE                           CODE                      CODE                       TOTALEN"
+font = "Arial"
+pt = 9
+
+[[overlay.factuur]]
+soort = "tekst"
+x = 22
+y = 1045
+tekst = "GOEDEREN"
+font = "Arial"
+pt = 9
+
+[[overlay.factuur]]
+soort = "tekst"
+x = 23
+y = 1080
+tekst = "BTW"
+font = "Arial"
+pt = 9
+
+[[overlay.factuur]]
+soort = "tekst"
+x = 495
+y = 993
+tekst = "Algemene verkoopsvoorwaarden op www.dhollander.be"
+font = "Arial"
+pt = 7
+vet = true
+
+[[overlay.factuur]]
+soort = "lijnen"
+dikte = 0.5
+lijnen = [
+  [23, 396, 23, 990], [96, 396, 96, 990], [540, 396, 540, 990],
+  [630, 396, 630, 990], [718, 396, 718, 990], [758, 396, 758, 990],
+  [23, 1038, 23, 1120], [96, 1006, 96, 1120], [207, 1006, 207, 1120],
+  [318, 1006, 318, 1120], [429, 1006, 429, 1120], [540, 1006, 540, 1120],
+  [758, 1006, 758, 1120], [23, 396, 758, 396], [23, 428, 758, 428],
+  [23, 990, 758, 990], [96, 1006, 758, 1006], [23, 1038, 758, 1038],
+  [23, 1080, 540, 1080], [23, 1120, 718, 1120],
+]
+
+[[overlay.factuur]]
+soort = "kader"
+x = 540
+y = 1038
+b = 218
+h = 82
+dikte = 2
+
+[[overlay.factuur]]
+soort = "tekst"
+x = 0
+y = 358
+tekst = "BTW NR :"
+font = "Arial"
+pt = 9
+
+# --------------------------------------------------------------------------
+# Onderdeel bon_voet: gebruikt door formulier 2 (Bon)
+# --------------------------------------------------------------------------
+[[overlay.bon_voet]]
+soort = "tekst"
+x = 23
+y = 1097
+tekst = """
+toonzaal@dhollander.be                                                Tel. 050 31 80 56                                    BNP Fortis BE90280055968532
+BTW BE0519.841.707                                                                                                                                       www.dhollander.be"""
+font = "Arial"
+pt = 9
+
+# --------------------------------------------------------------------------
+# Onderdeel kopie: KOPIE-stempel (/f=+20 en elke kopie)
+# --------------------------------------------------------------------------
+[[overlay.kopie]]
+soort = "tekst"
+x = 700
+y = 200
+draai_rond_oorsprong = 45
+tekst = "KOPIE"
+font = "Courier New"
+pt = 48
+kleur = "lightgray"
+vet = true

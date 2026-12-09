@@ -1,0 +1,41 @@
+                                                klient nr: 5320.555 
+                                                M. TESTTESTTEST
+             .                                  probeerselweg 8
+     Tel NR: 55555555                           8740 ISTTEM
+
+
+     BTW NR: BE 999999999            BONNR:12499      BRUGGE,  9,03,04
+
+     VOOR LEVERING VOLGENS BON NR OF BEST VAN: ORDER 38
+     **************************************************************************
+     AANT! OMSCHRIJVING                                ! PR/ST   E! PRIJS  E !C
+     **************************************************************************
+        2! 015000,G drukcont  1-p  m  nulklem          !      3.30!      6.60!3
+        1! 099600,G glimlamp element 230 v 0           !      2.18!      2.18!3
+        1! 028520,G wip „licht“ edel staal             !      4.46!      4.46!3
+        1! /066320                                     !      7.40!      7.40!3
+        3! 026820,G blind afdekplaat s-color           !      6.28!     18.84!3
+       10! 021121,G afdekraam 1-v edel staa            !      4.96!     49.60!3
+       16! 0211 22,G AFDEKRAAM 1-V E2 ZUIVER           !      1.95!     31.20!3
+        3! 0212 22,G AFDEKRAAM 2-V E2 ZUIVER           !      2.96!      8.88!3
+
+                                                                   -----------
+                              *         EXCL BTW              E    !   129.16!
+                              *         BTW                   E    !    27.12!
+                                                                   -----------
+                              *         TOTAAL                E    !   156.28!
+                                                                   ***********
+
+
+             LEVERINGSDATUM: 
+
+             CODE BTW : 1= 6 %,2=12 %,3=21 %,4=EG 0 %,5=KB 0 %,
+                        6= 0 %,8=NEG&EA 0 %     ,9= DIVERSE
+             OPENINGSUREN : ma t/m vr 8/12h en 13/18h,za vanaf 9h
+             FC. : 0 
+             Art. met / niet uit voor. levb.
+
+             FACTUUR VOLGT
+
+             TOTAAL :  6304  BEF
+

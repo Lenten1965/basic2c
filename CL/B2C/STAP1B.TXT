@@ -1,0 +1,5 @@
+0020 REM "MENU.MN NR 35 - STAPPEN IN DATA VANAF 0900 - ELKE STAP = PYTHON\vernieuwdata.py"
+0270 L$="cmd /c" & P$ & "\RUNTIME\python\python.exe -s" & P$ & "\PYTHON\vernieuwdata.py" & S$(I)
+$DEVICE(/216)="C:\Users\adcom\Documents\BASIC2C\CL\B2C\LISTB2C.TXT" : $GIO/216,(HEX(8700)) : SELECT LIST 216(255)
+LIST
+SELECT LIST 005(80) : $CLOSE /216

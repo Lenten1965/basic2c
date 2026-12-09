@@ -1,0 +1,105 @@
+# KENNIS_BASIC2C — startkennis voor wie aan BASIC2C werkt
+
+Stand: 9 december 2026. Dit document is zelfstandig: het vat samen wat in het single-user project
+over het oude Wang/BASIC-2C-systeem en de Python-vervanger geleerd is. Het bevat geen klant-,
+factuur- of persoonsgegevens en geen geheimen. Detail staat in de LEESMIJ-bestanden van elke map.
+
+## 1. Het oude systeem (global5)
+
+- Bedrijfssoftware geschreven in Wang BASIC-2, uitgevoerd door de Niakwa-interpreter (BASIC-2C,
+  `rtiwin32.exe /d=64 i:\platters\global5.obj`). Opstart: GLOBAL5 → LOAD DEFDEVN5 → MENUS.
+- Gegevens en programma's staan op **platters** (`.bs2`-diskimages, sectoren van 256 bytes) op een
+  servershare, in global5 als `i:` (platters) en `J:` (server-bestanden, `Boekhouding\global_data`).
+- Meerdere terminals: elke terminal heeft een nummer (#TERM), een eigen startmenu (bv. terminal 2 →
+  MENU.TZA "Toonzaal") en een standaardprinter (PN01). Gedeelde @-locktabellen regelen wie wat schrijft.
+- **Niet zelf de interpreter starten**: GLOBAL5 zet de gedeelde @-locktabellen op nul.
+- Afdrukken in global5 gaat via `c:\wangprint\PRINTER.TXT` naar WANGprint (formulieren, kopie-stempel,
+  liggend voor lijsten). Facturen worden als tekst bewaard in `J:\UITGFACT\UFCnnnnn.TXT` (formulier 25).
+
+### Devicekaart (DEFDEVN5)
+D11 plat1 … D19 plat9 · D22 platbh2 (inkomende facturen) · D23 platbh1 (uitgaande facturen) ·
+D24/D25 platbh3/4 (factuurlijnen cijfers/tekst, sector +2000) · D29 extra klant/lev-info ·
+D91 stock · D95 STOCKL2 (KORTGRP2, PRSPARAM, "0000", NOTFOUND) · D14 verkoopgroepen (A##nnnnn) ·
+D18 VERKGR · D66 = werkplatter voor de CL-exportprogramma's.
+
+### Recordformaat op schijf
+- Sector s = byte s*256. Logisch record: `81 01`, velden, `FD`; over meerdere sectoren: koppen `82 nn`,
+  laatste `81 nn`.
+- Getal: `08` + 8 bytes: nibble teken, exponent eenheden-dan-tientallen, 13 BCD-cijfers mantisse.
+  Alfa: `80+lengte` + bytes. De Wang-underscore is byte `0xA0`.
+- Catalogusindex: sector 0 byte 1 = aantal indexsectoren; item 16 bytes (naam 8 bytes, begin/einde).
+- Python leest alles rechtstreeks uit een kopie (`CL/wangdisk.py`, `PYTHON/wang/wangbestand.py`).
+
+### Belangrijkste sleutels
+- Klant/leverancier: D19 sector nr+10000; extra info D29 zelfde sector. KLIKEY: blokken 240×15 bytes.
+- Uitgaande factuur N: D23 sector INT(N/4)+10000 (FU1: nr, datum, betaaldatum, klant, volgende,
+  vorige, codes, munt, adres detail). Lijnen D24 sector INT(A/14)+2000, tekst D25 INT(T/5)+2000.
+- Inkomende factuur: D22 sector INT(N/2)+10000.
+- Stocklijsten: LIJSTEN op D91 (L$(1000)4), elke lijst een DC-bestand: 1 hoofd + 44 artikels.
+  ARTKEY/ARTKIR = tweeniveau-index (17 tekens typenr + gepakt lijst*100+lijn).
+- Datums DDMMJJ, bedragen in centen (euro). Voorloopteken "onbekend artikel" = `/`.
+
+### BASIC-2C-weetjes
+- IF-THEN maakt alleen het eerste statement voorwaardelijk.
+- Een `:` in REM-tekst sluit het statement af (ERR S12).
+- PRINT laat afsluitende spaties weg; getallen krijgen spaties.
+- Programmalistings in `SRC\` (niet in git) zijn per regel na 255 tekens afgekapt.
+
+## 2. De Python-vervanger (map PYTHON)
+
+- `wang_menu.py` / `START_MENU.bat`: PySide6-venster dat een 80×24 Wang-terminal nabootst
+  (`wang/scherm.py`), met het hoofdmenu MENU.MN en het toonzaalmenu MENU.TZA (`wang/menu.py`).
+- `wang/taken/*.py`: één module per Wang-programma (ZKART0, BNLEVC5, BONCOPY0, BESTELB6, INBKBST7,
+  ENDART0, INVERKGR, FILEART1, CHEQKAS0, …). Prijsberekening in `wang/prijzen.py` (gecontroleerd tegen
+  global5). Zoekindex in `wang/artindex.py` (bisect, cache).
+- Doel tot nu toe: een **identiek werkende** kopie van global5; geen verbeteringen of extra's.
+  Niet omgezet op vraag: werkbons, verhuur/onderhoud/herstellingen, cheques.
+- **Lezen** gebeurt uit kopieën: `BACKUP\*_<DEV>_*.BS2` (platters), `EXPORT\` (CL-export),
+  `SERVER2012\` (kopie van de J:-share). Nooit de live platters, **nooit naar J: schrijven**.
+- **Schrijven** enkel naar de werkkopie (`werkkopie\`), `uitvoer\<PC>`, `PDF\` en de archiefmappen
+  `SERVER2012\…\<soort>\PDF`. Schrijven via `Data` met schrijfslot (`werkkopie\.schrijfslot`, O_EXCL),
+  atomisch (tmp + os.replace) en optimistische versiecontrole ("NIET BEWAARD" bij botsing).
+- Wekelijkse actualisatie: global5 MENU.MN 35 "Data-backup naar BASIC2C" start `vernieuwdata.py`
+  (platters kopiëren, export, robocopy SERVER2012, werkkopie → OUD). Zie `CL/B2C/LEESMIJ.md`.
+- Autonoom: `RUNTIME\python` (draagbare Python, niet in git, opnieuw te maken met `maak_runtime.py`),
+  `INSTALLEER.*` en `START_BASIC2C.*` voor Windows, Mac en Linux.
+
+## 3. Afdrukken (WANGPRINT)
+
+- `WANGPRINT/wangprint.py` = WANGprint 3 in Python: leest Wang-afdruktekst (ESC/P), formulieren uit
+  `formulieren.toml` (achtergrond in de PDF), kopie-stempel, liggend. `formuliereditor.py` bewerkt
+  de formulieren.
+- Per taak dezelfde argumenten als global5: bon BNLEVC5 `/k=2 /f=2`, kopieën `/f=22`, bestelbon en
+  kasverkoop `/f=2`, facturen `/f=25`, lijsten `/LC`. Nieuw blad enkel bij FF.
+- Voorlopig gaat elke afdruk als PDF naar `BASIC2C\PDF` (station `"pdf_test": true`) en wordt geopend.
+  Archief: leveringsbons `LEVBON\PDF\nnnnnn.pdf`, bestelbons `BESTELBON\PDF`, offertes `OFFERTE\PDF`,
+  rest `AFDRUKKEN\PDF\<naam>_<tijd>.pdf`.
+- Printerlijst `printers.json` komt uit PRINTERS op plat1 (niet in git: lokale gegevens).
+
+## 4. Single user versus multi user
+
+Het verschil zit **alleen in instellingen**, niet in de code (`PYTHON/wang/config.py`):
+
+| Instelling | Single user (standaard) | Multi user |
+|---|---|---|
+| `data_map` (instellingen.json of `WANG_DATA`) | `PYTHON\` | gedeelde netwerkmap: `werkkopie\`, `cache\`, `printers.json`, `stations\` |
+| `bron_map` | `BASIC2C\` | map met BACKUP/EXPORT op het netwerk |
+| `server_map` (of `WANG_SERVER`) | `BASIC2C\SERVER2012` | kopie van de J:-share op het netwerk |
+| `stations\<PCNAAM>.json` | één station | per PC: `terminal`, `printer`, `uitvoer_map`, `pdf_test` |
+
+Voorbeeld: `PYTHON/instellingen.voorbeeld.json`. Stationnaam = `%COMPUTERNAME%` of `WANG_STATION`.
+
+Wat er al is: gedeelde datamap, schrijfslot, versiecontrole, terminalnummer en printer per station,
+uitvoer per station. **Nog te doen voor multi user**: eigen startmenu per terminalnummer (zoals
+global5: terminal → menu), echte printers per station (nu PDF), slot per record in plaats van één
+slot voor de hele werkkopie, en testen met twee PC's tegelijk.
+
+## 5. Werkafspraken
+
+- Niets wijzigen of verwijderen in data zonder het eerst te vragen. Live platters en J: enkel lezen.
+- Bij testen niets echt afdrukken: PDF.
+- Eerst identiek aan global5, aanpassingen pas later.
+- Code staat in een git-repository; data (BACKUP, EXPORT, SERVER2012, RUNTIME, PDF, werkkopie,
+  platters) nooit in git. Sleutels en wachtwoorden nooit in git.
+- Wijzigingen die voor beide versies gelden, gebeuren in de gemeenschappelijke code (branch `main`);
+  multi-user-specifieke instellingen staan buiten git.

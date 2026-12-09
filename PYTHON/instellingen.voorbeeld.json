@@ -1,0 +1,6 @@
+{
+  "_uitleg": "Kopieer naar instellingen.json (niet in git). Single user: dit bestand weglaten. Multi user: data_map naar de gedeelde netwerkmap.",
+  "data_map": "\\server\wang\data",
+  "bron_map": "\\server\wang\BASIC2C",
+  "server_map": "\\server\wang\BASIC2C\SERVER2012"
+}

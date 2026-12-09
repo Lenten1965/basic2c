@@ -1,0 +1,15 @@
+CLEAR
+0010 DIM J1$(40)8,J2$(40)30,L$200
+0020 SELECT #1/D52
+0030 DATA LOAD DC OPEN T#1,"PROGR.MN": DATA LOAD DC #1,D0,J1$(),J2$(): DATA SAVE DC CLOSE #1
+0040 L$="cmd /c echo VOOR [" & J1$(35) & "] [" & J2$(35) & "] [" & J1$(25) & "] > C:\Users\adcom\Documents\BASIC2C\CL\B2C\MN1.TXT"
+0045 $SHELL L$
+0050 IF J1$(35)<>"." THEN 0099
+0060 J1$(35)="CL-B2C": J2$(35)="Data-backup naar BASIC2C"
+0070 DATA LOAD DC OPEN T#1,"PROGR.MN": DATA SAVE DC #1,D0,J1$(),J2$(): DATA SAVE DC CLOSE #1
+0080 J1$(35)=" ": J2$(35)=" "
+0085 DATA LOAD DC OPEN T#1,"PROGR.MN": DATA LOAD DC #1,D0,J1$(),J2$(): DATA SAVE DC CLOSE #1
+0090 L$="cmd /c echo NA [" & J1$(35) & "] [" & J2$(35) & "] [" & J1$(25) & "] > C:\Users\adcom\Documents\BASIC2C\CL\B2C\MN2.TXT"
+0095 $SHELL L$
+0099 END
+RUN

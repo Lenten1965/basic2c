@@ -1,0 +1,210 @@
+r"""
+vernieuwdata.py - actualiseert de gegevens in BASIC2C vanaf het live Wang-systeem.
+
+Wordt stap per stap gestart door het Wang-programma CL-B2C (menu MENU.MN, nr 35
+"Data-backup naar BASIC2C"), via $SHELL. Kan ook met de hand:
+
+    python vernieuwdata.py P D19      kopie van platter D19 naar BACKUP (oudere kopieën van D19 weg)
+    python vernieuwdata.py E KLANT    export klanten/leveranciers  (Python-nabootsing van CL-KLANT/CL-LEV)
+    python vernieuwdata.py E FACT     export facturen (CL-UFACT/CL-IFACT)
+    python vernieuwdata.py E STOCK    export stocklijsten en "0000" (CL-STOCK/CL-ART0)
+    python vernieuwdata.py E CSV      TSV -> EXPORT\uit (cl_lees + cl_lees_stock)
+    python vernieuwdata.py S 3 8      serverbestanden, deel 3 van 8 (robocopy /MIR per map)
+    python vernieuwdata.py W          werkkopie (wijzigingen op de kopie) naar OUD\, cache weg
+    python vernieuwdata.py K          klaar: datum in BACKUP\LAATSTE_ACTUALISATIE.TXT
+
+ALLEEN LEZEN op de live platters en de server: er wordt enkel gekopieerd naar BASIC2C.
+Elke stap schrijft in BASIC2C\ACTUALISEREN.LOG. Afsluitcode 0 = gelukt, anders fout.
+"""
+import datetime as dt
+import glob
+import os
+import shutil
+import subprocess
+import sys
+import time
+import traceback
+
+HIER = os.path.dirname(os.path.abspath(__file__))
+BASIS = os.path.dirname(HIER)
+sys.path.insert(0, HIER)
+sys.path.insert(0, os.path.join(BASIS, "CL"))
+
+from wang import platters  # noqa: E402
+
+LOG = os.environ.get("B2C_LOG") or os.path.join(BASIS, "ACTUALISEREN.LOG")
+EXPORT = os.environ.get("B2C_EXPORT") or os.path.join(BASIS, "EXPORT")
+SERVER_LIVE = r"\\Server2012\Boekhouding\global_data"
+SERVER_KOPIE = os.path.join(BASIS, "SERVER2012", "Boekhouding", "global_data")
+EIGEN_PDF = {"LEVBON", "WRKBON"}  # + mappen die enkel in de kopie bestaan (AFDRUKKEN, BESTELBON, OFFERTE) worden overgeslagen  # mappen waarin BASIC2C zelf PDF bewaart (Alain, 9-12-2026)
+
+
+def log(tekst):
+    regel = f"{dt.datetime.now():%Y-%m-%d %H:%M:%S}  {tekst}"
+    print(regel, flush=True)
+    with open(LOG, "a", encoding="utf-8") as f:
+        f.write(regel + "\n")
+
+
+def platter(dev):
+    dev = dev.upper()
+    oud = [p for p in glob.glob(os.path.join(platters.BACKUP, f"*_{dev}_*.BS2"))
+           if "voor" not in os.path.basename(p).lower()]
+    nieuw = platters.kopie_nemen([dev], melding=log)
+    if not nieuw:
+        raise RuntimeError(f"kopie van {dev} mislukt")
+    for p in oud:
+        if os.path.abspath(p) != os.path.abspath(nieuw[0]):
+            os.chmod(p, 0o666)
+            os.remove(p)
+            log(f"  oude kopie weg: {os.path.basename(p)}")
+
+
+def _bs2(naam):
+    """Live bestandsnaam (plat9.bs2) -> nieuwste kopie in BACKUP."""
+    for dev, n in platters.KAART.items():
+        if n.lower() == naam.lower():
+            return platters.kopie_pad(dev)
+    raise FileNotFoundError(naam)
+
+
+def export(wat):
+    wat = wat.upper()
+    if wat in ("KLANT", "FACT"):
+        import cl_sim
+        from wangdisk import Platter
+        cl_sim.Platter = lambda pad: Platter(_bs2(os.path.basename(pad)))
+        cl_sim.UIT = EXPORT
+        if wat == "KLANT":
+            _klant(cl_sim)
+        else:
+            _fact(cl_sim)
+    elif wat == "STOCK":
+        import cl_sim_stock
+        cl_sim_stock.stocklijsten(cl_sim_stock.Image(platters.kopie_pad("D91")), EXPORT)
+        cl_sim_stock.art0000(cl_sim_stock.Image(platters.kopie_pad("D95")), EXPORT)
+    elif wat == "CSV":
+        for prog in ("cl_lees.py", "cl_lees_stock.py"):
+            r = subprocess.run([sys.executable, "-s", os.path.join(BASIS, "CL", prog), EXPORT,
+                                os.path.join(EXPORT, "uit")], cwd=os.path.join(BASIS, "CL"))
+            if r.returncode:
+                raise RuntimeError(f"{prog} afsluitcode {r.returncode}")
+    else:
+        raise ValueError(wat)
+    log(f"export {wat} klaar")
+
+
+def _klant(c):
+    """Eerste helft van cl_sim.main(): klanten en leveranciers."""
+    p = c.Platter
+    d19, d29 = p("plat9.bs2"), p("plat29.bs2")
+    kop_rel = ["NR", "K", "NAAM", "STRAAT", "STAD", "STAT30HEX"]
+    kop_cijf = (["NR"] + [f"S{i}" for i in range(1, 7)] + [f"P{i}" for i in range(1, 11)]
+                + [f"C{i}" for i in range(1, 9)] + ["T1_1", "T1_2", "T2_1", "T2_2", "T2_3", "T33HEX"])
+    rel, cijf, extra = c.relaties(d19, d29, 1, 19999, lev=False)
+    c.schrijf("KLANTEN.TSV", kop_rel + ["ADRES2"], rel)
+    c.schrijf("KLANTCIJ.TSV", kop_cijf, cijf)
+    c.schrijf("KLANTEXT.TSV", ["NR", "K0", "EMAIL", "S01_1", "S01_2"], extra)
+    rel, cijf, extra = c.relaties(d19, d29, 20000, 21499, lev=True)
+    c.schrijf("LEVERANC.TSV", kop_rel + ["FILIAAL", "IBAN1", "IBAN2"], rel)
+    c.schrijf("LEVCIJF.TSV", kop_cijf, cijf)
+    c.schrijf("LEVCONT.TSV", ["NR", "K0", "CONTACT", "NAAM", "EMAIL", "TEL", "FAX", "GSM"], extra)
+
+
+def _fact(c):
+    """Tweede helft van cl_sim.main(): uitgaande en inkomende facturen (btw-codes blijven die van de CL-export)."""
+    p = c.Platter
+    kop, lijn = c.ufact(p("platbh1.bs2"), p("platbh3.bs2"), p("platbh4.bs2"))
+    c.schrijf("UFACT.TSV", ["SLOT", "FACTNR", "DATUM", "FU1_3", "BETAALDATUM", "KLANTNR", "VOLGENDE", "VORIGE",
+                            "CODES", "MUNT", "LIJNADRES", "BASIS1", "BASIS2", "BASIS3", "KORTING", "FU2_5", "SALDO"], kop)
+    c.schrijf("UFLIJN.TSV", ["SLOT", "LIJN", "DEEL", "CIJFADRES", "P2_1", "P2_2", "P2_3", "P2_4", "TEKSTADRES",
+                             "P4_1", "P4_2", "P4_3", "TEKST"], lijn)
+    kop, bed = c.ifact(p("platbh2.bs2"))
+    c.schrijf("IFACT.TSV", ["SLOT", "FACTNR", "DATUM", "VERVALDATUM", "BETAALDATUM", "LEVNR", "VOLGENDE", "VORIGE",
+                            "CODES", "GOEDCD12", "GOEDCD3", "FI1_11", "FI1_12", "FI1_13", "BOEKDATUM"], kop)
+    c.schrijf("IFACTBED.TSV", ["SLOT", "BTWBEDR1", "BTWBEDR2", "BTWBEDR3", "FI2_4", "FI2_5", "FI2_6", "BTW_AFTREK",
+                               "BTW_NIETAFTREK", "BTW_VERWORPEN", "SALDO", "FI2_11", "FI2_12", "LEVFACTNR", "FI2_14"], bed)
+
+
+def server(deel, delen):
+    deel, delen = int(deel), int(delen)
+    mappen = sorted(d for d in os.listdir(SERVER_KOPIE) if os.path.isdir(os.path.join(SERVER_KOPIE, d)))
+    mijn = mappen[deel - 1::delen]
+    fouten = []
+    for m in mijn:
+        bron = os.path.join(SERVER_LIVE, m)
+        if not os.path.isdir(bron):
+            continue  # map bestaat enkel in BASIC2C (bv. AFDRUKKEN met PDF's): niet spiegelen
+        try:
+            os.listdir(bron)
+        except PermissionError:
+            log(f"server {m}: GEEN TOEGANG tot de servermap, de vorige kopie blijft staan")
+            continue
+        log(f"server {m} ...")
+        doel = os.path.join(SERVER_KOPIE, m)
+        # PDF's van afdrukken in BASIC2C (LEVBON/PDF, WRKBON/PDF) bestaan niet op J: en mogen niet weg
+        eigen = [os.path.join(doel, "PDF")] if m.upper() in EIGEN_PDF else []
+        r = subprocess.run(["robocopy", bron, doel,
+                            "/MIR", "/R:1", "/W:1", "/MT:16", "/NP", "/NFL", "/NDL", "/XJ"]
+                           + (["/XD"] + eigen if eigen else []))
+        if r.returncode >= 8:
+            log(f"server {m}: robocopy afsluitcode {r.returncode}")
+            fouten.append(m)
+        else:
+            log(f"server {m} klaar (robocopy {r.returncode})")
+    if fouten:
+        raise RuntimeError("robocopy mislukt voor " + ", ".join(fouten))
+
+
+def werkkopie():
+    wk = os.path.join(HIER, "werkkopie")
+    if os.path.isdir(wk) and os.listdir(wk):
+        doel = os.path.join(BASIS, "OUD", f"werkkopie_{dt.datetime.now():%Y%m%d_%H%M}")
+        os.makedirs(os.path.dirname(doel), exist_ok=True)
+        shutil.move(wk, doel)
+        log(f"werkkopie verplaatst naar {doel}")
+    else:
+        log("werkkopie was leeg")
+    cache = os.path.join(HIER, "cache")
+    if os.path.isdir(cache):
+        shutil.rmtree(cache, ignore_errors=True)
+        log("cache gewist (wordt opnieuw opgebouwd)")
+
+
+def klaar():
+    with open(os.path.join(platters.BACKUP, "LAATSTE_ACTUALISATIE.TXT"), "w", encoding="utf-8") as f:
+        f.write(f"Gegevens geactualiseerd op {dt.datetime.now():%d-%m-%Y %H:%M}\n")
+    log("ACTUALISATIE KLAAR")
+
+
+def main(args):
+    if not args:
+        print(__doc__)
+        return 2
+    stap = args[0].upper()
+    t0 = time.time()
+    log(f"START {' '.join(args)}")
+    try:
+        if stap == "P":
+            platter(args[1])
+        elif stap == "E":
+            export(args[1])
+        elif stap == "S":
+            server(args[1], args[2])
+        elif stap == "W":
+            werkkopie()
+        elif stap == "K":
+            klaar()
+        else:
+            raise ValueError(f"onbekende stap {stap}")
+    except Exception as e:
+        log(f"FOUT {' '.join(args)}: {type(e).__name__}: {e}")
+        with open(LOG, "a", encoding="utf-8") as f:
+            traceback.print_exc(file=f)
+        return 1
+    log(f"OK {' '.join(args)} ({time.time() - t0:.0f} s)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

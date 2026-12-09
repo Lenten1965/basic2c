@@ -1,0 +1,43 @@
+# WANGprint - instellingen
+# Dit bestand staat naast wangprint.exe. Formulieren en briefhoofden staan in
+# formulieren.toml.
+
+[algemeen]
+# Oorsprong van alle posities t.o.v. de linkerbovenhoek van het blad, in
+# 1/100 inch. WANGprint v2 tekende vanaf de bedrukbare rand van de printer,
+# waardoor elke printer een andere uitvoer gaf. 16,6 is de rand van de
+# productieprinter (gemeten op UFC23807.pdf en 039931.pdf): zo komt alles op
+# dezelfde plaats als op de productie-afdrukken, op elke printer en in PDF.
+oorsprong_x = 16.6
+oorsprong_y = 16.6
+
+# Standaardformulier als /f= ontbreekt (v2: 2 = Bon)
+standaard_formulier = 2
+
+# Map voor bestandsnamen zonder pad (v2: Mijn documenten). Leeg = Mijn documenten.
+standaard_map = ""
+
+# Waar gaan de kopies heen als /q= of /qn= ontbreekt?
+#   "zelfde"   = dezelfde printer als het origineel
+#   "standaard" = de Windows-standaardprinter (gedrag van v2)
+kopie_printer_zonder_q = "zelfde"
+
+# Horizontale tabs (HT): "v2" = teller zoals v2 (reset met ESC D NUL),
+# "epson" = naar de volgende tabstop rechts van de huidige positie.
+ht_modus = "v2"
+
+# Tekenbreedte van Courier New in 1/100 inch per punt (GDI+ gaf 9,44 bij 11pt).
+courier_breedte_per_pt = 0.8585
+
+# Foutmeldingen in een venster tonen (true) of enkel in het logbestand (false).
+meldingen = true
+
+# Logbestand; leeg = wangprint.log naast het programma (of in %TEMP%).
+logbestand = ""
+
+[printers]
+# Vaste nummers voor /p= en /q=, onafhankelijk van de Windows-volgorde.
+# Een nummer dat hier staat gaat voor op de positie in de printerlijst.
+# Een deel van de naam volstaat (zoals bij /pn=).
+# 5 = "Microsoft Print to PDF"
+# 12 = "HP LaserJet"

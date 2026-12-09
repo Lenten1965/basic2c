@@ -1,0 +1,119 @@
+WANGPRINT 3.0  -  beknopte handleiding
+=====================================
+
+Gebruik
+-------
+  wangprint <bestand> [opties] [?]
+  wangprint printers | lades<n> | papier<n>
+  wangprint                      (zonder iets: instellingenvenster met testbon)
+
+Voorbeeld:
+  wangprint c:\F19133.txt /p=25 /k=3 /f=1 /q=24
+  = 3 afdrukken op factuurpapier: het origineel op printer 2 lade 5,
+    de 2 kopies op printer 2 lade 4.
+
+Bestand
+-------
+<bestand>        Naam van het bestand met WANG-stuurcodes.
+                 Zonder pad: gezocht in Mijn documenten (instelbaar in
+                 config.toml). Het bestand wordt NIET gewist.
+GEEN             Geen tekst, enkel het formulier afdrukken.
+
+Aantal en formulier
+-------------------
+/k=n             Aantal afdrukken (origineel + kopies). Standaard 1.
+                 Het origineel gaat naar de /p-printer, de kopies naar de
+                 /q-printer.
+/f=n             Formulier (standaard 2):
+                   0 = Blanco (genummerde pagina's)
+                   1 = Factuur
+                   2 = Bon
+                   3 = Werkbon
+                   5 = Factuur met overschrijving
+                 +20 = met KOPIE-vermelding (bv. /f=21)
+                 Vervallen: 4 (Verwittigingsbrief), 6, 7, 8 -> wordt 3;
+                 +10 (zonder briefhoofd) -> wordt genegeerd.
+                 Nieuwe formulieren met nummer 4, 6, 7, 8 of 9 kunnen
+                 toegevoegd worden in formulieren.toml.
+
+Printer en lade
+---------------
+/p=pl            Eerste cijfer = printer (0-9), tweede = lade (0-9).
+                 Bv. /p=25 = printer 2, lade 5.
+                 NIEUW: printers vanaf 10: /p=12,3 (printer 12 lade 3)
+                 of /p=123; /p=12, = printer 12 zonder lade.
+/q=pl            Idem voor de kopies. Zonder /q (of /qn) gaan de kopies
+                 naar dezelfde printer als het origineel.
+/pn=naam[,l]     Printer kiezen met de eerste letters van zijn naam
+                 (hoofdletters maken niet uit), bv. /pn=Brother.
+                 NIEUW: lade erachter mag: /pn=Brother,5. Zonder lade geldt
+                 de lade uit /p=. Naam met spaties tussen aanhalingstekens:
+                 /pn="HP LaserJet",4
+/qn=naam[,l]     Idem voor de kopies.
+                 Zonder /p of /pn: de Windows-standaardprinter.
+                 Vaste printernummers die niet verschuiven als er een printer
+                 bijkomt: zie [printers] in config.toml.
+
+Voorbeeld
+---------
+?                Niet meteen afdrukken maar eerst een voorbeeld tonen.
+/p               Idem. (In v1 was /p een keuzevenster voor de printer.)
+                 Knop "Afdrukken" drukt af zoals zonder voorbeeld (origineel
+                 op /p, kopies op /q); "Sluiten" drukt niets af.
+                 Bv. wangprint factuur.txt /f=1 /p=25 ?
+
+Papier
+------
+/A3              Afdrukken op A3 (anders altijd A4). Kan de printer geen
+                 A3, dan wordt alles verkleind op A4 afgedrukt.
+/LS              Liggend.
+/LC              Liggend, kleine letter (Courier 8 pt).
+
+Afbeeldingen (JPG)
+------------------
+pad.jpg          Achtergrond op ware grootte, op pagina 1.
+/c=xxx,yyy       Verschuiving van die achtergrond in 1/10 inch
+                 (standaard -20,-20).
+/jf=pad.jpg      NIEUW. Afbeelding over de volledige pagina, geschaald.
+/jp=pad.jpg,x,y[,b,h]
+                 NIEUW. Afbeelding op x,y mm vanaf de linkerbovenhoek,
+                 optioneel breedte b en hoogte h in mm.
+                 Bv. /jp=c:\logo.jpg,150,10,40,20
+/jall            NIEUW. Afbeeldingen op elke pagina i.p.v. enkel pagina 1.
+
+PDF
+---
+/pdf=pad.pdf     NIEUW. Schrijft een PDF in plaats van af te drukken.
+
+Informatie
+----------
+printers         Venster met de lijst van printers en hun nummer.
+lades<n>         Lijst met de lades van printer n (bv. lades2).
+papier<n>        Lijst met de papierformaten van printer n.
+
+Stuurcodes in het bestand
+-------------------------
+ESC ! 0          normaal, zwart          ESC ! 8     vet
+ESC ! 1/4/6      1 / 3 / 4 pt kleiner    ESC ! 24    vet + onderlijnd
+ESC ! 2          rood                    ESC ! 64    cursief
+ESC ! 3          grijs                   ESC ! 80    vet cursief
+ESC ! 128        onderlijnd              ESC G / H   vet aan / uit
+ESC @            terug naar begin        ESC C n     (genegeerd)
+ESC B n.. NUL    verticale tabs          ESC D n.. NUL  horizontale tabs
+HT LF CR VT      tab, regel, terug, verticale tab
+FF               nieuwe pagina           SO          dubbel groot, tot LF
+Tekst "KOPIE " of "COPY " in het bestand geeft een KOPIE-stempel.
+Tekens in Windows-1252 (euroteken = 128).
+
+Instellingen (naast wangprint.exe)
+----------------------------------
+config.toml      Oorsprong, standaardformulier, standaardmap, printer voor
+                 kopies, vaste printernummers, meldingen aan/uit.
+formulieren.toml Teksten en posities van briefhoofden en formulieren
+                 (adres, telefoon, IBAN ...). Aanpassen met Kladblok.
+afbeeldingen\    Logo's.
+wangprint.log    Logbestand met elke opdracht en eventuele fouten.
+
+Exitcode: 0 = goed, 1 = printer niet gevonden (lades/papier),
+          2 = bestand niet gevonden, 3 = fout bij afdrukken,
+          9 = onverwachte fout.

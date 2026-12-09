@@ -1,0 +1,324 @@
+"""
+gemeen.py - gedeelde hulpstukken voor de taken: PRINTUSING, "printer"-keuze, schermpager,
+lijstnamen vragen en meldingen. Alles in de stijl van de Wang-programma's.
+"""
+import datetime as dt
+import os
+import re
+
+from . import afdruk, config
+
+LIJN = "-" * 230
+
+
+# ------------------------------------------------------------------ PRINTUSING
+_VELD = re.compile(r"[-+]?#[#,.]*#?|[-+]?#")
+
+
+def _getal(v, img):
+    """Wang-PRINTUSING van één getalveld: cijfers rechts uitgelijnd in de #-posities, komma's op hun
+    vaste plaats (weggelaten zolang er links nog geen cijfer staat), teken vóór het eerste cijfer."""
+    if isinstance(v, str):
+        return v[:len(img)].ljust(len(img))
+    teken = img[0] if img[0] in "+-" else ""
+    kern = img[1:] if teken else img
+    geh, _, dec_img = kern.partition(".")
+    dec = dec_img.count("#")
+    s = f"{abs(v):.{dec}f}"
+    ig, _, fd = s.partition(".")
+    posities = geh.count("#")
+    if len(ig) > posities:
+        if teken == "-" and v >= 0 and len(ig) == posities + 1 and "," not in geh:
+            return (ig + ("." + fd if "." in kern else "")).rjust(len(img))  # zoals vroeger: tekenplaats gebruikt
+        return "#" * len(img)
+    cijfers = list(ig.rjust(posities))
+    uit, j = [], posities - 1
+    for ch in reversed(geh):
+        if ch == "#":
+            uit.append(cijfers[j])
+            j -= 1
+        else:  # komma
+            uit.append(ch if j >= 0 and cijfers[j] != " " else " ")
+    geh_s = "".join(reversed(uit))
+    neg = v < 0 and round(abs(v), dec) != 0
+    if neg or teken == "+":
+        sg = "-" if neg else "+"
+        stripped = geh_s.lstrip(" ")
+        pad = len(geh_s) - len(stripped)
+        geh_s = " " * pad + sg + stripped if teken else (" " * (pad - 1) + sg + stripped if pad else "#")
+        if not teken and not pad:
+            return "#" * len(img)
+    elif teken:
+        geh_s = " " + geh_s
+    if not teken and len(geh_s) > len(geh):
+        geh_s = geh_s[-len(geh):]
+    res = geh_s + ("." + fd if dec_img or "." in kern else "")
+    if len(res) != len(img):
+        res = res.rjust(len(img))[-len(img):]
+    return res
+
+
+def pu(image, *waarden):
+    """PRINTUSING image, waarden: '#'-velden worden gevuld, de rest is letterlijk."""
+    uit, i, w = [], 0, list(waarden)
+    for m in _VELD.finditer(image):
+        uit.append(image[i:m.start()])
+        veld = m.group(0)
+        if w:
+            uit.append(_getal(w.pop(0), veld))
+        else:
+            uit.append(" " * len(veld))
+        i = m.end()
+    uit.append(image[i:])
+    return "".join(uit)
+
+
+def ddmmjj(d):
+    return f"{d:%d/%m/%y}"
+
+
+def wdatum(d):
+    """Datum zoals PRINTUSING "##,##,##" van DDMMJJ in de Wang-programma's: 08,12,26"""
+    return f"{d:%d,%m,%y}"
+
+
+def datum_jjjj(iso):
+    """'2026-12-08' -> '08/12/26' (of leeg)."""
+    if not iso:
+        return ""
+    try:
+        return dt.date.fromisoformat(iso).strftime("%d/%m/%y")
+    except ValueError:
+        return iso
+
+
+def ddmmjj_naar_tekst(x):
+    """Getal DDMMJJ zoals opgeslagen in S7() -> '08/12/26'."""
+    if not x:
+        return ""
+    s = f"{int(x):06d}"
+    return f"{s[0:2]}/{s[2:4]}/{s[4:6]}"
+
+
+# ------------------------------------------------------------------ meldingen
+def druk_return(t, tekst, rij=22, kol=0):
+    t.at(rij, kol, KOL_REST(kol))
+    t.p(tekst + " (DRUK RETURN) : ")
+    return t.invoer(None, 4)
+
+
+def KOL_REST(kol):
+    return 80 - kol
+
+
+def titel(t, tekst, rij=0, kol=10):
+    t.cls()
+    t.at(rij, kol).p(tekst)
+
+
+def werkkopie_balk(t, rij=23):
+    """Duidelijke melding dat er op de werkkopie gewerkt wordt."""
+    t.at(rij, 0, 80)
+    t.omgekeerd(True).p(" WERKKOPIE - wijzigingen gaan naar PYTHON\\werkkopie, NIET naar de Wang-platters ".ljust(80)[:79])
+    t.omgekeerd(False)
+
+
+def bron_balk(t, data, rij=23):
+    t.at(rij, 0, 80)
+    t.p(f" GEGEVENS: {data.bron_tekst()} - alleen lezen"[:79])
+
+
+# ------------------------------------------------------------------ uitvoer ("printer")
+class Rapport:
+    """Vangt de 'printer'-uitvoer op; wordt een tekstbestand in PYTHON\\uitvoer en/of op het scherm getoond."""
+
+    def __init__(self, naam, formulier=0, kopies=1, liggend=None, archief=None):
+        """formulier/kopies/liggend = de WANGprint-argumenten van het global5-programma (/f=, /k=, /LC).
+        liggend None: /LC enkel als een regel breder is dan 80 tekens."""
+        self.naam = naam
+        self.regels = []
+        self.formulier = formulier
+        self.kopies = kopies
+        self.liggend = liggend
+        self.archief = archief  # (map, naam): PDF ook bewaren in SERVER2012/<map>/PDF/<naam>.pdf
+
+    def p(self, tekst=""):
+        for r in str(tekst).split("\n"):
+            self.regels.append(r.rstrip())
+
+    def blad(self):
+        self.regels.append("\f")
+
+    def bewaar(self, ext="txt", inhoud=None):
+        pad = os.path.join(config.uitvoer_map(), f"{self.naam}_{dt.datetime.now():%Y%m%d_%H%M%S}.{ext}")
+        with open(pad, "w", encoding="utf-8-sig" if ext == "csv" else "utf-8", newline="\r\n") as f:
+            if inhoud is not None:
+                f.write(inhoud)
+            else:
+                f.write("\n".join(r if r != "\f" else "\f" for r in self.regels) + "\n")
+        return pad
+
+
+def kies_uitvoer(t, rij=2, kol=30):
+    """Vervangt 'KEUZE PRINTER'. 1 = scherm, 2 = bestand, 3 = bestand + openen, 4 = printer, 0 = einde.
+    Bij 4 wordt het printernummer onthouden in t.printer_nr (standaard: de printer van dit station)."""
+    t.at(rij, kol, 50).p("UITVOER : 1=SCHERM 2=BESTAND 3=OPENEN 4=PRINTER")
+    while True:
+        t.at(rij + 1, kol, 50)
+        v = t.getal("KEUZE (0=EINDE) : ", 2, "1")
+        if v == 4:
+            nr = kies_printer(t, rij + 1, kol)
+            if nr is None:
+                continue
+            t.printer_nr = nr
+            oms = afdruk.printers()[nr - 1]["omschrijving"] or f"PRINTER {nr}"
+            t.at(rij, kol, 50).p(f"PRINTER : {oms}- /A4"[:49])
+            t.at(rij + 1, kol, 50)
+            return v
+        if v in (0, 1, 2, 3):
+            t.at(rij, kol, 50).p("UITVOER : " + ["", "SCHERM", "BESTAND", "BESTAND + OPENEN"][v] if v else "")
+            t.at(rij + 1, kol, 50)
+            return v
+
+
+def kies_printer(t, rij, kol):
+    """Printernummer vragen; RETURN = standaardprinter van dit station. Controleert of de Windows-printer
+    op deze PC bestaat (zoals 'wangprint printers')."""
+    std = config.station().get("printer", afdruk.PREVIEW)
+    while True:
+        t.at(rij, kol, 50)
+        nr = t.getal(f"PRINTERNR 1-20 (RETURN={std}, 0=TERUG) : ", 2, str(std))
+        if nr in (0, "ESC"):
+            return None
+        tabel = afdruk.printers()
+        if not isinstance(nr, int) or not 1 <= nr <= len(tabel) or not (tabel[nr - 1]["omschrijving"] or nr == afdruk.PREVIEW):
+            t.at(22, 0, 80).p(f"PRINTER {nr} NIET IN DE PRINTERTABEL")
+            continue
+        if nr == afdruk.EMAIL:
+            t.at(22, 0, 80).p("E-MAIL IS NOG NIET OMGEZET")
+            continue
+        if not afdruk.beschikbaar(nr):
+            t.at(22, 0, 80).p(f"{tabel[nr - 1]['windowsnaam']} NIET GEVONDEN OP {config.STATION}"[:79])
+            continue
+        t.at(22, 0, 80)
+        return nr
+
+
+def lever_af(t, rapport, keuze, ext="txt", inhoud=None):
+    """Rapport afwerken volgens de gekozen uitvoer."""
+    if not rapport.regels and inhoud is None:
+        druk_return(t, "NIETS AF TE DRUKKEN")
+        return
+    if keuze == 4:
+        regels = rapport.regels if inhoud is None else inhoud.splitlines()
+        nr = getattr(t, "printer_nr", None) or config.station().get("printer", afdruk.PREVIEW)
+        try:
+            pad, _ = afdruk.druk_af(regels, nr, rapport.naam.upper(), formulier=getattr(rapport, "formulier", 0),
+                                    kopies=getattr(rapport, "kopies", 1), liggend=getattr(rapport, "liggend", None),
+                                    archief=getattr(rapport, "archief", None))
+        except (OSError, ValueError) as e:
+            druk_return(t, f"AFDRUKKEN MISLUKT: {e}"[:60])
+            return
+        oms = afdruk.printers()[nr - 1]["omschrijving"] or f"PRINTER {nr}"
+        druk_return(t, f"NAAR {oms}: {os.path.basename(pad)}"[:60])
+    elif keuze in (2, 3):
+        pad = rapport.bewaar(ext, inhoud)
+        if keuze == 3:
+            try:
+                os.startfile(pad)  # opent in Kladblok / Excel
+            except OSError:
+                pass
+        druk_return(t, "BEWAARD: " + pad[-52:])
+    else:
+        toon_tekst(t, rapport.naam.upper(), rapport.regels)
+
+
+def toon_tekst(t, kop, regels, per_blad=20):
+    """Schermpager: ^ = vorige pag / RETURN = volgende / > en < = opzij schuiven / 0 = einde."""
+    regels = [r for r in regels if r != "\f"]
+    blad, opzij = 0, 0
+    n = max(1, (len(regels) + per_blad - 1) // per_blad)
+    while True:
+        t.cls()
+        t.at(0, 0).omgekeerd(True).p(f" {kop} "[:60].ljust(60) + f"BLZ {blad + 1}/{n}".rjust(19))
+        t.omgekeerd(False)
+        for i, r in enumerate(regels[blad * per_blad:(blad + 1) * per_blad]):
+            t.at(1 + i, 0).p(r[opzij:opzij + 80])
+        t.at(22, 0, 80)
+        t.box(1, 2, 22, 0)
+        t.at(22, 1).p("^ = VORIGE PAG / RETURN=VOLGENDE / > < = OPZIJ (0=EINDE) : ")
+        v = t.invoer(None, 3)
+        if v == "0" or v == "ESC":
+            return
+        if v == "^" or v == "PGUP":
+            blad = max(0, blad - 1)
+        elif v == ">":
+            opzij += 40
+        elif v == "<":
+            opzij = max(0, opzij - 40)
+        elif blad + 1 < n:
+            blad += 1
+        else:
+            return
+
+
+# ------------------------------------------------------------------ lijstnamen vragen
+def controle_lijstnaam(t, data, naam, rij=21):
+    """CONTROLE OP LIJSTNAAM: bestaat de lijst in LIJSTEN?"""
+    t.at(rij, 10, 69)
+    if naam in data.lijstnamen() and naam not in (".", "9999"):
+        return True
+    t.at(rij, 10).p(f"LIJST {naam} NIET IN GEBRUIK ")
+    return False
+
+
+def vraag_lijsten(t, data, rij=16, kol=5):
+    """'LIJSTEN PER GROEP=2 / AFZONDERLIJK(MAX20)=1 / EINDE=0' en de lijstnamen.
+    Geeft een lijst namen terug, of None voor EINDE."""
+    namen_all = [n for n in data.lijstnamen() if n not in (".", "", "9999")]
+    while True:
+        t.at(rij, 0, 80 * 6)
+        t.at(rij, kol)
+        a1 = t.getal("LIJSTEN PER GROEP=2 / AFZONDERLIJK(MAX20)=1 / EINDE=0 : ", 2, "2")
+        if a1 == 0 or a1 == "ESC":
+            return None
+        if a1 == 1:
+            t.at(rij + 2, kol, 240).p("NAMEN LIJST(MAX 20) : ")
+            namen = []
+            i = 0
+            while i < 20:
+                r, k = rij + 3 + i // 10, (i % 10) * 8 + 1
+                t.at(r, k)
+                n = t.invoer(None, 4)
+                if n in (".", "0", "", "ESC"):
+                    break
+                n = n.upper().zfill(4) if n.isdigit() else n.upper()
+                t.at(r, k, 7).p(n)
+                if controle_lijstnaam(t, data, n):
+                    namen.append(n)
+                    i += 1
+            if namen:
+                return namen
+        elif a1 == 2:
+            t.at(rij + 2, kol, 240).p("EERSTE EN LAATSTE LIJST : ")
+            while True:
+                t.at(rij + 2, kol + 30)
+                n1 = t.invoer(None, 4)
+                if n1 in (".", "0", "", "ESC"):
+                    break
+                n1 = n1.upper().zfill(4) if n1.isdigit() else n1.upper()
+                if not controle_lijstnaam(t, data, n1):
+                    continue
+                t.at(rij + 2, kol + 40)
+                n2 = t.invoer(None, 4)
+                if n2 in (".", "0", "", "ESC"):
+                    continue
+                n2 = n2.upper().zfill(4) if n2.isdigit() else n2.upper()
+                if n2 < n1 or not controle_lijstnaam(t, data, n2):
+                    continue
+                return [n for n in namen_all if n1 <= n <= n2]
+
+
+def normaliseer_lijst(n):
+    n = n.strip().upper()
+    return n.zfill(4) if n.isdigit() else n

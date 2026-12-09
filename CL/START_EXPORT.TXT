@@ -1,0 +1,2 @@
+LOAD T/D66,"CL-ALLES"
+RUN

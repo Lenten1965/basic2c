@@ -1,0 +1,157 @@
+===============================================================================
+  BASIC2C  -  HOE AAN DE PRAAT KRIJGEN OP JOUW PC?
+===============================================================================
+
+Deze map bevat een volledig werkende kopie van de programma's van de oude
+Wang-computer (global5), omgezet naar Python, samen met een kopie van alle
+gegevens. Er is GEEN verbinding met de server, de J:-schijf of global5 nodig.
+
+Wat je nodig hebt
+-----------------
+  * Een PC met Windows 10 of Windows 11 (64 bit), een Mac of een Linux-PC
+    (zie "OP EEN MAC OF EEN LINUX-PC" verderop).
+  * Ongeveer 30 GB vrije ruimte als je de hele map kopieert
+    (waarvan 25 GB SERVER2012 = kopie van de serverbestanden, zie onderaan).
+  * Geen internet nodig: Python zit mee in de map (RUNTIME).
+
+
+STAP 1 - De map op de PC zetten
+-------------------------------
+  1. Steek de USB-schijf in de PC.
+  2. Kopieer de VOLLEDIGE map BASIC2C naar de PC, bv. naar
+         C:\BASIC2C            of   Documenten\BASIC2C
+     (rechtsklik op de map BASIC2C > Kopiëren, dan in de doelmap > Plakken).
+     Het kopiëren van SERVER2012 duurt lang (heel veel kleine bestanden):
+     reken op een half uur tot enkele uren.
+  3. Je mag het programma ook rechtstreeks vanaf de USB-schijf starten, maar dat
+     is trager.
+
+  Belangrijk: de map mag om het even waar staan en om het even hoe heten,
+  maar de mappen erin (PYTHON, RUNTIME, BACKUP, EXPORT, WANGPRINT, ...) moeten
+  samen blijven.
+
+
+STAP 2 - Eenmalig: INSTALLEER.bat
+---------------------------------
+  1. Open de map BASIC2C en dubbelklik op  INSTALLEER.bat
+  2. Een zwart venster test of alles werkt:
+       * "OK: de meegeleverde Python werkt"  -> er wordt niets geïnstalleerd.
+       * Werkt die niet, dan installeert het script Python 3.13 en de nodige
+         onderdelen (PySide6, pywin32). Daarvoor is WEL internet nodig.
+  3. Het script zet een snelkoppeling "BASIC2C" op het bureaublad.
+  4. Druk op een toets om het venster te sluiten.
+
+  Krijg je een blauw venster "Windows heeft uw pc beveiligd"?
+  Klik op "Meer informatie" en dan op "Toch uitvoeren".
+
+
+STAP 3 - Starten
+----------------
+  Dubbelklik op de snelkoppeling "BASIC2C" op het bureaublad
+  (of op START_BASIC2C.bat in de map BASIC2C).
+
+  Het eerste keer starten duurt even (± 10 seconden): de zoekindex van de
+  artikels wordt opgebouwd. Daarna gaat het snel.
+
+  Je krijgt een zwart Wang-scherm met het menu, net als op de oude computer:
+  typ het nummer van de taak en druk op ENTER. Met ESC of 0 ga je terug.
+
+
+OP EEN MAC OF EEN LINUX-PC
+--------------------------
+  De meegeleverde Python (RUNTIME) is voor Windows. Op een Mac of Linux-PC
+  installeert één script eenmalig alles wat nodig is (internet nodig); het
+  herkent zelf het systeem (Mac, Ubuntu/Debian, Fedora, openSUSE, Arch).
+
+  Mac (iMac)
+  1. Kopieer de map BASIC2C naar de Mac (bv. naar Documenten).
+  2. Dubbelklik op  INSTALLEER.command
+     - Zegt de Mac dat het "niet geopend kan worden" of "van een onbekende
+       ontwikkelaar" komt: Control + klik op INSTALLEER.command, kies "Open"
+       en dan nog eens "Open".
+     - Ontbreekt Python, dan wordt het van python.org geïnstalleerd: typ je
+       Mac-wachtwoord als daarom gevraagd wordt (de tekens verschijnen niet).
+  3. Starten: dubbelklik op "BASIC2C" op het bureaublad (of op
+     START_BASIC2C.command). Het Terminal-venster mag je daarna sluiten.
+
+  Linux
+  1. Kopieer de map BASIC2C naar je persoonlijke map.
+  2. Open een terminal in de map BASIC2C en typ:
+        bash INSTALLEER.sh
+     Typ je wachtwoord als daarom gevraagd wordt (voor Python en de
+     Qt-bibliotheken van het systeem).
+  3. Starten: "BASIC2C" in het programmamenu of op het bureaublad, of
+        bash START_BASIC2C.sh
+     (Vraagt het bureaublad of je de starter "vertrouwt": kies Ja/Toestaan.)
+
+  Lukt dubbelklikken niet ("geen toestemming")? Open Terminal en typ
+        bash ~/Documents/BASIC2C/INSTALLEER.command      (Mac)
+  (pas het pad aan als de map elders staat).
+
+  Afdrukken op Mac en Linux: voorlopig niet. Elke afdruk wordt een PDF in de
+  map BASIC2C/PDF, die je kan openen en afdrukken.
+
+
+Afdrukken
+---------
+  * Bij elke afdruk vraagt het programma de printer, zoals op de Wang.
+    Nummer 6 = WINDOWS (Preview): je krijgt eerst een voorbeeld op het scherm en
+    kiest daar de printer van deze PC.
+  * Afdrukken gebeurt met WANGprint 3 (map WANGPRINT), die mee in de map zit.
+  * De printerkeuze per PC staat in PYTHON\stations\<naam van de PC>.json en
+    wordt automatisch aangemaakt ("printer": 6 = voorbeeld op het scherm).
+
+
+Waar komen wijzigingen terecht?
+-------------------------------
+  * De gegevens in BACKUP, EXPORT en SERVER2012 worden NOOIT gewijzigd.
+  * Alles wat je in het programma wijzigt of bijmaakt (prijslijsten, bons,
+    bestelbrieven, ...) komt in  PYTHON\werkkopie.
+    Map werkkopie verwijderen = terug naar de toestand van de kopie.
+  * Afdrukken en rapporten: PYTHON\uitvoer\<naam van de PC>
+  * PDF's: map PDF.
+
+
+Wat zit er in de map?
+---------------------
+  START_BASIC2C.bat   programma starten
+  INSTALLEER.bat      eenmalig: controle / installatie + snelkoppeling
+  INSTALLEER.command / .sh      idem op een Mac / Linux
+  START_BASIC2C.command / .sh   starten op een Mac / Linux
+  HANDLEIDING.txt     dit bestand
+  PYTHON\             de programma's (wang_menu.py, map wang\), LEESMIJ.md
+                      werkkopie\  = jouw wijzigingen
+  RUNTIME\            meegeleverde Python 3.13 met PySide6 (niet aankomen)
+  WANGPRINT\          WANGprint 3: afdrukken, voorbeeld en PDF
+  BACKUP\             kopieën van de Wang-schijven (platters *.BS2)
+  EXPORT\             export van klanten, leveranciers, artikels '0000', ...
+  SERVER2012\         kopie van de serverbestanden (o.a. factuurteksten UITGFACT)
+  SRC\, CAT\          broncode en inhoud van de oude Wang-programma's (naslag)
+  PDF\                gemaakte PDF's
+
+
+Problemen?
+----------
+  * "Python werd niet gevonden": start INSTALLEER.bat.
+  * Er gebeurt niets bij het starten: open een opdrachtprompt in de map
+    BASIC2C\PYTHON en typ
+        ..\RUNTIME\python\python.exe wang_menu.py
+    dan zie je de foutmelding. Fouten komen ook in
+    PYTHON\uitvoer\<naam van de PC>\fouten.log
+  * Een printer verschijnt niet: kies 6 (Preview) en kies de printer in het
+    voorbeeldvenster.
+  * Te weinig plaats? Strikt nodig zijn enkel: PYTHON, RUNTIME, WANGPRINT,
+    BACKUP, EXPORT, de .bat-bestanden, SCRIPTS en uit SERVER2012 enkel
+    SERVER2012\Boekhouding\global_data\UITGFACT (factuurteksten, voor het
+    opzoeken/afdrukken van oude facturen). Dat is samen ± 3 GB.
+
+
+De gegevens actualiseren
+------------------------
+  De gegevens zijn een momentopname (zie BACKUP\LAATSTE_ACTUALISATIE.TXT).
+  Een nieuwe kopie maken gebeurt op de PC van Alain, in global5:
+  MENU.MN ("M E N U 'S"), nr 35 "Data-backup naar BASIC2C". Dat programma
+  kopieert de platters, maakt de export opnieuw, werkt SERVER2012 bij en zet
+  de werkkopie opzij (BASIC2C\OUD). Daarna de map opnieuw overzetten.
+  Verslag: BASIC2C\ACTUALISEREN.LOG.
+===============================================================================

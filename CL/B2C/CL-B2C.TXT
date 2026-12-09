@@ -1,0 +1,53 @@
+0010 REM "CL-B2C - DATA-BACKUP NAAR BASIC2C - LEEST ALLEEN, KOPIEERT NAAR DE PC - CLAUDE 9-12-2026"
+0020 REM "MENU.MN NR 35 - STAPPEN IN DATA VANAF 0900 - ELKE STAP = PYTHON\vernieuwdata.py"
+0030 DIM P$40,L$250,X$8,S$(50)12,T$(50)34,B$50,Q$1,F$(50)12
+0040 P$=" C:\Users\adcom\Documents\BASIC2C"
+0050 N=0: F=0
+0060 N=N+1: READ S$(N),T$(N)
+0070 IF S$(N)<>"EINDE" THEN 0060
+0080 N=N-1: INIT("#")B$
+0100 GOSUB 0800
+0110 PRINT AT(4,3);"Maakt een volledig nieuwe kopie van de gegevens op deze PC in"
+0120 PRINT AT(5,3);"C:\Users\adcom\Documents\BASIC2C (platters, export, serverbestanden)."
+0130 PRINT AT(7,3);"Wijzigingen die op de kopie gemaakt werden, verdwijnen (de werkkopie"
+0140 PRINT AT(8,3);"gaat naar BASIC2C\OUD). Platters en server worden alleen gelezen."
+0150 PRINT AT(10,3);"Liefst starten als niemand anders werkt. Duur ongeveer 10 minuten."
+0160 PRINT AT(11,3);"Werkt alleen op de PC van Alain. Aantal stappen";N
+0170 Q$="N": PRINT AT(22,0,79);: INPUT "STARTEN (J/N)",Q$
+0180 IF Q$<>"J" AND Q$<>"j" THEN 0700
+0200 FOR I=1 TO N
+0210 GOSUB 0800
+0220 PRINT AT(4,3);"STAP";I;"VAN";N;"  ";T$(I)
+0230 K=INT((I-1)*50/N): PRINT AT(7,3);"[";AT(7,54);"]";AT(7,57);INT((I-1)*100/N);"%"
+0240 IF K>0 THEN PRINT AT(7,4);STR(B$,1,K)
+0250 PRINT AT(10,3);"Fouten tot nu toe";F
+0260 PRINT AT(12,3);"Even geduld. Het zwarte venster toont de details van deze stap."
+0270 L$="cmd /c" & P$ & "\RUNTIME\python\python.exe -s" & P$ & "\PYTHON\vernieuwdata.py" & S$(I)
+0280 X$=HEX(0000): $SHELL L$,X$
+0290 IF STR(X$,1,2)=HEX(0000) THEN 0310
+0300 F=F+1: F$(F)=S$(I)
+0310 NEXT I
+0320 GOSUB 0800
+0330 PRINT AT(4,3);"KLAAR.";N;"stappen,";F;"fouten.";AT(7,3);"[";STR(B$,1,50);"] 100 %"
+0340 IF F=0 THEN 0380
+0350 PRINT AT(9,3);"MISLUKTE STAPPEN (zie BASIC2C\ACTUALISEREN.LOG)"
+0360 FOR I=1 TO F: PRINT AT(10+INT((I-1)/5),3+MOD(I-1,5)*14);F$(I): NEXT I
+0380 Q$=" ": PRINT AT(22,0,79);: INPUT "RETURN = TERUG NAAR HET MENU",Q$
+0700 LOAD T/D52,"MENU.MN"
+0800 PRINT HEX(03);AT(0,0);BOX(1,79);" DATA-BACKUP NAAR BASIC2C";AT(0,60);"CL-B2C";AT(2,0);BOX(20,79)
+0810 RETURN
+0900 DATA " P D11","Kopie platter D11"," P D14","Kopie platter D14"," P D16","Kopie platter D16"
+0901 DATA " P D17","Kopie platter D17"," P D18","Kopie platter D18"," P D19","Kopie platter D19"
+0902 DATA " P D1B","Kopie platter D1B"," P D1D","Kopie platter D1D"," P D1E","Kopie platter D1E"
+0903 DATA " P D1F","Kopie platter D1F"," P D22","Kopie platter D22"," P D23","Kopie platter D23"
+0904 DATA " P D24","Kopie platter D24"," P D25","Kopie platter D25"," P D29","Kopie platter D29"
+0905 DATA " P D52","Kopie platter D52"," P D58","Kopie platter D58"," P D59","Kopie platter D59"
+0906 DATA " P D5A","Kopie platter D5A"," P D91","Kopie platter D91"," P D93","Kopie platter D93"
+0907 DATA " P D95","Kopie platter D95"
+0910 DATA " E KLANT","Export klanten en leveranciers"," E FACT","Export facturen"
+0911 DATA " E STOCK","Export stocklijsten en 0000"," E CSV","Export omzetten naar CSV"
+0920 DATA " S 1 5","Serverbestanden deel 1 van 5"," S 2 5","Serverbestanden deel 2 van 5"
+0921 DATA " S 3 5","Serverbestanden deel 3 van 5"," S 4 5","Serverbestanden deel 4 van 5"
+0922 DATA " S 5 5","Serverbestanden deel 5 van 5"
+0930 DATA " W","Werkkopie en cache leegmaken"," K","Afsluiten"
+0999 DATA "EINDE","EINDE"
