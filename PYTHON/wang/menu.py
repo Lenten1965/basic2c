@@ -1,8 +1,11 @@
 """
-menu.py - MENU.TZA ("MENU TOONZAAL - ALAIN", D11 & D52, 17/09/84) in Python.
+menu.py - de menu's van global5 in Python: MENU.TZA (startmenu), hoofdmenu MENU.MN en de submenu's
+MENU.BH (boekhouding), MENU.AF (hulpmenu boekhouding), MENU.ST (stockbeheer), MENU.PS (personeel),
+MENU.AL (Alain).
 
-Zelfde scherm als regel 370-390 van MENU.TZA: kader rond de kopregel, 2 x 20 menu-items uit PROG.TZA,
-"GEWENSTE JOB?" op rij 22. 0 = EINDE. Items 1-9 zijn omgezet; de andere tonen een melding.
+Elk menu = zelfde scherm als in de BASIC-bron (D52): kader rond de kopregel, 2 x 20 items uit PROGR.xx,
+"GEWENSTE JOB?" op rij 22. n.m = item m uit het menu op plaats n van PROGR.MN (zoals regel 490-570).
+Een programma wordt gestart via PROG_MODULE (naam van het Wang-programma -> wang/taken/<module>.py).
 """
 import datetime as dt
 import os
@@ -11,6 +14,7 @@ import traceback
 from . import config
 from .data import Gelijktijdig, data
 from .gemeen import bron_balk, druk_return
+from .menulijsten import PROGR_AF, PROGR_AL, PROGR_BH, PROGR_PS, PROGR_ST
 from .scherm import Afgebroken
 
 # PROG.TZA op D52 (CAT\MENUINHOUD2.TXT, menunummer 24)
@@ -39,13 +43,49 @@ PROGR_MN = [("MENU.BH", "MENU BOEKHOUDING"), ("MENU.HC", "MENU HUUR EN CONTRACTE
        (".", "."), (".", "."), (".", "."), ("MENU.JO", "MENU JOHAN"), (".", "."), ("MENU.AL", "MENU ALAIN"),
        (".", "."), ("MENU.ATW", "MENU ATELIER WIT"), (".", "."), ("CL-B2C", "Data-backup naar BASIC2C")] \
     + [(".", ".")] * 4 + [("MENUS", "HOOFDMENU")]
-TZA_NR = 25  # plaats van MENU.TZA in PROGR.MN
 
 
-def _taak(nr):
+# Wang-programma -> Python-module in wang/taken
+PROG_MODULE = {
+    "PRIJSLS2": "prijslijst", "STOCKLS0": "stocklijst", "LIJSTIN0": "lijstin", "WIJSTLI3": "wijstli",
+    "ZKART0": "zkart", "LIJSTCD0": "lijstcd", "KLIJALF": "klijalf", "SPLIJST0": "splijst", "PAKKU": "pakku",
+    "MOTOR": "motor", "ZOEKKL5": "zoekkl5", "ZOEKLEV": "zoeklev", "BNLEVC5": "bnlevc5", "BONCOPY0": "boncopy0",
+    "CONLBN6": "conlbn6", "LOOKFAC4": "lookfac4", "KASVERK0": "kasverk0", "LIJCH0": "lijch0",
+    "ZOEKWON": "zoekwon", "ZOEKKL08": "zoekkl08", "LOOKFACT": "lookfact", "HISTOST0": "histost0",
+    "VRIJART0": "vrijart0", "CHEQKAS0": "cheqkas0", "BESTELB6": "bestelb6", "COPBEST6": "copbest6",
+    "INBKBST7": "inbkbst7", "ENDART0": "endart0", "INVERKGR": "inverkgr", "FILEART1": "fileart1",
+    "GBFLOPP1": "gbflopp1", "OFFERTES": "offertes", "ZKART4": "zkart4",
+}
+
+# Niet meer in gebruik volgens Alain: niet omgezet (werkbons, verhuur, onderhoud, herstellingen, cheques, contracten)
+NIET_GEBRUIKT = {"WERKBN05", "LSTWRKB2", "CORWRKB0", "FACTWRK3", "FAKTHR", "FAKCONT1", "WIJCHEQ0",
+                 "HAALDEPA", "WISSELS0", "CONSTUK0", "WRKSTAT0", "WERKST2", "WERKST3", "WERKST4"}
+
+
+class Menu:
+    """Een global5-menu. nul/veertig: wat 0 en 40 doen ("MN", "BH", ... = ander menu, None = einde)."""
+
+    def __init__(self, code, titel, items, nul, veertig, datum_als_getal=False):
+        self.code, self.titel, self.items = code, titel, items
+        self.nul, self.veertig, self.datum_als_getal = nul, veertig, datum_als_getal
+
+
+MENUS = {
+    "TZA": Menu("TZA", " M E N U   TOONZAAL     ALAIN   D52  ", PROG_TZA, None, "MN"),
+    "MN": Menu("MN", " ALAIN           M E N U 'S    D52  ", PROGR_MN, None, None),
+    "BH": Menu("BH", "  B O E K H O U D I N G    ALAIN  D52 ", PROGR_BH, "MN", "AF"),
+    "AF": Menu("AF", " ALAIN - H U L P M E N U   BOEKHOUDING -D52   ", PROGR_AF, "BH", "BH"),
+    "ST": Menu("ST", "  S T O C K B E H E E R     ALAIN  D52  ", PROGR_ST, "MN", "MN"),
+    "PS": Menu("PS", " M E N U    ----  P E R S O N E E L   D52", PROGR_PS, "MN", "MN", datum_als_getal=True),
+    "AL": Menu("AL", "      M E N U   - ALAIN -   D52  ", PROGR_AL, "MN", "MN"),
+}
+# MENU.xx-programma -> menucode
+MENU_CODE = {f"MENU.{c}": c for c in MENUS} | {"MENUS": None}
+
+
+def _taak(naam):
     import importlib
-    mod = {1: "prijslijst", 2: "stocklijst", 3: "lijstin", 4: "wijstli",
-           6: "zkart", 7: "lijstcd", 8: "klijalf", 9: "splijst", 10: "pakku", 11: "motor", 13: "zoekkl5", 14: "zoeklev", 15: "bnlevc5", 16: "boncopy0", 17: "conlbn6", 22: "lookfac4", 23: "kasverk0", 26: "lijch0", 30: "zoekwon", 31: "zoekkl08", 32: "lookfact", 33: "histost0", 12: "vrijart0", 25: "cheqkas0", 18: "bestelb6", 19: "copbest6", 20: "inbkbst7", 21: "endart0", 27: "inverkgr", 28: "fileart1", 29: "gbflopp1", 38: "offertes", 39: "zkart4"}.get(nr)
+    mod = PROG_MODULE.get(naam)
     if mod is None:
         return None
     try:
@@ -54,25 +94,30 @@ def _taak(nr):
         return None
 
 
-def scherm_menu(t, d):
-    t.cls()
-    datum = d.datum.strftime("%d/%m/%y")
-    t.at(0, 0).box(1, 79).p(" M E N U   TOONZAAL     ALAIN   D52  ")
-    t.at(0, 50).p(datum)
-    t.at(0, 65).p("TERM: ", config.station()["terminal"], "  PY")
-    t.at(2, 0).box(20, 79)
-    for i in range(1, 21):
-        t.at(1 + i, 2).p(i, " = ", PROG_TZA[i - 1][1])
-        t.at(1 + i, 40).p(i + 20, " = ", PROG_TZA[i + 19][1])
-    _balk(t, d)
-
-
 def _balk(t, d):
     if d.heeft_werkkopie():
         t.at(23, 0).omgekeerd(True).p(" WERKKOPIE AANWEZIG (PYTHON\\werkkopie) - de Wang-platters blijven ongewijzigd ")
         t.omgekeerd(False)
     else:
         bron_balk(t, d)
+
+
+def scherm(t, d, m):
+    t.cls()
+    t.at(0, 0).box(1, 79).p(m.titel)
+    if m.datum_als_getal:  # MENU.PS: PRINT D1 (getal DDMMJJ)
+        t.at(0, 50).p(int(d.datum.strftime("%d%m%y")))
+    else:
+        t.at(0, 50).p(d.datum.strftime("%d/%m/%y"))
+    if m.code == "AF":
+        t.at(0, 65).p("TERM: ", config.station()["terminal"])
+    else:
+        t.at(0, 65).p("TERM: ", config.station()["terminal"], "  PY")
+    t.at(2, 0).box(20, 79)
+    for i in range(1, 21):
+        t.at(1 + i, 2).p(i, " = ", m.items[i - 1][1])
+        t.at(1 + i, 40).p(i + 20, " = ", m.items[i + 19][1])
+    _balk(t, d)
 
 
 def hoofd(t):
@@ -87,27 +132,20 @@ def hoofd(t):
     d.datum = dt.date.today()
     from . import artindex
     artindex.op_achtergrond()  # zoekindex voor taak 6 alvast laden/opbouwen
-    keuze = menu_tza(t, d)
-    while keuze == "MN":
-        keuze = menu_mn(t, d)
+    code = "TZA"
+    while code is not None:
+        code = menu(t, d, MENUS[code])
 
 
-def scherm_mn(t, d):
-    t.cls()
-    t.at(0, 0).box(1, 79).p(" ALAIN           M E N U 'S    D52  ")
-    t.at(0, 50).p(d.datum.strftime("%d/%m/%y"))
-    t.at(0, 65).p("TERM: ", config.station()["terminal"], "  PY")
-    t.at(2, 0).box(20, 79)
-    for i in range(1, 21):
-        t.at(1 + i, 2).p(i, " = ", PROGR_MN[i - 1][1])
-        t.at(1 + i, 40).p(i + 20, " = ", PROGR_MN[i + 19][1])
-    _balk(t, d)
+def _ander_menu(naam):
+    """Code van een omgezet menu, of False als `naam` geen omgezet menu is."""
+    return MENU_CODE.get(naam, False)
 
 
-def menu_mn(t, d):
-    """MENU.MN: 0 = einde, 25 = MENU.TZA, 25.n = item n uit MENU.TZA; andere menu's nog niet omgezet."""
+def menu(t, d, m):
+    """Een menu tonen en jobs starten. Geeft de code van het volgende menu terug (None = einde)."""
     while True:
-        scherm_mn(t, d)
+        scherm(t, d, m)
         t.at(22, 0, 79)
         j1 = t.input("GEWENSTE JOB", 6, "").strip()
         if j1 == "ESC":
@@ -116,86 +154,70 @@ def menu_mn(t, d):
             j = float(j1) if j1 else 0
         except ValueError:
             continue
-        if j < 0 or j > 40:
-            if j == 99:
-                druk_return(t, "AANPASSEN VAN PROGR.MN KAN ALLEEN OP DE WANG", 22, 0)
-            continue
-        if j == 0:
-            return None
-        if j == 40:
-            continue
-        i = int(j)
-        naam, oms = PROGR_MN[i - 1]
-        if naam == ".":
-            t.at(22, 25).p("GEKOZEN NUMMER IS NOG VRIJ (DRUK RETURN)")
-            t.invoer(None, 2)
-            continue
-        if i == TZA_NR:
-            sub = j1.partition(".")[2]
-            if sub.isdigit() and 1 <= int(sub) <= 39:
-                _start_taak(t, d, int(sub))
-            return "TZA"
-        if naam == "CL-B2C":
-            druk_return(t, "DATA-BACKUP NAAR BASIC2C WERKT ENKEL IN GLOBAL5", 22, 0)
-            continue
-        druk_return(t, f"{naam} ({oms}) IS NOG NIET OMGEZET NAAR PYTHON"[:70], 22, 0)
-
-
-def menu_tza(t, d):
-    """MENU.TZA. Geeft "MN" terug bij 40 (hoofdmenu), None bij 0 (einde)."""
-    while True:
-        scherm_menu(t, d)
-        t.at(22, 0, 79)
-        j1 = t.input("GEWENSTE JOB", 6, "")
-        j1 = j1.strip()
-        if j1 in ("ESC",):
-            continue
-        try:
-            j = float(j1) if j1 else 0
-        except ValueError:
-            continue
         if j < 0 or j > 99:
             continue
-        if j == 0:
-            return None
         if j == 99:
-            druk_return(t, "AANPASSEN VAN PROG.TZA KAN ALLEEN OP DE WANG", 22, 0)
+            druk_return(t, f"AANPASSEN VAN {'PROG' if m.code == 'TZA' else 'PROGR'}.{m.code} KAN ALLEEN OP DE WANG", 22, 0)
             continue
-        if j > 40:
+        if int(j) > 40:
             continue
+        if j == 0:
+            return m.nul
+        if j == 40 and m.code != "MN":
+            return m.veertig
         if j == 40:
-            return "MN"
+            return None
         if j != int(j):
             # n.m = item m uit het menu op plaats n van PROGR.MN
             hoofd_nr, _, sub = j1.partition(".")
-            if int(hoofd_nr) == TZA_NR and sub.isdigit() and 1 <= int(sub) <= 39:
-                _start_taak(t, d, int(sub))
+            sub_menu = _ander_menu(PROGR_MN[int(hoofd_nr) - 1][0]) if 1 <= int(hoofd_nr) <= 40 else False
+            if sub_menu and sub.isdigit() and 1 <= int(sub) <= 40:
+                volgend = _start(t, d, MENUS[sub_menu].items[int(sub) - 1])
+                if volgend is not False:
+                    return volgend
+                if m.code == "MN":
+                    return sub_menu  # MENU.MN laadt het programma; dat keert terug naar zijn eigen menu
             else:
                 druk_return(t, "ITEM UIT ANDER MENU: NOG NIET IN DEZE VERSIE", 22, 0)
             continue
-        _start_taak(t, d, int(j))
+        volgend = _start(t, d, m.items[int(j) - 1])
+        if volgend is not False:
+            return volgend
 
 
-def _start_taak(t, d, j):
-    if True:
-        naam, oms = PROG_TZA[j - 1]
-        if naam == ".":
-            t.at(22, 25).p("GEKOZEN NUMMER IS NOG VRIJ (DRUK RETURN)")
-            t.invoer(None, 2)
-            return
-        f = _taak(j)
-        if f is None:
-            druk_return(t, f"{naam} IS NOG NIET OMGEZET NAAR PYTHON", 22, 0)
-            return
-        try:
-            f(t, d)
-        except Afgebroken:
-            raise
-        except Gelijktijdig as e:
-            t.hl(False).omgekeerd(False)
-            druk_return(t, f"NIET BEWAARD: {e}"[:70], 22, 0)
-        except Exception as e:  # noqa: BLE001
-            with open(os.path.join(config.uitvoer_map(), "fouten.log"), "a", encoding="utf-8") as fl:
-                fl.write(f"--- {dt.datetime.now():%Y-%m-%d %H:%M:%S} job {j} {naam}\n{traceback.format_exc()}\n")
-            t.hl(False).omgekeerd(False)
-            druk_return(t, f"FOUT IN {naam}: {type(e).__name__} (zie uitvoer\\fouten.log)", 22, 0)
+def _start(t, d, item):
+    """Start een menu-item. Geeft een menucode (of None = einde) terug als het item een menu is, anders False."""
+    naam, oms = item
+    if naam == ".":
+        t.at(22, 25).p("GEKOZEN NUMMER IS NOG VRIJ (DRUK RETURN)")
+        t.invoer(None, 2)
+        return False
+    if naam.startswith("MENU"):
+        code = _ander_menu(naam)
+        if code is False:
+            druk_return(t, f"{naam} ({oms}) IS NOG NIET OMGEZET NAAR PYTHON"[:70], 22, 0)
+            return False
+        return code
+    if naam == "CL-B2C":
+        druk_return(t, "DATA-BACKUP NAAR BASIC2C WERKT ENKEL IN GLOBAL5", 22, 0)
+        return False
+    if naam in NIET_GEBRUIKT:
+        druk_return(t, f"{naam} WORDT NIET MEER GEBRUIKT - NIET OMGEZET", 22, 0)
+        return False
+    f = _taak(naam)
+    if f is None:
+        druk_return(t, f"{naam} IS NOG NIET OMGEZET NAAR PYTHON", 22, 0)
+        return False
+    try:
+        f(t, d)
+    except Afgebroken:
+        raise
+    except Gelijktijdig as e:
+        t.hl(False).omgekeerd(False)
+        druk_return(t, f"NIET BEWAARD: {e}"[:70], 22, 0)
+    except Exception as e:  # noqa: BLE001
+        with open(os.path.join(config.uitvoer_map(), "fouten.log"), "a", encoding="utf-8") as fl:
+            fl.write(f"--- {dt.datetime.now():%Y-%m-%d %H:%M:%S} {naam}\n{traceback.format_exc()}\n")
+        t.hl(False).omgekeerd(False)
+        druk_return(t, f"FOUT IN {naam}: {type(e).__name__} (zie uitvoer\\fouten.log)", 22, 0)
+    return False
