@@ -11,9 +11,15 @@ Twee delen:
 import queue
 import threading
 
-from PySide6.QtCore import Qt, QTimer, QRectF, QPointF
-from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPen
-from PySide6.QtWidgets import QWidget
+try:  # het venster heeft Qt nodig; de webterminal (WEB/) gebruikt alleen Terminal en draait zonder PySide6
+    from PySide6.QtCore import Qt, QTimer, QRectF, QPointF
+    from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPen
+    from PySide6.QtWidgets import QWidget
+except ImportError:  # pragma: no cover
+    QWidget = None
+
+    def QColor(*rgb):  # noqa: N802 - alleen zodat de kleurconstanten hieronder bestaan
+        return rgb
 
 RIJEN, KOLOMMEN = 24, 80
 NORMAAL, HELDER, OMGEKEERD, ONDERLIJND, GROENT, CYAANT, OLIJFT, GEELT, MAGENTAT = 0, 1, 2, 4, 8, 16, 32, 64, 128
@@ -250,7 +256,7 @@ class Terminal:
         self.q.put(None)
 
 
-class WangScherm(QWidget):
+class WangScherm(QWidget or object):
     def __init__(self, terminal, parent=None):
         super().__init__(parent)
         self.t = terminal

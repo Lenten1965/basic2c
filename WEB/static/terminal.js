@@ -1,0 +1,216 @@
+// BASIC2C webterminal: tekent het 80x24 Wang-scherm dat de server stuurt en geeft de toetsen door.
+// Kleuren en kaders zoals PYTHON/wang/scherm.py (WangScherm.paintEvent).
+(function () {
+  "use strict";
+  var HELDER = 1, OMGEKEERD = 2, GROENT = 8, CYAANT = 16, OLIJFT = 32, GEELT = 64, MAGENTAT = 128,
+      ROODA = 256, GEELA = 512;
+  var KLEUR = {
+    grijs: "rgb(205,205,205)", wit: "rgb(250,250,250)", groen: "rgb(96,176,64)", cyaan: "rgb(40,170,160)",
+    olijf: "rgb(128,128,0)", geel: "rgb(190,190,40)", magenta: "rgb(200,60,200)", rood: "rgb(170,20,20)",
+    lijn: "rgb(215,215,215)", zwart: "rgb(0,0,0)", geelblok: "rgb(250,250,0)"
+  };
+
+  var canvas = document.getElementById("scherm");
+  var ctx = canvas.getContext("2d");
+  var vak = document.getElementById("vak");
+  var invoer = document.getElementById("toetsen");
+  var status = document.getElementById("status");
+  var melding = document.getElementById("melding");
+  var beeld = null, knipper = true, ws = null, gesloten = false, pogingen = 0;
+  var maat = { cw: 10, ch: 20, x0: 0, y0: 0, fs: 16, asc: 14 };
+
+  function zetStatus(tekst, fout) {
+    status.textContent = tekst;
+    status.className = "status" + (fout ? " fout" : "");
+  }
+
+  // ------------------------------------------------------------------ tekenen
+  function schaal() {
+    var w = vak.clientWidth, h = vak.clientHeight, dpr = window.devicePixelRatio || 1;
+    var rijen = beeld ? beeld.afm[0] : 24, kol = beeld ? beeld.afm[1] : 80;
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    canvas.style.width = w + "px";
+    canvas.style.height = h + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var fs = 8;
+    for (var i = 0; i < 80; i++) {
+      ctx.font = (fs + 0.5) + "px 'Courier New', Courier, monospace";
+      if (ctx.measureText("M").width * kol > w * 0.97 || (fs + 0.5) * 1.18 * rijen > h * 0.97) break;
+      fs += 0.5;
+    }
+    ctx.font = fs + "px 'Courier New', Courier, monospace";
+    maat.fs = fs;
+    maat.cw = ctx.measureText("M").width;
+    maat.ch = fs * 1.18;
+    maat.x0 = (w - maat.cw * kol) / 2;
+    maat.y0 = (h - maat.ch * rijen) / 2;
+    maat.asc = fs * 0.8 + (maat.ch - fs) / 2;
+    teken();
+  }
+
+  function teken() {
+    var w = canvas.width, h = canvas.height;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = KLEUR.zwart;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+    if (!beeld) return;
+    var cw = maat.cw, ch = maat.ch, x0 = maat.x0, y0 = maat.y0;
+    ctx.font = maat.fs + "px 'Courier New', Courier, monospace";
+    ctx.textBaseline = "alphabetic";
+    beeld.rijen.forEach(function (rij, r) {
+      var tekst = rij[0], k = 0;
+      rij[1].forEach(function (reeks) {
+        var a = reeks[0], n = reeks[1];
+        var achter = null, voor = KLEUR.grijs;
+        if (a & OMGEKEERD) { achter = KLEUR.grijs; voor = KLEUR.zwart; }
+        else if (a & OLIJFT) { achter = KLEUR.olijf; voor = KLEUR.wit; }
+        else if (a & ROODA) { achter = KLEUR.rood; voor = KLEUR.wit; }
+        else if (a & GEELA) { achter = KLEUR.geelblok; voor = KLEUR.zwart; }
+        else if (a & HELDER) voor = KLEUR.wit;
+        else if (a & GROENT) voor = KLEUR.groen;
+        else if (a & CYAANT) voor = KLEUR.cyaan;
+        else if (a & GEELT) voor = KLEUR.geel;
+        else if (a & MAGENTAT) voor = KLEUR.magenta;
+        var y = y0 + r * ch;
+        if (achter) {
+          ctx.fillStyle = achter;
+          ctx.fillRect(x0 + k * cw, y, n * cw + 0.5, ch + 0.5);
+        }
+        ctx.fillStyle = voor;
+        for (var i = 0; i < n; i++) {
+          var c = tekst.charAt(k + i);
+          if (c !== " ") ctx.fillText(c, x0 + (k + i) * cw, y + maat.asc);
+        }
+        k += n;
+      });
+    });
+    ctx.strokeStyle = KLEUR.lijn;
+    ctx.lineWidth = Math.max(1, ch / 14);
+    beeld.dozen.forEach(function (d) {
+      var r = d[0], k = d[1], hh = d[2], b = d[3];
+      if (hh <= 0 || b <= 0) return;
+      ctx.strokeRect(x0 + k * cw + cw * 0.35, y0 + r * ch + ch * 0.06, b * cw - cw * 0.2, hh * ch - ch * 0.12);
+    });
+    var c = beeld.cursor;
+    if (c && knipper && c[1] < beeld.afm[1]) {
+      ctx.fillStyle = KLEUR.wit;
+      ctx.fillRect(x0 + c[1] * cw, y0 + c[0] * ch + ch * 0.80, cw, ch * 0.12);
+    }
+  }
+
+  // ------------------------------------------------------------------ verbinding
+  function stuur(bericht) {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(bericht));
+  }
+
+  function toonMelding(inhoud) {
+    melding.textContent = "";
+    inhoud.forEach(function (x) { melding.appendChild(x); });
+    melding.hidden = false;
+  }
+
+  function knop(tekst, actie) {
+    var b = document.createElement("button");
+    b.textContent = tekst;
+    b.addEventListener("click", actie);
+    return b;
+  }
+
+  function bestandKlaar(m) {
+    var a = document.createElement("a");
+    a.href = m.url;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.textContent = "OPENEN";
+    var s = document.createElement("span");
+    s.textContent = "KLAAR: " + m.naam;
+    toonMelding([s, a, knop("X", function () { melding.hidden = true; focus(); })]);
+    window.open(m.url, "_blank", "noopener");  // kan door een pop-upblokker tegengehouden worden: dan de link
+  }
+
+  function verbind() {
+    gesloten = false;
+    var proto = location.protocol === "https:" ? "wss://" : "ws://";
+    ws = new WebSocket(proto + location.host + "/ws");
+    zetStatus("VERBINDEN...");
+    ws.onopen = function () { pogingen = 0; zetStatus("VERBONDEN"); };
+    ws.onmessage = function (e) {
+      var m = JSON.parse(e.data);
+      if (m.soort === "scherm") {
+        var nieuweAfm = !beeld || beeld.afm[0] !== m.afm[0] || beeld.afm[1] !== m.afm[1];
+        beeld = m;
+        if (nieuweAfm) schaal(); else teken();
+      } else if (m.soort === "open") {
+        bestandKlaar(m);
+      } else if (m.soort === "einde") {
+        gesloten = true;
+        zetStatus("TERMINAL AFGESLOTEN (JOB 0)");
+        var s = document.createElement("span");
+        s.textContent = "DE TERMINAL IS AFGESLOTEN.";
+        toonMelding([s, knop("NIEUWE TERMINAL", function () { melding.hidden = true; verbind(); focus(); })]);
+      }
+    };
+    ws.onclose = function () {
+      if (gesloten) return;
+      // opnieuw proberen; is de sessie verlopen, dan naar het aanmeldscherm
+      fetch("/wie", { credentials: "same-origin" }).then(function (r) {
+        if (r.status === 401) { location.href = "/login"; return; }
+        pogingen++;
+        zetStatus("VERBINDING VERBROKEN - OPNIEUW PROBEREN...", true);
+        setTimeout(verbind, Math.min(10000, 1000 * pogingen));
+      }).catch(function () {
+        pogingen++;
+        zetStatus("SERVER NIET BEREIKBAAR - OPNIEUW PROBEREN...", true);
+        setTimeout(verbind, Math.min(10000, 1000 * pogingen));
+      });
+    };
+  }
+
+  // ------------------------------------------------------------------ toetsenbord
+  var NAMEN = { Enter: "ENTER", Backspace: "BACK", Escape: "ESC", Delete: "WIS", PageUp: "PGUP", PageDown: "PGDN" };
+
+  invoer.addEventListener("keydown", function (e) {
+    var naam = NAMEN[e.key];
+    if (!naam && /^F([1-9]|1[0-2])$/.test(e.key)) naam = e.key;
+    if (naam) {
+      e.preventDefault();
+      stuur({ soort: "toets", naam: naam });
+    }
+  });
+  // gewone tekens (ook plakken en mobiele toetsenborden) komen via het input-veld
+  invoer.addEventListener("input", function () {
+    if (invoer.value) stuur({ soort: "toets", tekst: invoer.value });
+    invoer.value = "";
+  });
+
+  function focus() { invoer.focus({ preventScroll: true }); }
+  canvas.addEventListener("mousedown", function (e) { e.preventDefault(); focus(); });
+  canvas.addEventListener("touchend", function () { focus(); });
+  document.addEventListener("keydown", function (e) {
+    // toetsen buiten het invoerveld (bv. na een klik op de kop) toch naar de terminal
+    if (document.activeElement !== invoer && !e.ctrlKey && !e.metaKey && !e.altKey &&
+        document.activeElement.tagName !== "BUTTON" && document.activeElement.tagName !== "A") focus();
+  }, true);
+  document.querySelectorAll("#ftoetsen button").forEach(function (b) {
+    b.addEventListener("mousedown", function (e) { e.preventDefault(); });
+    b.addEventListener("click", function () { stuur({ soort: "toets", naam: b.dataset.naam }); focus(); });
+  });
+
+  window.addEventListener("resize", schaal);
+  setInterval(function () { knipper = !knipper; teken(); }, 480);
+
+  fetch("/wie", { credentials: "same-origin" }).then(function (r) {
+    if (r.status === 401) { location.href = "/login"; return null; }
+    return r.json();
+  }).then(function (w) {
+    if (!w) return;
+    document.getElementById("wie").textContent = "WANG BASIC-2C · " + w.naam + " · " + w.station;
+    document.title = "BASIC2C - " + w.naam;
+    schaal();
+    verbind();
+    focus();
+  });
+})();

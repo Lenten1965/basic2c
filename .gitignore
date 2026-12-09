@@ -38,6 +38,9 @@
 # --- CL (exportprogramma's) ---
 !/CL/
 
+# --- WEB (browserterminal, multi user) ---
+!/WEB/
+
 # --- SCRIPTS ---
 !/SCRIPTS/
 
@@ -51,6 +54,7 @@ __pycache__/
 *.exe
 instellingen.json
 printers.json
+gebruikers.json
 api_key*
 *secret*
 *.env

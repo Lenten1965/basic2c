@@ -342,10 +342,7 @@ def lever_af(t, rapport, keuze, ext="txt", inhoud=None):
     elif keuze in (2, 3):
         pad = rapport.bewaar(ext, inhoud)
         if keuze == 3:
-            try:
-                os.startfile(pad)  # opent in Kladblok / Excel
-            except OSError:
-                pass
+            afdruk.open_bestand(pad)  # opent in Kladblok / Excel (in de webterminal: in de browser)
         druk_return(t, "BEWAARD: " + pad[-52:])
     else:
         toon_tekst(t, rapport.naam.upper(), rapport.regels)

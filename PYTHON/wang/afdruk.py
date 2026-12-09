@@ -170,17 +170,23 @@ def druk_bestand(bron, nr, naam=None, formulier=0, kopies=1, uitvoeren=True):
     return _start(pad, nr, formulier, kopies, False, uitvoeren)
 
 
-def open_pdf(pdf):
-    """Opent de PDF meteen met de standaard pdf-lezer van het systeem (Windows, Mac, Linux)."""
+def open_bestand(pad):
+    """Opent een bestand (PDF, tekst, CSV) met het standaardprogramma van het systeem (Windows, Mac, Linux).
+    De webterminal (WEB/terminal_proces.py) vervangt deze functie: daar gaat het bestand naar de browser."""
     try:
         if sys.platform == "win32":
-            os.startfile(pdf)  # noqa: S606
+            os.startfile(pad)  # noqa: S606
         elif sys.platform == "darwin":
-            subprocess.Popen(["open", pdf])
+            subprocess.Popen(["open", pad])
         else:
-            subprocess.Popen(["xdg-open", pdf])
+            subprocess.Popen(["xdg-open", pad])
     except OSError:
         pass
+
+
+def open_pdf(pdf):
+    """Opent de PDF meteen met de standaard pdf-lezer."""
+    open_bestand(pdf)
 
 
 def archief_pdf(map_, naam):

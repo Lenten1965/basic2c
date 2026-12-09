@@ -94,6 +94,16 @@ uitvoer per station. **Nog te doen voor multi user**: eigen startmenu per termin
 global5: terminal → menu), echte printers per station (nu PDF), slot per record in plaats van één
 slot voor de hele werkkopie, en testen met twee PC's tegelijk.
 
+### Multi user in de browser (map WEB)
+
+- `WEB/wang_web.py` (aiohttp): aanmelden met naam + wachtwoord (`WEB/gebruikers.py`, `<data_map>/gebruikers.json`,
+  niet in git, PBKDF2-hash), daarna een eigen 80×24-terminal in de browser (canvas, websocket).
+- Per ingelogde gebruiker één `WEB/terminal_proces.py` met `WANG_STATION=WEB-<NAAM>`: dus een eigen station
+  (terminal, printer, uitvoermap) met hetzelfde schrijfslot en dezelfde versiecontrole als de PC's. Zelfde code.
+- Opnieuw aanmelden = terug naar dezelfde terminal; job 0 sluit ze. PDF's/rapporten openen in de browser
+  (de terminal vervangt `afdruk.open_bestand`). `wang/scherm.py` draait zonder PySide6 voor de webserver.
+- Detail: `WEB/LEESMIJ.md`.
+
 ## 5. Werkafspraken
 
 - Niets wijzigen of verwijderen in data zonder het eerst te vragen. Live platters en J: enkel lezen.

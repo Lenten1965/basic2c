@@ -1,0 +1,86 @@
+# BASIC2C in de browser (multi user)
+
+Elke gebruiker meldt zich in de browser aan met **naam en wachtwoord** en komt in zijn **eigen Wang-terminal**:
+80 x 24, dezelfde menu's, schermen en taken als het PC-menu (`PYTHON/wang_menu.py`). Er wordt geen enkele
+taak opnieuw geschreven: de webterminal gebruikt dezelfde code (`PYTHON/wang`), alleen het venster is anders.
+
+## Hoe het werkt
+
+```
+browser (canvas 80x24)  <-- websocket -->  wang_web.py  <-- stdin/stdout -->  terminal_proces.py (1 per gebruiker)
+                                           login, sessies                    menu + taken, WANG_STATION=WEB-<NAAM>
+```
+
+* **Eén proces per gebruiker.** Elke ingelogde gebruiker is een eigen *station*, net als een PC in de
+  multi-user-versie: eigen terminalnummer en printer (`<data_map>/stations/WEB-<NAAM>.json`), eigen
+  uitvoermap, en op de gedeelde werkkopie hetzelfde schrijfslot en dezelfde versiecontrole
+  ("NIET BEWAARD ... INTUSSEN GEWIJZIGD"). Een lange taak van de ene gebruiker houdt een andere niet op.
+* **Terminal blijft aan.** Opnieuw aanmelden (andere browser, ander toestel, pagina herladen) brengt je
+  terug in dezelfde terminal, op hetzelfde scherm. Twee vensters van dezelfde gebruiker tonen hetzelfde scherm.
+  `0` in het menu sluit de terminal; een klik op *NIEUWE TERMINAL* start een nieuwe.
+  Een terminal zonder browser stopt na 240 minuten (`--inactief`).
+* **Afdrukken / openen.** Wat op de PC met de pdf-lezer of Kladblok zou openen (teststand `pdf_test`, uitvoer
+  3 = BESTAND + OPENEN), verschijnt in de browser (nieuw tabblad, of de knop *OPENEN* onderaan).
+  Een gebruiker kan alleen de bestanden van zijn eigen terminal openen.
+* **Toetsen.** Zoals in het venster: tekens, Return, Backspace, Delete, Esc, F1-F12, PgUp/PgDn.
+  Omdat de browser zelf sommige F-toetsen gebruikt, staat onderaan ook een rij knoppen (ESC, F1-F12, PG, RETURN).
+  Plakken (Ctrl+V) werkt; op een tablet opent een tik op het scherm het toetsenbord.
+
+## Installeren
+
+```
+pip install -r WEB/requirements.txt        (aiohttp; PySide6 is voor de webserver NIET nodig)
+```
+Met de draagbare Python: `RUNTIME\python\python.exe -m pip install aiohttp`.
+
+De server gebruikt dezelfde instellingen als de PC-versie (`PYTHON/instellingen.json` of `WANG_DATA`,
+`WANG_SERVER`): `data_map`, `bron_map`, `server_map`. Zie `KENNIS_BASIC2C.md`, hoofdstuk 4.
+
+## Gebruikers
+
+Het bestand `<data_map>/gebruikers.json` staat **niet in git**. Wachtwoorden worden niet bewaard,
+alleen een PBKDF2-SHA256-hash met zout.
+
+```
+python WEB/gebruikers.py toevoegen ALAIN --terminal 2      (vraagt het wachtwoord, min. 8 tekens)
+python WEB/gebruikers.py toevoegen PIET --terminal 1 --printer 6
+python WEB/gebruikers.py lijst
+python WEB/gebruikers.py wachtwoord PIET
+python WEB/gebruikers.py uitschakelen PIET   /  inschakelen PIET  /  verwijderen PIET
+```
+`--terminal` en `--printer` komen in `stations/WEB-<NAAM>.json` (zoals #TERM en PN01). Met `--station NAAM`
+deelt een gebruiker het stationsbestand van een bestaande PC.
+
+## Starten
+
+```
+WEB/START_WEB.sh            of   WEB\START_WEB.bat           -> http://<server>:8080
+python WEB/wang_web.py --poort 8443 --cert server.crt --sleutel server.key      -> https
+```
+Opties: `--host` (standaard 0.0.0.0), `--poort` (8080), `--cert`/`--sleutel` (https), `--inactief` (minuten).
+
+**Buiten het eigen netwerk altijd https**: met `--cert/--sleutel`, of achter een reverse proxy
+(nginx, Caddy, IIS) die https doet en websockets doorgeeft (`/ws`; de proxy zet `X-Forwarded-Proto: https`).
+
+## Veiligheid
+
+* Sessiekoekje `HttpOnly`, `SameSite=Strict` (en `Secure` onder https), geldig 12 uur.
+* 5 foute aanmeldingen vanaf hetzelfde adres = 5 minuten geblokkeerd. Aanmeldingen staan in het logboek.
+* De websocket weigert verbindingen van een andere site (Origin-controle). Strikte Content-Security-Policy.
+* Alles loopt onder de gebruiker die de server start: geef die enkel de rechten die de PC-versie nodig heeft
+  (lezen op BACKUP/EXPORT/SERVER2012, schrijven op werkkopie/uitvoer/PDF). Nooit naar J: of de live platters.
+
+## Bestanden
+
+| bestand | wat |
+|---|---|
+| `wang_web.py` | webserver (aiohttp): aanmelden, sessies, websocket, bestanden |
+| `terminal_proces.py` | een Wang-terminal zonder venster (Terminal uit `wang/scherm.py` + `menu.hoofd`) |
+| `gebruikers.py` | gebruikersbeheer (opdrachtregel) en wachtwoordcontrole |
+| `static/` | aanmeldpagina en de browserterminal (`terminal.js` tekent het scherm zoals `WangScherm`) |
+
+## Nog niet
+
+* Eigen startmenu per terminalnummer (zoals global5: terminal 2 -> MENU.TZA): nu start elke terminal in MENU.TZA,
+  net als de PC-versie.
+* Echte printers per gebruiker: afdrukken blijft PDF (teststand) en opent in de browser.
