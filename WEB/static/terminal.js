@@ -133,8 +133,10 @@
 
   function verbind() {
     gesloten = false;
-    var proto = location.protocol === "https:" ? "wss://" : "ws://";
-    ws = new WebSocket(proto + location.host + "/ws");
+    // relatief adres: werkt ook onder een subpad achter nginx (bv. https://pi/global5/)
+    var url = new URL("ws", location.href);
+    url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
+    ws = new WebSocket(url.href);
     zetStatus("VERBINDEN...");
     ws.onopen = function () { pogingen = 0; zetStatus("VERBONDEN"); };
     ws.onmessage = function (e) {
@@ -156,8 +158,8 @@
     ws.onclose = function () {
       if (gesloten) return;
       // opnieuw proberen; is de sessie verlopen, dan naar het aanmeldscherm
-      fetch("/wie", { credentials: "same-origin" }).then(function (r) {
-        if (r.status === 401) { location.href = "/login"; return; }
+      fetch("wie", { credentials: "same-origin" }).then(function (r) {
+        if (r.status === 401) { location.href = "login"; return; }
         pogingen++;
         zetStatus("VERBINDING VERBROKEN - OPNIEUW PROBEREN...", true);
         setTimeout(verbind, Math.min(10000, 1000 * pogingen));
@@ -202,8 +204,8 @@
   window.addEventListener("resize", schaal);
   setInterval(function () { knipper = !knipper; teken(); }, 480);
 
-  fetch("/wie", { credentials: "same-origin" }).then(function (r) {
-    if (r.status === 401) { location.href = "/login"; return null; }
+  fetch("wie", { credentials: "same-origin" }).then(function (r) {
+    if (r.status === 401) { location.href = "login"; return null; }
     return r.json();
   }).then(function (w) {
     if (!w) return;

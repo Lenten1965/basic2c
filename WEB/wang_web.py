@@ -72,7 +72,7 @@ class TerminalSessie:
             elif m.get("soort") == "open":
                 sleutel = secrets.token_urlsafe(16)
                 self.bestanden[sleutel] = m["pad"]
-                await self._naar_allen(json.dumps({"soort": "open", "url": f"/bestand/{sleutel}",
+                await self._naar_allen(json.dumps({"soort": "open", "url": f"bestand/{sleutel}",
                                                    "naam": os.path.basename(m["pad"])}))
             elif m.get("soort") == "einde":
                 break
@@ -122,47 +122,56 @@ def ingelogd(request):
     return s
 
 
+def koekje_pad(request):
+    """Achter nginx onder een subpad (bv. /global5) zet nginx X-Forwarded-Prefix: het koekje geldt dan enkel daar."""
+    pad = "/" + request.headers.get("X-Forwarded-Prefix", "").strip("/")
+    return pad if pad == "/" else pad + "/"
+
+
 def is_https(request):
     return request.secure or request.headers.get("X-Forwarded-Proto", "") == "https"
 
 
 async def pagina(request):
     if not ingelogd(request):
-        raise web.HTTPFound("/login")
+        raise web.HTTPFound("login")
     return web.FileResponse(os.path.join(STATIC, "terminal.html"))
 
 
 async def login_pagina(request):
     if ingelogd(request):
-        raise web.HTTPFound("/")
+        raise web.HTTPFound("./")
     return web.FileResponse(os.path.join(STATIC, "login.html"))
 
 
 async def login(request):
     ip = request.remote or "?"
+    if ip in ("127.0.0.1", "::1"):  # achter nginx: het echte adres van de browser
+        ip = request.headers.get("X-Real-IP", ip)
     aantal, sinds = FOUTEN.get(ip, (0, 0))
     if aantal >= MAX_POGINGEN and time.time() - sinds < BLOKKEER:
-        raise web.HTTPFound("/login?fout=blok")
+        raise web.HTTPFound("login?fout=blok")
     form = await request.post()
     naam, wachtwoord = str(form.get("naam", ""))[:40], str(form.get("wachtwoord", ""))[:200]
     g = await asyncio.get_running_loop().run_in_executor(None, gebruikers.controleer, naam, wachtwoord)
     if not g:
         FOUTEN[ip] = (aantal + 1 if time.time() - sinds < BLOKKEER else 1, time.time())
         log.warning("foute login voor %r vanaf %s", naam, ip)
-        raise web.HTTPFound("/login?fout=1")
+        raise web.HTTPFound("login?fout=1")
     FOUTEN.pop(ip, None)
     sleutel = secrets.token_urlsafe(32)
     SESSIES[sleutel] = {"naam": g["naam"], "station": gebruikers.station_van(g), "tot": time.time() + SESSIE_DUUR}
     log.info("%s ingelogd vanaf %s", g["naam"], ip)
-    r = web.HTTPFound("/")
-    r.set_cookie(KOEKJE, sleutel, httponly=True, samesite="Strict", secure=is_https(request), max_age=SESSIE_DUUR)
+    r = web.HTTPFound("./")
+    r.set_cookie(KOEKJE, sleutel, httponly=True, samesite="Strict", secure=is_https(request), max_age=SESSIE_DUUR,
+                 path=koekje_pad(request))
     raise r
 
 
 async def afmelden(request):
     SESSIES.pop(request.cookies.get(KOEKJE, ""), None)
-    r = web.HTTPFound("/login")
-    r.del_cookie(KOEKJE)
+    r = web.HTTPFound("login")
+    r.del_cookie(KOEKJE, path=koekje_pad(request))
     raise r
 
 

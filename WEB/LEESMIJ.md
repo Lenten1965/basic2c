@@ -59,6 +59,9 @@ python WEB/wang_web.py --poort 8443 --cert server.crt --sleutel server.key      
 ```
 Opties: `--host` (standaard 0.0.0.0), `--poort` (8080), `--cert`/`--sleutel` (https), `--inactief` (minuten).
 
+**Raspberry Pi met nginx onder `/global5`**: volg `WEB/pi/INSTALLEER_PI.md` (nginx-configuratie en
+systemd-dienst staan in `WEB/pi/`). Alle links zijn relatief, dus elk subpad werkt.
+
 **Buiten het eigen netwerk altijd https**: met `--cert/--sleutel`, of achter een reverse proxy
 (nginx, Caddy, IIS) die https doet en websockets doorgeeft (`/ws`; de proxy zet `X-Forwarded-Proto: https`).
 
