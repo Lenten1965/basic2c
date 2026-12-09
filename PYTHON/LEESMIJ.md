@@ -103,7 +103,7 @@ Zoals op de Wang (server + terminals): één gedeelde datamap, per PC een termin
    (of omgevingsvariabele `WANG_DATA`). Staat het programma zelf op de share, dan geldt dit bestand voor alle PC's.
 3. Start op elke PC één keer het menu: `data_map\stations\<PCNAAM>.json` wordt aangemaakt (terminal 1).
 4. MENU.MN **18 = INGEVEN TERMINALS** (vanuit MENU.TZA: 40, dan 18):
-   1 = terminalnummer van deze PC, 2 = per terminal startmenu (TZA/MN) en standaardprinter,
+   1 = terminalnummer van deze PC, 2 = per terminal startmenu (TZA, MN, BH, ST, PS, AL) en standaardprinter,
    3 = eigen printer voor deze PC (wint van de tabel), 4 = teststand PDF aan/uit.
    Dat komt in `terminals.json` (gedeeld) en `stations\<PC>.json`, bv.
    `terminals.json` = `{"1": {"menu": "MENU.MN", "printer": 1}, "2": {"menu": "MENU.TZA", "printer": 3}}`

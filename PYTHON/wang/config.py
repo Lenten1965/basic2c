@@ -101,10 +101,6 @@ STATION_STANDAARD["pdf_test"] = True
 # Wat in een NIEUW stationsbestand komt: printer en menu niet, die volgen uit terminals.json.
 NIEUW_STATION = {"terminal": 1, "pdf_test": True}
 
-# Startmenu's die in Python bestaan (wang/menu.py); andere waarden starten het hoofdmenu MENU.MN.
-MENUS = ("MENU.TZA", "MENU.MN")
-
-
 def _station_bestand():
     p = os.path.join(STATIONS, STATION + ".json")
     st = _lees_veilig(p)

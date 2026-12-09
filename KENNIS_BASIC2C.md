@@ -94,7 +94,7 @@ bureaublad-sessie `%CLIENTNAME%`, anders `%COMPUTERNAME%`. `WANG_TERMINAL` overs
 Multi user (gebouwd 9-12-2026):
 - **Startmenu per terminal**: `terminals.json` = `{"2": {"menu": "MENU.TZA", "printer": 3}, ...}`, in te
   vullen via MENU.MN 18 "INGEVEN TERMINALS". Volgorde: stationsbestand > terminaltabel > standaard
-  (terminal 1, MENU.TZA, printer 6 = voorbeeld). Alleen MENU.TZA en MENU.MN bestaan in Python; een ander
+  (terminal 1, MENU.TZA, printer 6 = voorbeeld). Omgezette menu's: TZA, MN, BH, AF, ST, PS, AL; een ander
   menu start MENU.MN. MENU.MN 17 "INGEVEN PRINTERS" toont de printertabel en wat op deze PC bestaat.
 - **Printer per terminal/station**: standaardprinter uit de terminaltabel of het stationsbestand; echt
   afdrukken = `"pdf_test": false` in `stations\<PC>.json` (of MENU.MN 18, keuze 4). PDF's van twee

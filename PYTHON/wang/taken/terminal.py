@@ -42,9 +42,9 @@ def _scherm_terminals(t):
 
 
 def _vraag_menu(t, rij, huidig):
-    keuzes = {1: "MENU.TZA", 2: "MENU.MN"}
+    keuzes = {1: "MENU.TZA", 2: "MENU.MN", 3: "MENU.BH", 4: "MENU.ST", 5: "MENU.PS", 6: "MENU.AL"}
     t.at(rij, 2, 77)
-    m = t.getal(f"STARTMENU 1=TZA (TOONZAAL) 2=MN (HOOFDMENU) (RETURN={_menu_kort(huidig)}) : ", 2, "", leeg=0)
+    m = t.getal(f"STARTMENU 1=TZA 2=MN 3=BH 4=ST 5=PS 6=AL (RETURN={_menu_kort(huidig)}) : ", 2, "", leeg=0)
     return keuzes.get(m, huidig)
 
 
