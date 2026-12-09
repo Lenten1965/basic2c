@@ -12,7 +12,7 @@ import shutil
 import threading
 
 from . import config
-from .wangbestand import Platter
+from .wangbestand import Platter, record_sectoren
 
 LIVE = config.INSTELLINGEN.get("platters_live") or r"\\Server2012\nplplatv6\platters"
 BACKUP = os.path.join(config.BRON_MAP, "BACKUP")
@@ -46,7 +46,8 @@ def kopie_pad(dev):
 
 
 def open_platter(dev):
-    """Platter-object (alleen lezen) op de nieuwste kopie; gedeeld binnen het proces."""
+    """Platter-object (alleen lezen) op de nieuwste kopie; gedeeld binnen het proces.
+    De sectoren die Python 'wegschreef' (schrijf_da) komen uit de overlay in de werkkopie."""
     dev = dev.upper()
     pad = kopie_pad(dev)
     if pad is None:
@@ -56,7 +57,65 @@ def open_platter(dev):
         if p is None or p[0] != pad:
             p = (pad, Platter(pad))
             _open[dev] = p
+        _ververs_overlay(dev, p[1])
         return p[1]
+
+
+# ------------------------------------------------------------------ overlay (DATA SAVE DA in de werkkopie)
+# werkkopie\platters\<DEV>.json = {"sector": "hex van 256 bytes"}. De .bs2-kopie zelf blijft ongewijzigd.
+_ov_stempel = {}
+
+
+def overlay_pad(dev):
+    return os.path.join(config.WERK, "platters", f"{dev.upper()}.json")
+
+
+def _ververs_overlay(dev, plat):
+    pad = overlay_pad(dev)
+    try:
+        st = os.stat(pad)
+        stempel = (st.st_mtime_ns, st.st_size)
+    except OSError:
+        stempel = None
+    if _ov_stempel.get(dev) == stempel and plat.overlay is not None:
+        return
+    ov = {}
+    if stempel is not None:
+        import json
+        with open(pad, encoding="utf-8") as f:
+            ov = {int(k): bytes.fromhex(v) for k, v in json.load(f).items()}
+    plat.overlay = ov
+    plat._cat = None
+    _ov_stempel[dev] = stempel
+
+
+def schrijf_da(dev, sector, velden, reden=""):
+    """DATA SAVE DA T#x,(sector) velden - naar de overlay in de werkkopie (nooit naar een platter).
+    velden: float = getal, bytes = alfaveld (lengte = DIM-lengte). Een bestaand record moet even veel
+    sectoren beslaan (anders zou het volgende record overschreven worden)."""
+    import json
+    from .data import data
+    dev = dev.upper()
+    d = data()
+    with d.schrijfslot():
+        plat = open_platter(dev)
+        try:
+            _, secs = plat.ruwe_velden(sector)
+            oud = [plat.sector(x) for x in secs]
+        except ValueError:
+            oud = []
+        nieuw = record_sectoren(velden, oud)
+        if oud and len(nieuw) != len(oud):
+            raise ValueError(f"{dev} sector {sector}: record past niet ({len(nieuw)} i.p.v. {len(oud)} sectoren)")
+        ov = dict(plat.overlay)
+        for i, b in enumerate(nieuw):
+            ov[sector + i] = b
+        pad = overlay_pad(dev)
+        config.schrijf_json(pad, {str(k): v.hex() for k, v in sorted(ov.items())})
+        _ververs_overlay(dev, plat)
+    from . import relaties
+    relaties.vergeet_cache()
+    d.log(f"{dev} sector {sector} bewaard {reden}".rstrip())
 
 
 def kopie_nemen(devs, datum=None, melding=print):

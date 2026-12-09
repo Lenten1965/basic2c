@@ -57,6 +57,11 @@ def dc(dev, naam, aantal=None):
     return _cache[k]
 
 
+def vergeet_cache():
+    """Na een DATA SAVE in de werkkopie: catalogusbestanden opnieuw lezen."""
+    _cache.clear()
+
+
 def sleutels(dev, naam, aantal):
     """Sleutelbestand zoals LEVKEY1/KLIKEY: [(tekst9, nr)], einde bij HEX(FF)."""
     uit = []

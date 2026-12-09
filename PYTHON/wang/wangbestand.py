@@ -2,6 +2,8 @@
 wangbestand.py - leest een BASIC-2C platter (.bs2) rechtstreeks. ALLEEN LEZEN.
 
 Het bestand wordt altijd met open(..., "rb") geopend: er wordt nooit naar een platter geschreven.
+Wijzigingen (DATA SAVE DA in Python) gaan naar een overlay in de werkkopie (platters.py): Platter.overlay =
+{sector: 256 bytes} wordt bij het lezen vóór het .bs2-bestand geraadpleegd.
 Recordformaat (vastgesteld in de CL-reeks, 8-12-2026):
   sector s = bytes s*256 .. s*256+255
   81 nn / 82 nn   begin van een (deel van een) logisch record; 81 = laatste sector van het record
@@ -34,6 +36,39 @@ def wang_getal(b):
     return -w if s & 1 else w
 
 
+def getal_bytes(v):
+    """Omgekeerde van wang_getal: float -> 8 bytes Wang-formaat (13 cijfers mantisse, afgerond)."""
+    from decimal import ROUND_HALF_UP, Decimal
+    d = Decimal(repr(float(v)))
+    if d == 0:
+        return bytes(8)
+    neg = d < 0
+    d = abs(d)
+    exp = d.adjusted()
+    mant = int((d.scaleb(12 - exp)).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+    if mant >= 10 ** 13:
+        mant //= 10
+        exp += 1
+    s = (1 if neg else 0) | (8 if exp < 0 else 0)
+    e = abs(exp)
+    n = [s, e % 10, e // 10] + [int(c) for c in f"{mant:013d}"]
+    return bytes((n[i] << 4) | n[i + 1] for i in range(0, 16, 2))
+
+
+def pack(waarden, cijfers, teken=False):
+    """PACK(...): omgekeerde van unpack (herhaald beeld van `cijfers` BCD-cijfers, evt. tekennibble)."""
+    uit = bytearray()
+    for w in waarden:
+        w = int(round(w))
+        n = [int(c) for c in f"{abs(w):0{cijfers}d}"[-cijfers:]]
+        if teken:
+            n = [1 if w < 0 else 0] + n
+        if len(n) % 2:
+            n.append(0)
+        uit += bytes((n[i] << 4) | n[i + 1] for i in range(0, len(n), 2))
+    return bytes(uit)
+
+
 def unpack(b, cijfers, teken=False):
     """UNPACK(...) van een alfaveld: herhaald beeld van `cijfers` BCD-cijfers (evt. met tekennibble)."""
     nib = cijfers + (1 if teken else 0)
@@ -58,16 +93,40 @@ def tekst(b):
     return s.replace("\xa0", "_").rstrip(" ")
 
 
+def record_sectoren(velden, oud=()):
+    """DATA SAVE DA: velden (float = getal, bytes = alfa) -> lijst van sectoren van 256 bytes.
+    Kop 82 nn per sector, 81 nn op de laatste; een veld past altijd volledig in een sector.
+    `oud` = de huidige sectoren: de bytes na FD blijven zoals ze waren."""
+    sectoren, cur = [], bytearray()
+    for v in velden:
+        f = (bytes([0x08]) + getal_bytes(v)) if isinstance(v, (int, float)) else bytes([0x80 + len(v)]) + bytes(v)
+        if 2 + len(cur) + len(f) + 1 > SECTOR:
+            sectoren.append(cur)
+            cur = bytearray()
+        cur += f
+    sectoren.append(cur)
+    uit = []
+    for i, c in enumerate(sectoren):
+        kop = bytes([0x81 if i == len(sectoren) - 1 else 0x82, i + 1])
+        b = kop + bytes(c) + bytes([0xFD])
+        rest = oud[i][len(b):] if i < len(oud) and len(oud[i]) == SECTOR else bytes(SECTOR - len(b))
+        uit.append(b + rest)
+    return uit
+
+
 class Platter:
     def __init__(self, pad):
         self.pad = pad
         self.f = open(pad, "rb")  # alleen lezen
         self._cat = None
+        self.overlay = {}  # sector -> 256 bytes uit de werkkopie
 
     def sluit(self):
         self.f.close()
 
     def sector(self, n):
+        if n in self.overlay:
+            return self.overlay[n]
         self.f.seek(n * SECTOR)
         return self.f.read(SECTOR)
 
@@ -98,6 +157,19 @@ class Platter:
             uit += self.velden(n)
             if b[0] == 0x81:
                 return uit, n + 1
+            n += 1
+
+    def ruwe_velden(self, n):
+        """Het logisch record vanaf sector n als getypte velden (float/bytes) + de sectornummers."""
+        uit, secs = [], []
+        while True:
+            b = self.sector(n)
+            if not b or b[0] & 0xF0 != 0x80:
+                raise ValueError(f"geen record op sector {n}")
+            secs.append(n)
+            uit += self.velden(n, getypt=True)
+            if b[0] == 0x81:
+                return uit, secs
             n += 1
 
     def waarden(self, n):
