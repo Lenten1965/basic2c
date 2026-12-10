@@ -100,6 +100,14 @@ sudo systemctl restart smbd
 ```
 `10.0.0.0/8` is het eigen netwerk (dhollander = 10.0.1.148), `100.64.0.0/10` laat Tailscale-toestellen toe.
 
+**Op Windows, één keer:** laat Windows onthouden met welke gebruiker het de share opent. Anders probeert Windows je
+eigen Windows-gebruiker, en krijg je *ERROR 5 Toegang geweigerd*:
+```
+cmdkey /add:10.0.1.148 /user:wang /pass:HET-SAMBA-WACHTWOORD
+dir \\10.0.1.148\basic2c
+```
+Doe dit als dezelfde Windows-gebruiker die later de geplande taak uitvoert.
+
 Zet de gegevens in `/opt/basic2c`, met dezelfde indeling als de map BASIC2C op Windows. Elke week, na
 "Data-backup naar BASIC2C" (global5 MENU.MN 35), op Windows:
 ```
@@ -232,5 +240,6 @@ Haal de map `RESERVE` geregeld op vanaf Windows (robocopy in dezelfde geplande t
 | PDF komt niet | `journalctl -u basic2c-web` (Qt-bibliotheken uit stap 3?) en `PYTHON/uitvoer/WEB-<NAAM>/fouten.log` |
 | `dhollander` niet gevonden | MagicDNS aan in Tailscale, of gebruik het 100.x.y.z-adres |
 | te veel foute aanmeldingen | 5 minuten wachten |
+| robocopy: *ERROR 5 Toegang geweigerd* | Windows meldt zich aan met de verkeerde gebruiker: op Windows `net use * /delete /y`, dan `cmdkey` uit stap 4. Op dhollander: `sudo pdbedit -L` moet `wang` tonen (anders `sudo smbpasswd -a wang`), `ls -ld /opt/basic2c` moet `wang wang` tonen, en `smbclient //localhost/basic2c -U wang -c ls` moet de map tonen |
 
 Logboek live volgen: `journalctl -u basic2c-web -f`.
