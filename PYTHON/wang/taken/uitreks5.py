@@ -58,6 +58,10 @@ class Druk:
                     self.kol += 1
         return self
 
+    def komma(self):
+        """PRINT ..., : naar de volgende zone van 16 tekens."""
+        return self.t(" " * ((self.kol // 16 + 1) * 16 - self.kol))
+
     def tab(self, n):
         if self.kol < n:
             self.t(" " * (n - self.kol))
@@ -93,6 +97,18 @@ class Druk:
         w = WangUit()
         w.stukken = [self.tekst().encode("latin-1", "replace").decode("cp1252", "replace")]
         return w
+
+
+def change(n5, n6, reden=""):
+    """CHANGE (5600): D16 sector 5000 = teller N0, sector 5000+INT((N0-1)/14)+1 = D9(14,2) <- (N5, N6)."""
+    p = open_platter("D16")
+    n0 = int(p.waarden(5000)[0][0])
+    n3 = (n0 - 1) // 14 + 1 + 5000
+    d9 = list(p.waarden(n3)[0])
+    n2 = (n0 - 1) % 14
+    d9[n2 * 2], d9[n2 * 2 + 1] = float(n5), float(n6)
+    schrijf_da("D16", n3, d9, f"{reden} CHANGE".strip())
+    schrijf_da("D16", 5000, [float(n0 + 1)], f"{reden} CHANGE".strip())
 
 
 def dagnr(d4):
@@ -459,15 +475,7 @@ class Uitreks:
         schrijf_dc("D18", "AANMAIL", fe, f"UITREKS5 AANMAIL {int(self.k)}")
 
     def change(self, n5, n6):
-        """CHANGE (5600): D16 sector 5000 = teller N0, sector 5000+INT((N0-1)/14)+1 = D9(14,2)."""
-        p = open_platter("D16")
-        n0 = int(p.waarden(5000)[0][0])
-        n3 = (n0 - 1) // 14 + 1 + 5000
-        d9 = list(p.waarden(n3)[0])
-        n2 = (n0 - 1) % 14
-        d9[n2 * 2], d9[n2 * 2 + 1] = float(n5), float(n6)
-        schrijf_da("D16", n3, d9, "UITREKS5 CHANGE")
-        schrijf_da("D16", 5000, [float(n0 + 1)], "UITREKS5 CHANGE")
+        change(n5, n6, "UITREKS5")
 
     # ------------------------------------------------------------ overzichtslijst
     def lijst_kop(self):
