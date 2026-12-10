@@ -59,7 +59,10 @@ class Druk:
         return self
 
     def komma(self):
-        """PRINT ..., : naar de volgende zone van 16 tekens."""
+        """PRINT ..., : naar de volgende zone van 16 tekens; precies op een zonegrens blijft de positie
+        (KLFICHE: 16 tekens naam + komma = meteen het volgende veld, FINDBK "VOLGNUMMER     :",)."""
+        if self.kol and self.kol % 16 == 0:
+            return self
         return self.t(" " * ((self.kol // 16 + 1) * 16 - self.kol))
 
     def tab(self, n):

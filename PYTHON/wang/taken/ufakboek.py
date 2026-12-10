@@ -8,7 +8,7 @@ uitgaande facturen (D23, nieuwe structuur) per btw-code op bladen van 40 facture
 afgesloten en U() (zoals DATA SAVE DC) in de werkkopie bewaard; het laatste blad krijgt
 "MAAND NIET AFGESLOTEN". Daarna (AANMAKEN PDF FACTUREN, 7580) wordt van elke nieuwe factuur
 J:\\UITGFACT\\UFCnnnnn.TXT met WANGprint /f=5 een PDF in UITGFACT\\PDF gemaakt en KLIENTA A1(51) bijgewerkt.
-BTW-proefaangifte (2) en maand afsluiten (1) horen bij de keten van de maandafsluiting: nog niet omgezet.
+BTW-proefaangifte (2) en maand afsluiten (1) starten de keten van de maandafsluiting (maandafsluiting.py).
 """
 import os
 import subprocess
@@ -39,7 +39,7 @@ class Fout(Exception):
 
 def bestandsnaam(d1):
     m = int(d1) // 100 % 100
-    return "UFAKA" + f"{m * 10 + int(d1) % 10:3d}"
+    return "UFAKA" + f"{m * 10 + int(d1) % 10:03d}"
 
 
 def _b9(f2):
@@ -110,8 +110,11 @@ def factuur(nr, e3, btw, e6):
             "t": [f00, g[1], g[2], g[3], g[4], g[5], g[6], g[8], b1, b2]}
 
 
-def boek(w, u, d1, bewaar):
-    """Regels 1440-2450 (A9=0). u = U() (index 1..28), wordt aangepast. Geeft None of een foutmelding."""
+def boek(w, u, d1, bewaar, a9=0):
+    """Regels 1440-2450. u = U() (index 1..28), wordt aangepast. Geeft None of een foutmelding.
+    a9 = 1 (maand afsluiten): na de laatste factuur wordt de volgende maand geopend (UFAKA met U2(25)=1,
+    U2(26) volgende bladzijde, U2(27) eerste factuur, U2(28)=U(28)) en de maand afgesloten (U(26) negatief);
+    a9 = 2 (proefaangifte): zoals vanuit het menu, "MAAND NIET AFGESLOTEN"."""
     m = int(d1) // 100 % 100
     f0 = int(u[28] % 10 ** 5)
     e3 = u[25]
@@ -147,7 +150,17 @@ def boek(w, u, d1, bewaar):
                 t[fa["i0"] + k + 1] += fa["t"][k]
             u[27] += 1
             if fa["f001"] + 1 >= f0:
-                a8 = 0  # A8=A9
+                a8 = a9  # A8=A9
+                if a8 == 1:  # OPENEN FILE VOLGENDE MAAND (2120-2170)
+                    u2 = [0.0] * 28
+                    u2[24] = 1.0
+                    u2[25] = u[26] + 1 if m < 12 else 1.0
+                    u[26] = -u[26]
+                    u2[26], u2[27] = float(f0), u[28]
+                    j = int(d1) % 10
+                    m1, j1 = (m + 1, j) if m < 12 else (1, j + 1 if j < 9 else 0)
+                    naam = f"UFAKA{m1 * 10 + j1:03d}"
+                    schrijf_dc("D23", naam, u2, "UFAKBOEK afsluiten: " + naam)
                 break
             if fa["f001"] - n6 == L09:
                 break
@@ -165,7 +178,7 @@ def boek(w, u, d1, bewaar):
         w.lf()
         w.p(A9 * 3)
         u[26] = u[26] - 1 if u[26] < 0 else u[26] + 1
-        if a8 == 0:
+        if a8 in (0, 2):
             w.p("MAAND NIET AFGESLOTEN")
             w.p("\x1b!\x00")
             w.ff()
@@ -173,6 +186,8 @@ def boek(w, u, d1, bewaar):
         bewaar(u)
         w.p("\x1b!\x00")
         w.ff()
+        if a8 == 1:
+            return None
 
 
 def pdf_facturen(t, f0):
@@ -232,7 +247,9 @@ def start(t, d):
                 return
             continue
         if a10 in (1, 2):
-            druk_return(t, "MAANDAFSLUITING / BTW PROEFAANGIFTE - NOG NIET OMGEZET", 20, 0)
+            from .maandafsluiting import keten
+            if keten(t, d1, int(a10), keuze):
+                return
             continue
         if a10 == 3:
             break

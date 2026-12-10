@@ -8,8 +8,12 @@ INT(MOD(A1,1000)/10)) per code uit FINCODE op 1 of 2 regels geschreven; na meer 
 blad afgesloten (B(4), B(5) en de saldi in de werkkopie), het laatste blad krijgt
 "BLAD NIET AFGESLOTEN". Daarna de controle van de openstaande saldi van klanten, leveranciers en
 onkostenrekeningen tegen het dagboek. Het bezet zetten (B(39)) wordt niet nagebootst. De centralisatie
-en de archivering (FINDK) horen bij de maandafsluiting: nog niet omgezet.
+hoort bij de maandafsluiting (maandafsluiting.py). Het afgedrukte deel wordt zoals in global5 gearchiveerd
+als J:\\FINDK\\JJJJ\\FIN-ccccc.TXT (ccccc = eerste bladzijde).
 """
+import os
+
+from .. import config
 from ..gemeen import WangUit, druk_return, kies_uitvoer, lever_af, pu, wnum
 from ..platters import open_platter, schrijf_dc
 from ..prijzen import wround
@@ -68,8 +72,9 @@ def blad_afsluiting(w, b1):
     w.p(A9 + A9)
 
 
-def boek(w, b, bewaar, lijnen, codes):
-    """Regels 1270-2080 (A9=0). b = B() (index 1..40), wordt aangepast."""
+def boek(w, b, bewaar, lijnen, codes, a9=0):
+    """Regels 1270-2080. b = B() (index 1..40), wordt aangepast. a9 = 1 (maand afsluiten): het laatste blad
+    wordt ook afgesloten, zonder "BLAD NIET AFGESLOTEN"."""
     c_, c1_ = codes
     e3 = b[37]
     b1 = list(b)
@@ -117,6 +122,10 @@ def boek(w, b, bewaar, lijnen, codes):
             a8 = 0
             a1 += 1
             if a1 == b[3]:
+                if a9:  # 1920-1990: laatste lijn bij het afsluiten van de maand: blad afsluiten
+                    a8 = 1
+                    b[4], b[5] = a1, b[5] + 1
+                    bewaar(b)
                 break
             a8 = 1
             if l9 > L09:
@@ -127,6 +136,8 @@ def boek(w, b, bewaar, lijnen, codes):
         if a8 == 0 or b[4] == b[3]:
             if a8:
                 w.ff()
+            if a9 == 1:
+                return
             w.p("BLAD NIET AFGESLOTEN")
             w.ff()
             return
@@ -199,6 +210,7 @@ def start(t, d):
         druk_return(t, "fout in jaartal", 20, 0)
         return
     w = WangUit()
+    c0 = int(b[5])
     if b[3] - b[4] > 0:
         w_codes = dc("D18", "FINCODE")
         codes = ([x.decode("latin-1") for x in w_codes[:99]], [x.decode("latin-1") for x in w_codes[99:198]])
@@ -222,6 +234,9 @@ def start(t, d):
                     t.at(12 + n, 0, 80).p(r[:80])
                 t.at(16, 0, 80)
                 t.invoer("DRUK RETURN : ", 1)
+        # AFSLUITEN PRINTFILE (5930) -> ARCHIVEREN PRINT-FILE (6050): J:\FINDK\JJJJ\FIN-ccccc.TXT
+        jj = d1 % 100
+        w.bewaar(os.path.join(config.J_MAP, "FINDK", f"{2000 + jj if jj < 80 else 1900 + jj:04d}", f"FIN-{c0:05d}.TXT"))
     else:
         w.p("FIN. DAGBOEK VOLLEDIG UITGESCHREVEN")
     lever_af(t, w.rapport("findbk", formulier=0, kopies=1, liggend=True), keuze)

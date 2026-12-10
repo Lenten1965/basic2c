@@ -35,7 +35,7 @@ def bestandsnaam(d1):
     """M$ = "IFAKA" + CONVERT M*10+J TO (###)  (regel 470)."""
     m = int(d1) // 100 % 100
     j = int(d1) % 10
-    return "IFAKA" + f"{m * 10 + j:3d}"
+    return "IFAKA" + f"{m * 10 + j:03d}"
 
 
 def _btw():
@@ -150,9 +150,11 @@ def factuur(nr, e3, btw):
     return {"f01": f01, "lijn": lijn, "ok": ok, "cn": g1 < 0, "t": t, "t1": t1}
 
 
-def boek(u, i, d1, bewaar):
-    """Regels 1360-2650. i = I() (index 1..28), wordt aangepast. bewaar(i) = DATA SAVE DC.
-    Geeft None (maand niet afgesloten) of een foutmelding."""
+def boek(u, i, d1, bewaar, a9=0):
+    """Regels 1360-2770. i = I() (index 1..28), wordt aangepast. bewaar(i) = DATA SAVE DC.
+    Geeft None of een foutmelding. a9 = 1: na de laatste factuur wordt de maand afgesloten (I(4) negatief)
+    en de volgende maand geopend (IFAKA met I2(1) maand, I2(2)=I2(3)=I(2), I2(4) munt/bladzijde);
+    a9 = 2 (proefaangifte): zoals vanuit het menu."""
     m = int(d1) // 100 % 100
     e3 = int(i[4] // 10 ** 4)
     i1 = list(i)
@@ -191,7 +193,7 @@ def boek(u, i, d1, bewaar):
             i[3] = i[3] + 1 if i[3] + 1 < 99999 else 1
             l0 += 1
             if fa["f01"] + 1 == i[2]:
-                a8 = 0  # A8=A9
+                a8 = a9  # A8=A9
                 break
             if fa["f01"] - n6 == L09 or l0 == L09:
                 break
@@ -209,12 +211,26 @@ def boek(u, i, d1, bewaar):
         u.lf()
         u.p(A9 + A9)
         i[4] += 1
-        if a8 == 0:
+        if a8 in (0, 2):
             u.p("\x1b!\x00MAAND NIET AFGESLOTEN")
             u.ff()
             return None
+        if a8 == 1:
+            i[4] = -i[4]
         bewaar(i)
         u.p("\x1b!\x00\f")  # PRINT HEX(0C) na HEX(1B2100); : FF + CR/LF
+        if a8 == 1:  # OPENEN NIEUWE MAAND BIJ AFSLUITEN (2690-2770)
+            i2 = [0.0] * 29
+            j = int(d1) % 10
+            if m < 12:
+                i2[4], m1, j1 = -i[4], m + 1, j
+            else:
+                i2[4], m1, j1 = 10001.0, 1, (0 if j == 9 else j + 1)
+            i2[2] = i2[3] = i[2]
+            i2[1] = float(m1 * 10 + j1)
+            naam = f"IFAKA{m1 * 10 + j1:03d}"
+            schrijf_dc("D22", naam, [float(x) for x in i2[1:29]], "INKFAKBK afsluiten: " + naam)
+            return None
 
 
 def start(t, d):

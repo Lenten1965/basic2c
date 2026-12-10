@@ -211,3 +211,30 @@ def schrijf_reeks(dev, naam, records, reden=""):
     from . import relaties
     relaties.vergeet_cache()
     d.log(f"{dev} {naam} {len(records)} records bewaard {reden}".rstrip())
+
+
+def kopieer_platters(doelmap, melding=print):
+    """copy i:\\platters\\*.* <doelmap> (UFAKBOEK 8260 / FINDBK 7100, afsluiten december): elke platter zoals
+    de programma's hem zien (de kopie in BACKUP met de werkkopie-overlay erin verwerkt), onder zijn live naam.
+    Geeft het aantal gekopieerde platters; OSError bij een fout."""
+    os.makedirs(doelmap, exist_ok=True)
+    n = 0
+    for dev, naam in KAART.items():
+        bron = kopie_pad(dev)
+        if not bron:
+            continue
+        doel = os.path.join(doelmap, naam)
+        tmp = doel + ".tmp"
+        shutil.copyfile(bron, tmp)
+        plat = open_platter(dev)
+        if plat.overlay:
+            with open(tmp, "r+b") as f:
+                for sector, b in sorted(plat.overlay.items()):
+                    f.seek(sector * 256)
+                    f.write(b)
+        if os.path.exists(doel):
+            os.chmod(doel, 0o666)
+        os.replace(tmp, doel)
+        melding(f"{dev} {naam}")
+        n += 1
+    return n
