@@ -125,9 +125,13 @@
     a.target = "_blank";
     a.rel = "noopener";
     a.textContent = "OPENEN";
+    var d = document.createElement("a");
+    d.href = m.url + "?download=1";
+    d.download = m.naam;
+    d.textContent = "DOWNLOADEN";
     var s = document.createElement("span");
     s.textContent = "KLAAR: " + m.naam;
-    toonMelding([s, a, knop("X", function () { melding.hidden = true; focus(); })]);
+    toonMelding([s, a, d, knop("X", function () { melding.hidden = true; focus(); })]);
     window.open(m.url, "_blank", "noopener");  // kan door een pop-upblokker tegengehouden worden: dan de link
   }
 

@@ -41,7 +41,7 @@ def stuur(bericht):
             os._exit(0)  # server is weg
 
 
-from wang import afdruk  # noqa: E402
+from wang import afdruk, config  # noqa: E402
 from wang.menu import hoofd  # noqa: E402
 from wang.scherm import KOLOMMEN, RIJEN, Afgebroken, Terminal  # noqa: E402
 
@@ -53,6 +53,11 @@ def _open_in_browser(pad):
 
 
 afdruk.open_bestand = _open_in_browser
+
+# Vanuit de webserver kan niets op een Windows-printer: elke afdruk (ook "PRINTER: WINDOWS (Preview)") wordt een
+# PDF in BASIC2C/PDF op de server (+ archief), die daarna in de browser opent en te downloaden is.
+_station = config.station
+config.station = lambda: {**_station(), "pdf_test": True, "pdf_openen": True}
 
 
 def beeld(t):
