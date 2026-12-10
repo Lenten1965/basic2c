@@ -26,7 +26,7 @@ met twee gebruikers tegelijk. PDF's maken zonder scherm werkt ook. Op een echte 
 
 Alle opdrachten typ je op **dhollander** (Raspberry Pi, Raspberry Pi OS Trixie), via `ssh`, Tailscale SSH of de
 remote shell van Raspberry Pi Connect, behalve stap 8 (op damme-rpi).
-In de voorbeelden is `192.168.1.50` het LAN-adres van dhollander: vervang het door het echte adres.
+Het LAN-adres van dhollander is `10.0.1.148`. Verandert dat, vervang het dan overal hieronder.
 
 ---
 
@@ -36,7 +36,7 @@ In de voorbeelden is `192.168.1.50` het LAN-adres van dhollander: vervang het do
    of gewone Debian 13 op een pc. Het moet Trixie (of nieuwer) zijn: WANGprint maakt de PDF's met PySide6, en dat
    vraagt glibc 2.39 of nieuwer.
 2. Hostnaam `dhollander` (bij een Pi meteen instellen in Raspberry Pi Imager, met SSH aan).
-3. Geef dhollander in de router een **vast IP-adres** (DHCP-reservatie), bijvoorbeeld `192.168.1.50`.
+3. Geef dhollander in de router een **vast IP-adres** (DHCP-reservatie): het huidige adres `10.0.1.148`, zodat de interne link en de Samba-share niet veranderen.
 4. Controleer en werk bij:
 ```bash
 cat /etc/os-release | grep CODENAME      # trixie
@@ -94,18 +94,18 @@ sudo tee -a /etc/samba/smb.conf >/dev/null <<'EOF'
    force group = wang
    create mask = 0660
    directory mask = 0770
-   hosts allow = 127.0.0.1 192.168.0.0/16 100.64.0.0/10
+   hosts allow = 127.0.0.1 10.0.0.0/8 100.64.0.0/10
 EOF
 sudo systemctl restart smbd
 ```
-Pas `hosts allow` aan naar jouw netwerk. `100.64.0.0/10` laat Tailscale-toestellen toe.
+`10.0.0.0/8` is het eigen netwerk (dhollander = 10.0.1.148), `100.64.0.0/10` laat Tailscale-toestellen toe.
 
 Zet de gegevens in `/opt/basic2c`, met dezelfde indeling als de map BASIC2C op Windows. Elke week, na
 "Data-backup naar BASIC2C" (global5 MENU.MN 35), op Windows:
 ```
-robocopy C:\...\BASIC2C\BACKUP     \\192.168.1.50\basic2c\BACKUP     /MIR
-robocopy C:\...\BASIC2C\EXPORT     \\192.168.1.50\basic2c\EXPORT     /MIR
-robocopy C:\...\BASIC2C\SERVER2012 \\192.168.1.50\basic2c\SERVER2012 /E
+robocopy C:\...\BASIC2C\BACKUP     \\10.0.1.148\basic2c\BACKUP     /MIR
+robocopy C:\...\BASIC2C\EXPORT     \\10.0.1.148\basic2c\EXPORT     /MIR
+robocopy C:\...\BASIC2C\SERVER2012 \\10.0.1.148\basic2c\SERVER2012 /E
 ```
 Zet die drie regels in een `.bat` en plan ze met **Taakplanner** direct na de wekelijkse backup.
 
@@ -136,7 +136,7 @@ sudo -u wang filebrowser -d $DB users add alain 'EEN-LANG-WACHTWOORD' --perm.adm
 sudo cp /opt/basic2c/WEB/pi/filebrowser.service /etc/systemd/system/
 sudo systemctl daemon-reload && sudo systemctl enable --now filebrowser
 ```
-Kies een wachtwoord van minstens 12 tekens. Daarna werkt `http://192.168.1.50:8000/BESTANDEN/`.
+Kies een wachtwoord van minstens 12 tekens. Daarna werkt `http://10.0.1.148:8000/BESTANDEN/`.
 filebrowser kan alles in `/opt/basic2c` wijzigen of wissen. Laat het dus **alleen intern en via Tailscale** werken
 en stuur het nooit door naar buiten. nginx laat `/BESTANDEN/` alleen toe vanaf het LAN en Tailscale, niet via de externe https-link (stap 8).
 
@@ -150,7 +150,7 @@ sudo cp /opt/basic2c/WEB/pi/basic2c-web.service /etc/systemd/system/
 sudo systemctl daemon-reload && sudo systemctl enable --now basic2c-web
 systemctl status basic2c-web             # "active (running)"
 ```
-Test nu binnen het netwerk: **http://192.168.1.50:8000/BASIC2C/**, en met Tailscale: **http://dhollander:8000/BASIC2C/**.
+Test nu binnen het netwerk: **http://10.0.1.148:8000/BASIC2C/**, en met Tailscale: **http://dhollander:8000/BASIC2C/**.
 
 ## 8. Extern: https://hs-adcom.giradns.com/BASIC2C/ (op damme-rpi)
 
