@@ -240,6 +240,7 @@ Haal de map `RESERVE` geregeld op vanaf Windows (robocopy in dezelfde geplande t
 | PDF komt niet | `journalctl -u basic2c-web` (Qt-bibliotheken uit stap 3?) en `PYTHON/uitvoer/WEB-<NAAM>/fouten.log` |
 | `dhollander` niet gevonden | MagicDNS aan in Tailscale, of gebruik het 100.x.y.z-adres |
 | te veel foute aanmeldingen | 5 minuten wachten |
+| Windows: *systeemfout 86* / *wachtwoord onjuist*, terwijl `smbclient` op de Pi wel werkt | Windows meldt zich aan met het oude NTLMv1 (`reg query HKLM\SYSTEM\CurrentControlSet\Control\Lsa /v LmCompatibilityLevel` geeft 0, 1 of 2). Snel: in `/etc/samba/smb.conf` onder `[global]` de regel `ntlm auth = ntlmv1-permitted` en `sudo systemctl restart smbd`. Beter, later: LmCompatibilityLevel op Windows op 3 zetten, en die regel weer weg |
 | robocopy: *ERROR 5 Toegang geweigerd* | Windows meldt zich aan met de verkeerde gebruiker: op Windows `net use * /delete /y`, dan `cmdkey` uit stap 4. Op dhollander: `sudo pdbedit -L` moet `wang` tonen (anders `sudo smbpasswd -a wang`), `ls -ld /opt/basic2c` moet `wang wang` tonen, en `smbclient //localhost/basic2c -U wang -c ls` moet de map tonen |
 
 Logboek live volgen: `journalctl -u basic2c-web -f`.
