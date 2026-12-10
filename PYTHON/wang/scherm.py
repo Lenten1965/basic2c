@@ -156,6 +156,20 @@ class Terminal:
             self.vuil = True
         return self
 
+    def bewaar_scherm(self):
+        """INPUT SCREEN X9$(): het hele scherm (tekens, attributen, kaders) bewaren."""
+        with self.lock:
+            return [rij[:] for rij in self.cel], list(self.dozen)
+
+    def herstel_scherm(self, x):
+        """PRINT SCREEN X9$(): een bewaard scherm terugzetten (de cursor blijft waar hij is)."""
+        with self.lock:
+            cel, dozen = x
+            self.cel = [rij[:] for rij in cel]
+            self.dozen = list(dozen)
+            self.vuil = True
+        return self
+
     def tekst_op(self, r):
         with self.lock:
             return "".join(c for c, _ in self.cel[r])
@@ -365,6 +379,9 @@ class WangScherm(QWidget):
             self.t.toets(naam="PGUP")
         elif k == Qt.Key_PageDown:
             self.t.toets(naam="PGDN")
+        elif getattr(self.t, "pijltoetsen", False) and k in (Qt.Key_Up, Qt.Key_Down, Qt.Key_End):
+            # enkel voor programma's met de Wang-ingaveloop (LEVINWI ...): vorig/volgend veld en END
+            self.t.toets(naam={Qt.Key_Up: "OP", Qt.Key_Down: "NEER", Qt.Key_End: "END"}[k])
         else:
             s = e.text()
             if s and s.isprintable():
