@@ -6,13 +6,14 @@ Na deze stappen werkt het zo:
 |---|---|---|
 | binnen het netwerk | `http://<ip-van-de-pi>:8000/BASIC2C/` | rechtstreeks, http |
 | onderweg, met Tailscale | `http://damme-rpi:8000/BASIC2C/` | via Tailscale (versleuteld, niets open in de router) |
-| buiten het netwerk, publiek | `https://hs-adcom.giradns.com/BASIC2C/` | zie stap 8 (keuze nog te maken) |
+| buiten het netwerk | `https://hs-adcom.giradns.com/BASIC2C/` | via de bestaande https-site (`default`) van nginx, stap 8 |
 | bestanden beheren (intern) | `http://<ip-van-de-pi>:8000/BESTANDEN/` | filebrowser |
 | Windows-share (intern) | `\\<ip-van-de-pi>\basic2c` | Samba |
 
 ```
-browser ──http :8000──> nginx ──/BASIC2C/──> wang_web.py (127.0.0.1:8080) ──> 1 terminalproces per gebruiker
-                              └─/BESTANDEN/─> filebrowser (127.0.0.1:8081)
+extern: browser ──https :443 (default-site)──┐
+intern: browser ──http  :8000────────────────┴─> nginx basic2c-site ──/BASIC2C/──> wang_web.py (127.0.0.1:8080)
+                                                                    └─/BESTANDEN/─> filebrowser (127.0.0.1:8081, enkel intern)
 ```
 Alleen nginx (poort 8000) en Samba zijn bereikbaar in het netwerk. De webterminal en filebrowser luisteren
 alleen op de Pi zelf.
@@ -26,8 +27,7 @@ Alle opdrachten typ je op de Pi, via `ssh` of via Tailscale SSH.
 
 ## 1. Raspberry Pi OS Trixie
 
-1. Gebruik een Raspberry Pi 4 of 5 met minstens 4 GB. Zet het systeem liefst op een **SSD via USB** in plaats van op een SD-kaart:
-   een SD-kaart verslijt van de vele kleine schrijfacties.
+1. Gebruik een Raspberry Pi 4 of 5 met minstens 4 GB, die opstart vanaf een SSD (damme-rpi: 500 GB SSD, in orde).
 2. Zet het systeem erop met **Raspberry Pi Imager**. Kies *Raspberry Pi OS (64-bit)*, op basis van Debian 13 **Trixie**.
    Het moet Trixie zijn: WANGprint maakt de PDF's met PySide6, en dat bestaat voor de Pi alleen voor Trixie of nieuwer.
    Stel in de Imager meteen in: hostnaam `damme-rpi`, je eigen gebruiker en wachtwoord, en SSH aan.
@@ -41,6 +41,8 @@ sudo apt install -y unattended-upgrades  # veiligheidsupdates automatisch
 ```
 
 ## 2. Tailscale
+
+damme-rpi zit al in Tailscale: controleer enkel de twee instellingen hieronder.
 
 Met Tailscale kun je van overal bij de Pi (SSH, de webterminal, Samba), zonder poorten open te zetten in de router.
 ```bash
@@ -111,9 +113,10 @@ Zet die drie regels in een `.bat` en plan ze met **Taakplanner** direct na de we
 ```bash
 sudo cp /opt/basic2c/WEB/pi/nginx-basic2c.conf /etc/nginx/sites-available/basic2c
 sudo ln -s /etc/nginx/sites-available/basic2c /etc/nginx/sites-enabled/basic2c
-sudo rm -f /etc/nginx/sites-enabled/default
 sudo nginx -t && sudo systemctl reload nginx
 ```
+Laat de bestaande site `default` (je https-doorgeefluik) staan. Deze tweede site luistert op poort 8000.
+Als poort 8000 op damme-rpi al in gebruik is, kies je een ander nummer in `nginx-basic2c.conf` en in `default-toevoegen.conf`.
 
 ## 6. filebrowser: bestanden beheren in de browser
 
@@ -129,7 +132,7 @@ sudo systemctl daemon-reload && sudo systemctl enable --now filebrowser
 ```
 Kies een wachtwoord van minstens 12 tekens. Daarna werkt `http://192.168.1.50:8000/BESTANDEN/`.
 filebrowser kan alles in `/opt/basic2c` wijzigen of wissen. Laat het dus **alleen intern en via Tailscale** werken
-en stuur het nooit door naar buiten. nginx laat `/BESTANDEN/` alleen toe vanaf het LAN en Tailscale, niet via Funnel (stap 8B).
+en stuur het nooit door naar buiten. nginx laat `/BESTANDEN/` alleen toe vanaf het LAN en Tailscale, niet via de externe https-link (stap 8).
 
 ## 7. De webterminal
 
@@ -143,31 +146,42 @@ systemctl status basic2c-web             # "active (running)"
 ```
 Test nu binnen het netwerk: **http://192.168.1.50:8000/BASIC2C/**, en met Tailscale: **http://damme-rpi:8000/BASIC2C/**.
 
-## 8. Extern: https://hs-adcom.giradns.com/BASIC2C
+## 8. Extern: https://hs-adcom.giradns.com/BASIC2C/
 
-`hs-adcom.giradns.com` is de Gira-DynDNS-naam van de HomeServer. De router stuurt poort 443 nu naar de
-HomeServer, en de HomeServer kan `/BASIC2C` niet doorsturen naar een andere machine. Er zijn drie manieren:
+Op damme-rpi doet nginx al https voor `hs-adcom.giradns.com` (de site `default`). Voeg daar twee blokken aan toe:
 
-**A. Alleen Tailscale (aanbevolen).** Wie van buitenaf werkt, installeert de Tailscale-app en gebruikt
-`http://damme-rpi:8000/BASIC2C/`. Je hoeft niets open te zetten in de router en je hebt geen certificaat nodig.
-Het verkeer is versleuteld door Tailscale.
-
-**B. Tailscale Funnel: een publieke https-link zonder domein en zonder router.** Op de Pi:
-```bash
-sudo tailscale funnel --bg 8000
+1. Open de site: `sudo nano /etc/nginx/sites-available/default`
+2. Zoek het `server { ... }`-blok met `listen 443 ssl` en `server_name hs-adcom.giradns.com` (of `_`).
+3. Plak daarin, naast je andere `location`-blokken, de inhoud van
+   [`default-toevoegen.conf`](default-toevoegen.conf):
+```nginx
+    location = /BASIC2C {
+        return 301 /BASIC2C/;
+    }
+    location /BASIC2C/ {
+        proxy_pass http://127.0.0.1:8000;          # zonder slash: het pad /BASIC2C/... blijft behouden
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;     # websocket
+        proxy_set_header Connection $basic2c_connection;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_read_timeout 1h;                      # een terminal mag lang stilstaan
+        proxy_buffering off;
+    }
 ```
-Het adres wordt dan `https://damme-rpi.<jouw-tailnet>.ts.net/BASIC2C/`, met een geldig certificaat dat Tailscale
-zelf regelt. Het werkt op elke browser, zonder app. Wil je dit later weer uitzetten: `sudo tailscale funnel --https=443 off`.
-Iedereen op internet ziet dan de aanmeldpagina. `/BESTANDEN/` blijft geweigerd. Optie B is nog niet getest.
+4. Test en laad opnieuw: `sudo nginx -t && sudo systemctl reload nginx`
+5. Surf naar **https://hs-adcom.giradns.com/BASIC2C/**.
 
-**C. Via hs-adcom.giradns.com zelf.** Dat kan alleen als de router poort 443 naar de **Pi** stuurt in plaats van
-naar de HomeServer. nginx doet dan https voor die naam en stuurt alles behalve `/BASIC2C/` door naar de HomeServer.
-Dat vraagt toch een certificaat op de Pi (Let's Encrypt), en de Gira-app op afstand hangt dan van de Pi af.
-Kies dit alleen als de link echt hs-adcom.giradns.com moet zijn. Het verkeer naar `/BASIC2C/` moet in dat geval
-doorgestuurd worden naar `http://192.168.1.50:8000/BASIC2C/`, met de websocket-headers `Upgrade` en `Connection`
-en `X-Forwarded-Proto: https`. De configuratie van de Pi is daar al op voorzien.
-
-Stuur in geen geval poort 8000 rechtstreeks door in de router: dan gaan de wachtwoorden onversleuteld over internet.
+Opmerkingen:
+* `$basic2c_connection` wordt gedefinieerd in de basic2c-site van stap 5. Die site moet dus aan staan.
+  Je eigen `map ... $connection_upgrade` (als je die hebt) botst er niet mee.
+* Wordt de redirect na het aanmelden `http://` in plaats van `https://`? Kijk dan na of `X-Forwarded-Proto https` erin staat.
+* Alleen `/BASIC2C/` gaat naar buiten. `/BESTANDEN/` (filebrowser) blijft intern: de basic2c-site weigert het voor
+  externe adressen.
+* Draait BASIC2C ooit op een andere machine in Tailscale, vervang dan `127.0.0.1` door het 100.x.y.z-adres van die machine.
 
 ## 9. Programma's bijwerken
 
