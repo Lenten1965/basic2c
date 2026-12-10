@@ -123,7 +123,7 @@ def ingelogd(request):
 
 
 def koekje_pad(request):
-    """Achter nginx onder een subpad (bv. /global5) zet nginx X-Forwarded-Prefix: het koekje geldt dan enkel daar."""
+    """Achter nginx onder een subpad (bv. /BASIC2C) zet nginx X-Forwarded-Prefix: het koekje geldt dan enkel daar."""
     pad = "/" + request.headers.get("X-Forwarded-Prefix", "").strip("/")
     return pad if pad == "/" else pad + "/"
 

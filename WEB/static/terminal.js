@@ -133,7 +133,7 @@
 
   function verbind() {
     gesloten = false;
-    // relatief adres: werkt ook onder een subpad achter nginx (bv. https://pi/global5/)
+    // relatief adres: werkt ook onder een subpad achter nginx (bv. http://pi:8000/BASIC2C/)
     var url = new URL("ws", location.href);
     url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
     ws = new WebSocket(url.href);

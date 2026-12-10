@@ -1,4 +1,4 @@
-# systemd-dienst voor de BASIC2C webterminal. Kopieer naar /etc/systemd/system/ (zie INSTALLEER_PI.md).
+# systemd-dienst voor de BASIC2C webterminal (achter nginx, die luistert op poort 8000). Kopieer naar /etc/systemd/system/.
 [Unit]
 Description=BASIC2C webterminal (Wang global5 in de browser)
 After=network-online.target
