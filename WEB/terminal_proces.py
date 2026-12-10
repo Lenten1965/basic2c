@@ -21,6 +21,8 @@ import threading
 import time
 
 HIER = os.path.dirname(os.path.abspath(__file__))
+# WANGprint (Qt) maakt de PDF's zonder scherm, ook als de server niet als systemd-dienst gestart werd
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, os.path.join(os.path.dirname(HIER), "PYTHON"))
 
 # eigen kanaal naar de server; gewone print() van de taken gaat naar stderr

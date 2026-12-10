@@ -214,8 +214,14 @@ def _start(pad, nr, formulier, kopies, breed, uitvoeren, archief=None):
         py = sys.executable.replace("pythonw.exe", "python.exe")
         cmd = [py, wp] + [c for c in cmd[len(wangprint_prefix()):] if c != "?"] + [f"/pdf={pdf}"]
         if uitvoeren:
-            subprocess.run(cmd, cwd=os.path.dirname(wp), timeout=120,
-                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            r = subprocess.run(cmd, cwd=os.path.dirname(wp), timeout=120, capture_output=True,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            if not os.path.exists(pdf):
+                # zonder PDF zag de gebruiker niets: de fout van WANGprint bewaren en melden
+                with open(os.path.join(config.uitvoer_map(), "fouten.log"), "a", encoding="utf-8") as f:
+                    f.write(f"--- {dt.datetime.now():%Y-%m-%d %H:%M:%S} WANGprint (afsluitcode {r.returncode})\n"
+                            f"{' '.join(cmd)}\n{r.stdout.decode(errors='replace')}{r.stderr.decode(errors='replace')}\n")
+                raise OSError(f"WANGPRINT MAAKTE GEEN PDF (code {r.returncode}, zie fouten.log)")
             if archief and os.path.exists(pdf):
                 # Alain 9-12-2026: afgedrukte leveringsbons/werkbons ook bewaren in SERVER2012 (LEVBON/PDF, WRKBON/PDF)
                 try:
