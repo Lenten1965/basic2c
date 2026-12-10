@@ -246,7 +246,7 @@ class WangUit:
     def regels(self):
         """Regels voor Rapport: een LF wordt een lege regel, FF een blad."""
         uit, cur = [], ""
-        for ch in self.tekst():
+        for ch in self.tekst().replace("\f\r\n", "\f"):  # PRINT HEX(0C) na tekst op dezelfde regel
             if ch == "\r":
                 continue
             if ch == "\n":
