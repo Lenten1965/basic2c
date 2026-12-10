@@ -102,9 +102,10 @@ slot voor de hele werkkopie, en testen met twee PC's tegelijk.
   (terminal, printer, uitvoermap) met hetzelfde schrijfslot en dezelfde versiecontrole als de PC's. Zelfde code.
 - Opnieuw aanmelden = terug naar dezelfde terminal; job 0 sluit ze. PDF's/rapporten openen in de browser
   (de terminal vervangt `afdruk.open_bestand`). `wang/scherm.py` draait zonder PySide6 voor de webserver.
-- Hosting op de Raspberry Pi damme-rpi (Trixie 64-bit, nodig voor PySide6/WANGprint): nginx op poort 8000 onder
-  `/BASIC2C` (http intern), Tailscale voor extern, Samba + filebrowser (`/BESTANDEN`, enkel LAN/Tailscale).
-  `WEB/pi/INSTALLEER_PI.md`, `nginx-basic2c.conf`, `basic2c-web.service`, `bijwerken.sh`. SERVER2012 niet met /MIR.
+- Hosting op Tailscale-machine dhollander (Debian/Raspberry Pi OS Trixie, nodig voor PySide6/WANGprint): nginx op
+  poort 8000 onder `/BASIC2C` (http intern), Samba + filebrowser (`/BESTANDEN`, enkel LAN/Tailscale). Extern:
+  damme-rpi doet https voor hs-adcom.giradns.com en stuurt `/BASIC2C/` via Tailscale door (`default-toevoegen.conf`).
+  `WEB/pi/INSTALLEER.md`, `nginx-basic2c.conf`, `basic2c-web.service`, `bijwerken.sh`. SERVER2012 niet met /MIR.
 - Detail: `WEB/LEESMIJ.md`.
 
 ## 5. Werkafspraken

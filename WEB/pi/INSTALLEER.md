@@ -1,37 +1,41 @@
-# BASIC2C op de damme-rpi: Trixie, Tailscale, nginx, Samba en filebrowser
+# BASIC2C op dhollander: Trixie, Tailscale, nginx, Samba en filebrowser
+
+BASIC2C draait op de machine **dhollander** (in Tailscale). De Pi **damme-rpi** doet al https voor
+`hs-adcom.giradns.com` en stuurt `/BASIC2C/` via Tailscale door naar dhollander (stap 8).
 
 Na deze stappen werkt het zo:
 
 | van waar | adres | hoe |
 |---|---|---|
 | binnen het netwerk | `http://<ip-van-de-pi>:8000/BASIC2C/` | rechtstreeks, http |
-| onderweg, met Tailscale | `http://damme-rpi:8000/BASIC2C/` | via Tailscale (versleuteld, niets open in de router) |
-| buiten het netwerk | `https://hs-adcom.giradns.com/BASIC2C/` | via de bestaande https-site (`default`) van nginx, stap 8 |
+| onderweg, met Tailscale | `http://dhollander:8000/BASIC2C/` | via Tailscale (versleuteld, niets open in de router) |
+| buiten het netwerk | `https://hs-adcom.giradns.com/BASIC2C/` | damme-rpi (https, site `default`) → Tailscale → dhollander, stap 8 |
 | bestanden beheren (intern) | `http://<ip-van-de-pi>:8000/BESTANDEN/` | filebrowser |
 | Windows-share (intern) | `\\<ip-van-de-pi>\basic2c` | Samba |
 
 ```
-extern: browser ──https :443 (default-site)──┐
-intern: browser ──http  :8000────────────────┴─> nginx basic2c-site ──/BASIC2C/──> wang_web.py (127.0.0.1:8080)
+extern: browser ──https :443──> damme-rpi (nginx 'default') ──Tailscale──┐
+intern: browser ──http  :8000──────────────────────────────────────────┴─> dhollander: nginx basic2c-site ──/BASIC2C/──> wang_web.py (127.0.0.1:8080)
                                                                     └─/BESTANDEN/─> filebrowser (127.0.0.1:8081, enkel intern)
 ```
 Alleen nginx (poort 8000) en Samba zijn bereikbaar in het netwerk. De webterminal en filebrowser luisteren
-alleen op de Pi zelf.
+alleen op dhollander zelf.
 
 **Getest:** deze nginx-configuratie, intern via http op poort 8000/BASIC2C en extern via een https-proxy ervoor, telkens
 met twee gebruikers tegelijk. PDF's maken zonder scherm werkt ook. Op een echte Pi is het nog niet getest.
 
-Alle opdrachten typ je op de Pi, via `ssh` of via Tailscale SSH.
+Alle opdrachten typ je op **dhollander**, via `ssh` of Tailscale SSH, behalve stap 8 (op damme-rpi).
+In de voorbeelden is `192.168.1.50` het LAN-adres van dhollander: vervang het door het echte adres.
 
 ---
 
-## 1. Raspberry Pi OS Trixie
+## 1. Besturingssysteem: Trixie
 
-1. Gebruik een Raspberry Pi 4 of 5 met minstens 4 GB, die opstart vanaf een SSD (damme-rpi: 500 GB SSD, in orde).
-2. Zet het systeem erop met **Raspberry Pi Imager**. Kies *Raspberry Pi OS (64-bit)*, op basis van Debian 13 **Trixie**.
-   Het moet Trixie zijn: WANGprint maakt de PDF's met PySide6, en dat bestaat voor de Pi alleen voor Trixie of nieuwer.
-   Stel in de Imager meteen in: hostnaam `damme-rpi`, je eigen gebruiker en wachtwoord, en SSH aan.
-3. Geef de Pi in de router een **vast IP-adres** (DHCP-reservatie), bijvoorbeeld `192.168.1.50`.
+1. dhollander draait **Debian 13 Trixie**: Raspberry Pi OS 64-bit (Trixie) op een Pi 4/5 met minstens 4 GB en een SSD,
+   of gewone Debian 13 op een pc. Het moet Trixie (of nieuwer) zijn: WANGprint maakt de PDF's met PySide6, en dat
+   vraagt glibc 2.39 of nieuwer.
+2. Hostnaam `dhollander` (bij een Pi meteen instellen in Raspberry Pi Imager, met SSH aan).
+3. Geef dhollander in de router een **vast IP-adres** (DHCP-reservatie), bijvoorbeeld `192.168.1.50`.
 4. Controleer en werk bij:
 ```bash
 cat /etc/os-release | grep CODENAME      # trixie
@@ -42,16 +46,17 @@ sudo apt install -y unattended-upgrades  # veiligheidsupdates automatisch
 
 ## 2. Tailscale
 
-damme-rpi zit al in Tailscale: controleer enkel de twee instellingen hieronder.
+dhollander zit al in Tailscale: controleer enkel de twee instellingen hieronder.
 
-Met Tailscale kun je van overal bij de Pi (SSH, de webterminal, Samba), zonder poorten open te zetten in de router.
+Met Tailscale kun je van overal bij dhollander (SSH, de webterminal, Samba), zonder poorten open te zetten in de router.
 ```bash
 curl -fsSL https://tailscale.com/install.sh | sh
 sudo tailscale up --ssh
 ```
 Open de link die verschijnt en meld je aan. Zet daarna in de Tailscale-console:
-* **MagicDNS** aan, zodat `damme-rpi` als naam werkt;
-* bij de machine damme-rpi **"Disable key expiry"**, zodat de Pi niet na 180 dagen van het netwerk valt.
+* **MagicDNS** aan, zodat `dhollander` als naam werkt;
+* bij de machines **dhollander en damme-rpi** **"Disable key expiry"**, zodat ze niet na 180 dagen van het netwerk vallen
+  (dan valt ook de externe link weg).
 
 Installeer de Tailscale-app op de laptops en telefoons die van buitenaf moeten werken.
 
@@ -104,9 +109,9 @@ robocopy C:\...\BASIC2C\SERVER2012 \\192.168.1.50\basic2c\SERVER2012 /E
 Zet die drie regels in een `.bat` en plan ze met **Taakplanner** direct na de wekelijkse backup.
 
 **Let op:**
-* Gebruik voor SERVER2012 `/E`, **niet** `/MIR`. De Pi bewaart daar zelf de PDF's van de afgedrukte bons
+* Gebruik voor SERVER2012 `/E`, **niet** `/MIR`. dhollander bewaart daar zelf de PDF's van de afgedrukte bons
   (LEVBON\PDF, ...), en `/MIR` zou die wissen.
-* Kopieer nooit `PYTHON\werkkopie` naar de Pi. De werkkopie van de webgebruikers staat op de Pi.
+* Kopieer nooit `PYTHON\werkkopie` naar dhollander. De werkkopie van de webgebruikers staat op dhollander.
 
 ## 5. nginx op poort 8000
 
@@ -115,8 +120,8 @@ sudo cp /opt/basic2c/WEB/pi/nginx-basic2c.conf /etc/nginx/sites-available/basic2
 sudo ln -s /etc/nginx/sites-available/basic2c /etc/nginx/sites-enabled/basic2c
 sudo nginx -t && sudo systemctl reload nginx
 ```
-Laat de bestaande site `default` (je https-doorgeefluik) staan. Deze tweede site luistert op poort 8000.
-Als poort 8000 op damme-rpi al in gebruik is, kies je een ander nummer in `nginx-basic2c.conf` en in `default-toevoegen.conf`.
+Heeft dhollander al een eigen nginx-site `default`, laat die dan staan: deze site luistert apart op poort 8000.
+Als poort 8000 op dhollander al in gebruik is, kies je een ander nummer in `nginx-basic2c.conf` en in `default-toevoegen.conf`.
 
 ## 6. filebrowser: bestanden beheren in de browser
 
@@ -144,22 +149,30 @@ sudo cp /opt/basic2c/WEB/pi/basic2c-web.service /etc/systemd/system/
 sudo systemctl daemon-reload && sudo systemctl enable --now basic2c-web
 systemctl status basic2c-web             # "active (running)"
 ```
-Test nu binnen het netwerk: **http://192.168.1.50:8000/BASIC2C/**, en met Tailscale: **http://damme-rpi:8000/BASIC2C/**.
+Test nu binnen het netwerk: **http://192.168.1.50:8000/BASIC2C/**, en met Tailscale: **http://dhollander:8000/BASIC2C/**.
 
-## 8. Extern: https://hs-adcom.giradns.com/BASIC2C/
+## 8. Extern: https://hs-adcom.giradns.com/BASIC2C/ (op damme-rpi)
 
-Op damme-rpi doet nginx al https voor `hs-adcom.giradns.com` (de site `default`). Voeg daar twee blokken aan toe:
+damme-rpi doet al https voor `hs-adcom.giradns.com` (nginx-site `default`). Daar komen twee stukken bij;
+alles staat in [`default-toevoegen.conf`](default-toevoegen.conf).
 
-1. Open de site: `sudo nano /etc/nginx/sites-available/default`
-2. Zoek het `server { ... }`-blok met `listen 443 ssl` en `server_name hs-adcom.giradns.com` (of `_`).
-3. Plak daarin, naast je andere `location`-blokken, de inhoud van
-   [`default-toevoegen.conf`](default-toevoegen.conf):
+1. Zoek op damme-rpi het Tailscale-adres van dhollander: `tailscale ip -4 dhollander` (bv. `100.101.102.103`).
+2. `sudo nano /etc/nginx/sites-available/default`
+3. Plak **helemaal bovenaan, buiten elk `server`-blok**:
+```nginx
+map $http_upgrade $basic2c_connection {
+    default upgrade;
+    ''      close;
+}
+```
+4. Plak **binnen** het `server`-blok met `listen 443 ssl` voor hs-adcom.giradns.com, naast je andere `location`-blokken
+   (vervang `100.101.102.103` door het adres uit punt 1):
 ```nginx
     location = /BASIC2C {
         return 301 /BASIC2C/;
     }
     location /BASIC2C/ {
-        proxy_pass http://127.0.0.1:8000;          # zonder slash: het pad /BASIC2C/... blijft behouden
+        proxy_pass http://100.101.102.103:8000;    # dhollander via Tailscale; zonder slash: pad blijft /BASIC2C/...
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;     # websocket
         proxy_set_header Connection $basic2c_connection;
@@ -168,20 +181,25 @@ Op damme-rpi doet nginx al https voor `hs-adcom.giradns.com` (de site `default`)
         proxy_set_header X-Forwarded-Proto https;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_connect_timeout 5s;
         proxy_read_timeout 1h;                      # een terminal mag lang stilstaan
         proxy_buffering off;
     }
 ```
-4. Test en laad opnieuw: `sudo nginx -t && sudo systemctl reload nginx`
-5. Surf naar **https://hs-adcom.giradns.com/BASIC2C/**.
+5. `sudo nginx -t && sudo systemctl reload nginx`, en surf naar **https://hs-adcom.giradns.com/BASIC2C/**.
 
 Opmerkingen:
-* `$basic2c_connection` wordt gedefinieerd in de basic2c-site van stap 5. Die site moet dus aan staan.
-  Je eigen `map ... $connection_upgrade` (als je die hebt) botst er niet mee.
-* Wordt de redirect na het aanmelden `http://` in plaats van `https://`? Kijk dan na of `X-Forwarded-Proto https` erin staat.
-* Alleen `/BASIC2C/` gaat naar buiten. `/BESTANDEN/` (filebrowser) blijft intern: de basic2c-site weigert het voor
-  externe adressen.
-* Draait BASIC2C ooit op een andere machine in Tailscale, vervang dan `127.0.0.1` door het 100.x.y.z-adres van die machine.
+* Gebruik het 100.x-adres en niet de naam `dhollander`. nginx zoekt een naam maar één keer op, bij het starten,
+  en als MagicDNS dan nog niet klaar is, start nginx niet.
+* Het verkeer van damme-rpi naar dhollander loopt via Tailscale en is dus versleuteld, ook al staat er `http://`.
+* Het echte IP-adres van wie inlogt: damme-rpi geeft het door in `X-Real-IP`. De basic2c-site op dhollander
+  vertrouwt dat alleen van Tailscale-adressen (`set_real_ip_from 100.64.0.0/10`). Zo werkt de blokkering na
+  foute aanmeldingen per echte bezoeker, en blijft `/BESTANDEN/` voor externe bezoekers geweigerd.
+* Alleen `/BASIC2C/` gaat naar buiten. filebrowser (`/BESTANDEN/`) blijft intern.
+* Als je in `default` al een `map ... $connection_upgrade` hebt, mag die blijven: `$basic2c_connection` botst er niet mee.
+* 502 Bad Gateway op de externe link, terwijl het intern wel werkt? Test dan op damme-rpi met
+  `curl -I http://100.101.102.103:8000/BASIC2C/login`. Gaat dat niet, dan staat er een firewall op dhollander,
+  of blokkeert een Tailscale-ACL poort 8000.
 
 ## 9. Programma's bijwerken
 
@@ -194,7 +212,7 @@ Kopieer programma's niet met Samba of filebrowser: dan weet git niet meer welke 
 
 ## 10. Reservekopie van de werkkopie
 
-De werkkopie (bons, wijzigingen) en `gebruikers.json` staan **alleen op de Pi**. Een nachtelijke kopie,
+De werkkopie (bons, wijzigingen) en `gebruikers.json` staan **alleen op dhollander**. Een nachtelijke kopie,
 7 dagen bewaard:
 ```bash
 sudo tee /etc/cron.d/basic2c-backup >/dev/null <<'EOF'
@@ -211,7 +229,7 @@ Haal de map `RESERVE` geregeld op vanaf Windows (robocopy in dezelfde geplande t
 | aanmelden lukt, maar het scherm blijft "VERBINDEN..." | de websocket komt niet door: controleer in nginx (of in de proxy van stap 8C) `Upgrade` en `Connection` |
 | "FOUT: geen kopie van D91 gevonden" op het scherm | stap 4: `/opt/basic2c/BACKUP/STOCK_D91_*.BS2` ontbreekt of is niet leesbaar voor `wang` |
 | PDF komt niet | `journalctl -u basic2c-web` (Qt-bibliotheken uit stap 3?) en `PYTHON/uitvoer/WEB-<NAAM>/fouten.log` |
-| `damme-rpi` niet gevonden | MagicDNS aan in Tailscale, of gebruik het 100.x.y.z-adres van de Pi |
+| `dhollander` niet gevonden | MagicDNS aan in Tailscale, of gebruik het 100.x.y.z-adres |
 | te veel foute aanmeldingen | 5 minuten wachten |
 
 Logboek live volgen: `journalctl -u basic2c-web -f`.
