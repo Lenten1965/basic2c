@@ -107,7 +107,7 @@ def record_sectoren(velden, oud=()):
     sectoren.append(cur)
     uit = []
     for i, c in enumerate(sectoren):
-        kop = bytes([0x81 if i == len(sectoren) - 1 else 0x82, i + 1])
+        kop = bytes([0x81 if i == len(sectoren) - 1 else 0x82, (i + 1) % 256])
         b = kop + bytes(c) + bytes([0xFD])
         rest = oud[i][len(b):] if i < len(oud) and len(oud[i]) == SECTOR else bytes(SECTOR - len(b))
         uit.append(b + rest)

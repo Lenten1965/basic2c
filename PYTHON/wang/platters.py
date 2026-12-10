@@ -31,6 +31,7 @@ KAART = {
 
 _open = {}
 _lock = threading.Lock()
+_omleiding = {}  # dev -> (pad van een andere .bs2, naam van de overlay), zie omleiden()
 
 
 def _stam(dev):
@@ -40,6 +41,8 @@ def _stam(dev):
 def kopie_pad(dev):
     """Nieuwste kopie van een platter in BACKUP (None als er geen is)."""
     dev = dev.upper()
+    if dev in _omleiding:
+        return _omleiding[dev][0]
     kand = glob.glob(os.path.join(BACKUP, f"*_{dev}_*.BS2"))
     kand = [k for k in kand if "voor" not in os.path.basename(k).lower()]
     return max(kand, key=os.path.getmtime) if kand else None
@@ -67,20 +70,43 @@ _ov_stempel = {}
 
 
 def overlay_pad(dev):
-    return os.path.join(config.WERK, "platters", f"{dev.upper()}.json")
+    dev = dev.upper()
+    naam = _omleiding[dev][1] if dev in _omleiding else dev
+    return os.path.join(config.WERK, "platters", f"{naam}.json")
+
+
+class omleiden:
+    """with omleiden({"D19": (pad, "NPL2025_D19"), ...}): zoals $DEVICE(/Dxx)=<ander bestand> - de
+    programma's lezen dan dat bestand (alleen lezen) en DATA SAVE gaat naar een eigen overlay."""
+
+    def __init__(self, kaart):
+        self.kaart = {k.upper(): v for k, v in kaart.items()}
+
+    def __enter__(self):
+        from . import relaties
+        self.oud = dict(_omleiding)
+        _omleiding.update(self.kaart)
+        relaties.vergeet_cache()
+        return self
+
+    def __exit__(self, *a):
+        from . import relaties
+        _omleiding.clear()
+        _omleiding.update(self.oud)
+        relaties.vergeet_cache()
 
 
 def _ververs_overlay(dev, plat):
     pad = overlay_pad(dev)
     try:
         st = os.stat(pad)
-        stempel = (st.st_mtime_ns, st.st_size)
+        stempel = (pad, st.st_mtime_ns, st.st_size)
     except OSError:
-        stempel = None
+        stempel = (pad, None)
     if _ov_stempel.get(dev) == stempel and plat.overlay is not None:
         return
     ov = {}
-    if stempel is not None:
+    if stempel[1] is not None:
         import json
         with open(pad, encoding="utf-8") as f:
             ov = {int(k): bytes.fromhex(v) for k, v in json.load(f).items()}
@@ -149,3 +175,66 @@ def schrijf_dc(dev, naam, velden, reden=""):
     """DBACKSPACE #x,BEG : DATA SAVE DC #x,velden - het eerste record van catalogusbestand `naam`."""
     begin, _ = open_platter(dev).catalogus()[naam]
     schrijf_da(dev, begin, velden, reden or naam)
+
+
+def schrijf_reeks(dev, naam, records, reden=""):
+    """DATA LOAD DC OPEN + DATA SAVE DC #x,rec (voor elk record) + DATA SAVE DC #x,END in één keer naar de
+    overlay: de records komen na elkaar vanaf het begin van catalogusbestand `naam`; de END-sector krijgt
+    HEX(A0) + (sectoren sinds het begin + 2) in de eerste 3 bytes, zoals BASIC-2C dat doet."""
+    from .data import data
+    dev = dev.upper()
+    d = data()
+    with d.schrijfslot():
+        plat = open_platter(dev)
+        begin, einde = plat.catalogus()[naam]
+        ov = dict(plat.overlay)
+        s = begin
+        for rec in records:
+            try:
+                _, secs = plat.ruwe_velden(s)
+                oud = [plat.sector(x) for x in secs]
+            except ValueError:
+                oud = []
+            nieuw = record_sectoren(rec, oud)
+            if oud and len(nieuw) != len(oud):
+                raise ValueError(f"{dev} {naam} sector {s}: record past niet")
+            for i, b in enumerate(nieuw):
+                ov[s + i] = b
+            s += len(nieuw)
+        if s > einde:
+            raise ValueError(f"{dev} {naam}: bestand te klein")
+        eind = bytearray(ov.get(s) or plat.sector(s))
+        eind[0:3] = bytes([0xA0]) + (s - begin + 2).to_bytes(2, "big")
+        ov[s] = bytes(eind)
+        config.schrijf_json(overlay_pad(dev), {str(k): v.hex() for k, v in sorted(ov.items())})
+        _ververs_overlay(dev, plat)
+    from . import relaties
+    relaties.vergeet_cache()
+    d.log(f"{dev} {naam} {len(records)} records bewaard {reden}".rstrip())
+
+
+def kopieer_platters(doelmap, melding=print):
+    """copy i:\\platters\\*.* <doelmap> (UFAKBOEK 8260 / FINDBK 7100, afsluiten december): elke platter zoals
+    de programma's hem zien (de kopie in BACKUP met de werkkopie-overlay erin verwerkt), onder zijn live naam.
+    Geeft het aantal gekopieerde platters; OSError bij een fout."""
+    os.makedirs(doelmap, exist_ok=True)
+    n = 0
+    for dev, naam in KAART.items():
+        bron = kopie_pad(dev)
+        if not bron:
+            continue
+        doel = os.path.join(doelmap, naam)
+        tmp = doel + ".tmp"
+        shutil.copyfile(bron, tmp)
+        plat = open_platter(dev)
+        if plat.overlay:
+            with open(tmp, "r+b") as f:
+                for sector, b in sorted(plat.overlay.items()):
+                    f.seek(sector * 256)
+                    f.write(b)
+        if os.path.exists(doel):
+            os.chmod(doel, 0o666)
+        os.replace(tmp, doel)
+        melding(f"{dev} {naam}")
+        n += 1
+    return n
