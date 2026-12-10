@@ -46,8 +46,15 @@ def log(tekst):
         f.write(regel + "\n")
 
 
+# Platters die met een stap van CL-B2C mee gekopieerd worden (zonder het Wang-programma te wijzigen):
+# D27 = extra info huidige bewoners (gsm), nodig voor BH 16 sorteren klanten (HAALKLI1).
+MEE = {"D29": ["D27"]}
+
+
 def platter(dev):
     dev = dev.upper()
+    for extra in MEE.get(dev, []):
+        platter(extra)
     oud = [p for p in glob.glob(os.path.join(platters.BACKUP, f"*_{dev}_*.BS2"))
            if "voor" not in os.path.basename(p).lower()]
     nieuw = platters.kopie_nemen([dev], melding=log)

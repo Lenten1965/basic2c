@@ -149,3 +149,39 @@ def schrijf_dc(dev, naam, velden, reden=""):
     """DBACKSPACE #x,BEG : DATA SAVE DC #x,velden - het eerste record van catalogusbestand `naam`."""
     begin, _ = open_platter(dev).catalogus()[naam]
     schrijf_da(dev, begin, velden, reden or naam)
+
+
+def schrijf_reeks(dev, naam, records, reden=""):
+    """DATA LOAD DC OPEN + DATA SAVE DC #x,rec (voor elk record) + DATA SAVE DC #x,END in één keer naar de
+    overlay: de records komen na elkaar vanaf het begin van catalogusbestand `naam`; de END-sector krijgt
+    HEX(A0) + (sectoren sinds het begin + 2) in de eerste 3 bytes, zoals BASIC-2C dat doet."""
+    from .data import data
+    dev = dev.upper()
+    d = data()
+    with d.schrijfslot():
+        plat = open_platter(dev)
+        begin, einde = plat.catalogus()[naam]
+        ov = dict(plat.overlay)
+        s = begin
+        for rec in records:
+            try:
+                _, secs = plat.ruwe_velden(s)
+                oud = [plat.sector(x) for x in secs]
+            except ValueError:
+                oud = []
+            nieuw = record_sectoren(rec, oud)
+            if oud and len(nieuw) != len(oud):
+                raise ValueError(f"{dev} {naam} sector {s}: record past niet")
+            for i, b in enumerate(nieuw):
+                ov[s + i] = b
+            s += len(nieuw)
+        if s > einde:
+            raise ValueError(f"{dev} {naam}: bestand te klein")
+        eind = bytearray(ov.get(s) or plat.sector(s))
+        eind[0:3] = bytes([0xA0]) + (s - begin + 2).to_bytes(2, "big")
+        ov[s] = bytes(eind)
+        config.schrijf_json(overlay_pad(dev), {str(k): v.hex() for k, v in sorted(ov.items())})
+        _ververs_overlay(dev, plat)
+    from . import relaties
+    relaties.vergeet_cache()
+    d.log(f"{dev} {naam} {len(records)} records bewaard {reden}".rstrip())
