@@ -9,6 +9,11 @@ Global5: MENU.MN (D52), nr 35 "Data-backup naar BASIC2C".
 - Stappen: P Dxx (22 platters, oude kopie weg), E KLANT/FACT/STOCK/CSV (Python-nabootsing CL-*, cl_lees),
   S i 5 (robocopy /MIR van \Server2012\Boekhouding\global_data per map die in SERVER2012 staat),
   W (werkkopie -> OUD\werkkopie_<tijd>, cache weg), K (BACKUP\LAATSTE_ACTUALISATIE.TXT). Log: ACTUALISEREN.LOG.
+- 10-12-2026: S kopieert nu met robocopy /E (enkel nieuwe of gewijzigde bestanden, niets wissen). Na K volgen
+  A PI (B: of \\10.0.1.148\basic2c) en A STICK (G:\BASIC2C): SERVER2012 vanaf \\Server2012 (/E), daarna
+  BACKUP en EXPORT van de PC (/MIR). Niet bereikbaar = overgeslagen, geen fout. Lijst van de gekopieerde
+  bestanden van de laatste actualisatie: BASIC2C\GEKOPIEERD.TXT (opnieuw begonnen bij S 1).
+  In global5 aanpassen: STAP5.TXT (LOAD, 5 regels typen, RESAVE).
 
 Niakwa-weetjes (getest):
 - `$SHELL L$,X$` wacht tot het commando klaar is; X$ bevat de afsluitcode binair in de eerste 2 bytes

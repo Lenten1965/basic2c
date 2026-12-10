@@ -1,0 +1,8 @@
+LOAD T/D66,"CL-B2C"
+0010 REM "CL-B2C - DATA-BACKUP NAAR BASIC2C (PC, PI, STICK) - LEEST ALLEEN - CLAUDE 10-12-2026"
+0125 PRINT AT(6,3);"Daarna ook naar de Pi (B:) en de USB-stick (G:), als ze bereikbaar zijn."
+0150 PRINT AT(10,3);"Liefst starten als niemand anders werkt. Duur 10 tot 20 minuten."
+0335 PRINT AT(20,3);"Gekopieerde bestanden: BASIC2C\GEKOPIEERD.TXT"
+0931 DATA " A PI","Kopie naar de Pi (B:)"," A STICK","Kopie naar de USB-stick (G:)"
+RESAVE T/D66,"CL-B2C"
+CLEAR

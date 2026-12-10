@@ -115,7 +115,9 @@ robocopy C:\...\BASIC2C\BACKUP     \\10.0.1.148\basic2c\BACKUP     /MIR
 robocopy C:\...\BASIC2C\EXPORT     \\10.0.1.148\basic2c\EXPORT     /MIR
 robocopy C:\...\BASIC2C\SERVER2012 \\10.0.1.148\basic2c\SERVER2012 /E
 ```
-Zet die drie regels in een `.bat` en plan ze met **Taakplanner** direct na de wekelijkse backup.
+Dat gebeurt nu automatisch: global5 MENU.MN **35** kopieert na de export ook naar de Pi (B:) en de USB-stick (G:),
+als ze bereikbaar zijn. Zonder global5: `BASIC2C\SCRIPTS\ACTUALISEER_KOPIEEN.bat`. De lijst van wat er gekopieerd
+werd staat telkens in `BASIC2C\GEKOPIEERD.TXT`. De robocopy-regels hierboven heb je dus enkel nodig voor een eerste kopie met de hand.
 
 **Let op:**
 * Gebruik voor SERVER2012 `/E`, **niet** `/MIR`. dhollander bewaart daar zelf de PDF's van de afgedrukte bons

@@ -1,4 +1,4 @@
-0010 REM "CL-B2C - DATA-BACKUP NAAR BASIC2C - LEEST ALLEEN, KOPIEERT NAAR DE PC - CLAUDE 9-12-2026"
+0010 REM "CL-B2C - DATA-BACKUP NAAR BASIC2C (PC, PI, STICK) - LEEST ALLEEN - CLAUDE 10-12-2026"
 0020 REM "MENU.MN NR 35 - STAPPEN IN DATA VANAF 0900 - ELKE STAP = PYTHON\vernieuwdata.py"
 0030 DIM P$40,L$250,X$8,S$(50)12,T$(50)34,B$50,Q$1,F$(50)12
 0040 P$=" C:\Users\adcom\Documents\BASIC2C"
@@ -9,9 +9,10 @@
 0100 GOSUB 0800
 0110 PRINT AT(4,3);"Maakt een volledig nieuwe kopie van de gegevens op deze PC in"
 0120 PRINT AT(5,3);"C:\Users\adcom\Documents\BASIC2C (platters, export, serverbestanden)."
+0125 PRINT AT(6,3);"Daarna ook naar de Pi (B:) en de USB-stick (G:), als ze bereikbaar zijn."
 0130 PRINT AT(7,3);"Wijzigingen die op de kopie gemaakt werden, verdwijnen (de werkkopie"
 0140 PRINT AT(8,3);"gaat naar BASIC2C\OUD). Platters en server worden alleen gelezen."
-0150 PRINT AT(10,3);"Liefst starten als niemand anders werkt. Duur ongeveer 10 minuten."
+0150 PRINT AT(10,3);"Liefst starten als niemand anders werkt. Duur 10 tot 20 minuten."
 0160 PRINT AT(11,3);"Werkt alleen op de PC van Alain. Aantal stappen";N
 0170 Q$="N": PRINT AT(22,0,79);: INPUT "STARTEN (J/N)",Q$
 0180 IF Q$<>"J" AND Q$<>"j" THEN 0700
@@ -29,6 +30,7 @@
 0310 NEXT I
 0320 GOSUB 0800
 0330 PRINT AT(4,3);"KLAAR.";N;"stappen,";F;"fouten.";AT(7,3);"[";STR(B$,1,50);"] 100 %"
+0335 PRINT AT(20,3);"Gekopieerde bestanden: BASIC2C\GEKOPIEERD.TXT"
 0340 IF F=0 THEN 0380
 0350 PRINT AT(9,3);"MISLUKTE STAPPEN (zie BASIC2C\ACTUALISEREN.LOG)"
 0360 FOR I=1 TO F: PRINT AT(10+INT((I-1)/5),3+MOD(I-1,5)*14);F$(I): NEXT I
@@ -50,4 +52,5 @@
 0921 DATA " S 3 5","Serverbestanden deel 3 van 5"," S 4 5","Serverbestanden deel 4 van 5"
 0922 DATA " S 5 5","Serverbestanden deel 5 van 5"
 0930 DATA " W","Werkkopie en cache leegmaken"," K","Afsluiten"
+0931 DATA " A PI","Kopie naar de Pi (B:)"," A STICK","Kopie naar de USB-stick (G:)"
 0999 DATA "EINDE","EINDE"
