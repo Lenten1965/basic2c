@@ -21,7 +21,7 @@ from ..prijzen import wround
 from ..relaties import dc, ifact, onklijn, relatie, schrijf_relatie, telnr, ufact
 from ..wangbestand import tekst, unpack
 from .levfich import _bank
-from .uitreks5 import Druk, change
+from .uitreks5 import Druk, change, datum_ok
 
 MT = "\x80"
 P1_ = MT + "-#,###,###.##"
@@ -34,6 +34,8 @@ P4_ = ("    ##,##,## !  ##### ! ####### !-###,###.##! # !-###,###.##! # !-###,##
 P5_ = ("    ##,##,## !CN##### ! ####### !-###,###.##! # !-###,###.##! # !-###,###.##! # !-###,###.##!-###,###.##"
        "!-###,###.##! ##,##,## ! # !-#,###,###.##")
 P6_ = "  ##,##,## !  ######! ##### !-###,###.##!-###,###.##! -###,###.##!  ##,##,## ! # !-#,###,###.##!##################"
+P8_ = (" ##########!#####!-#####.##! #!-#####.##! #!-#####.##! #!-#####.##! -###.##!-#####.##! ##!-#####.##"
+       "!##########! #!-#######.##")
 A8 = "-" * 64
 A9 = "*" * 64
 SOORT = {1: ("KLANT", "KLT", 18, 8), 2: ("LEVCR", "LEV", 24, 9), 3: ("ONKST", "ONK", 22, 9)}
@@ -59,6 +61,8 @@ class Verfiche:
         self.pr = Druk()
         self.k01 = 0
         self.ar0 = 1
+        self.y1 = self.y3 = self.y4 = 0
+        self.fb0 = self.fe0 = 0
 
     # ------------------------------------------------------------ printer
     def kies(self):
@@ -211,6 +215,27 @@ class Verfiche:
                 continue
             o.tab(72).p(stuk(a + 2))
 
+    def bereken(self, fu1, fu2):
+        """EURO KOMMA (6190) + UITG FACTUUR BEREKENEN - NIEUWE STRUCTUUR (15490): B9 is altijd 1 of 2."""
+        fu3 = list(fu2)
+        if fu1[9] % 10 == 1:
+            for u in (1, 2, 3, 6):
+                fu3[u] = fu2[u] / 100
+        c8 = int(fu1[8])
+        c3, c4, c7, cc = c8 // 10 ** 5 % 10, c8 // 10 ** 4 % 10, c8 // 1000 % 10, c8 % 100
+        f2 = int(fu1[2])
+        jj = f2 % 100
+        b9s = 2 if (2000 + jj if jj < 80 else 1900 + jj) * 100 + f2 // 100 % 100 < 199601 else 1
+        c1, c2, c8_ = c3 or 9, c4 or 9, c7 or 9
+        b9 = self.b9
+        base = (b9s - 1) * 10
+        b = (wround(fu3[1] * b9[base + c1], 2) + wround(fu3[2] * b9[base + c2], 2)
+             + wround(fu3[3] * b9[base + c8_], 2))
+        b0 = (wround(fu3[1] * b9[base + 9], 2) + wround(fu3[2] * b9[base + 9], 2)
+              + wround(fu3[3] * b9[base + 9], 2))
+        tt = fu3[1] + fu3[2] + fu3[3] + b + b0
+        return f2, c3, c4, c7, cc, fu3, b, b0, tt, c8 // 100 % 10
+
     def klant(self):
         """Printen lopende pag (1980-2460)."""
         r = self.r
@@ -230,27 +255,8 @@ class Verfiche:
                 self.t.invoer(None, 4)
                 break
             f8 = int(fu1[6])
-            fu3 = list(fu2)
-            if fu1[9] % 10 == 1:
-                for u in (1, 2, 3, 6):
-                    fu3[u] = fu2[u] / 100
-            c8 = int(fu1[8])
-            c3, c4, c7, cc = c8 // 10 ** 5 % 10, c8 // 10 ** 4 % 10, c8 // 1000 % 10, c8 % 100
-            f2 = int(fu1[2])
-            jj = f2 % 100
-            b9s = 2 if (2000 + jj if jj < 80 else 1900 + jj) * 100 + f2 // 100 % 100 < 199601 else 1
-            c1 = c3 or 9
-            c2 = c4 or 9
-            c8_ = c7 or 9
-            b9 = self.b9
-            base = (b9s - 1) * 10
-            b = (wround(fu3[1] * b9[base + c1], 2) + wround(fu3[2] * b9[base + c2], 2)
-                 + wround(fu3[3] * b9[base + c8_], 2))
-            b0 = (wround(fu3[1] * b9[base + 9], 2) + wround(fu3[2] * b9[base + 9], 2)
-                  + wround(fu3[3] * b9[base + 9], 2))
-            tt = fu3[1] + fu3[2] + fu3[3] + b + b0
+            f2, c3, c4, c7, cc, fu3, b, b0, tt, b4 = self.bereken(fu1, fu2)
             saldo = wround(saldo + fu3[6], 2)
-            b4 = c8 // 100 % 10
             img = P2_ if fu3[1] + fu3[2] + fu3[3] > 0 else P3_
             o.p(pus(img, f2, fu1[1], fu3[1], c3, fu3[2], c4, fu3[3], c7, b, b0, tt, cc, fu3[6], fu1[4], b4, saldo))
             p2 = f8
@@ -266,14 +272,16 @@ class Verfiche:
                 r["P"][2] = f8
                 r["C"][1] = self.c[1]
                 self.bewaar(f"VERFICHE KLANT {self.k00} blad {self.c[1]}")
-                self.archiveer()
+                if self.ar0:
+                    self.archiveer()
             self.klant_kop()
         o.hx("\f")
         if abs(saldo - self.s1[6]) >= .04:
             self.t.at(21, 0, 80).p("SALDO NIET JUIST- (CONT=MENU) : ")
             self.t.invoer(None, 4)
         self.afdrukken()
-        self.k01 = 0
+        if not self.y1:  # 3820/4990: bij Y1=1 RETURN vóór K01=0
+            self.k01 = 0
 
     # ------------------------------------------------------------ leverancier
     def lev_kop(self):
@@ -332,6 +340,15 @@ class Verfiche:
             if fi1[8] % 10 == 1:
                 for u in range(1, 11):
                     fi3[u] = fi2[u] / 100
+            else:  # BFR -> EURO (11100)
+                for u in range(1, 11):
+                    fi3[u] = wround(fi3[u] / 40.3399, 2)
+            if self.y3 not in (0, 1) and (self.y4 == 0 and (p2 < self.fb0 or p2 > self.fe0)
+                                 or self.y4 == 1 and p2 < self.fb0 and p2 > self.fe0):
+                p2 = f8  # buiten de periode (10650-10720; met Y4=1 nooit, zoals global5)
+                if not p2:
+                    break
+                continue
             c8 = int(fi1[8])
             b4 = c8 // 100 % 10
             b1 = c8 // 10 ** 5 or 6
@@ -368,15 +385,17 @@ class Verfiche:
                 r["C"][1] = self.c
                 r["P"][2] = f8
                 self.bewaar(f"VERFICHE LEV {self.k00} blad {self.c}")
-                self.archiveer()
+                if self.ar0:
+                    self.archiveer()
             self.lev_kop()
         o.hx("\x1b!\x00")
         o.hx("\f")
-        if abs(saldo - self.s1[6]) >= .04:
+        if self.y3 == 0 and abs(saldo - self.s1[6]) >= .04:
             self.t.at(11, 2, 78).p("SALDO ONJUIST (DRUK RETURN) :")
             self.t.invoer(None, 4)
         self.afdrukken()
-        self.k01 = 0
+        if not self.y1:  # 3820/4990: bij Y1=1 RETURN vóór K01=0
+            self.k01 = 0
 
     # ------------------------------------------------------------ onkosten
     def onk_kop(self):
@@ -424,6 +443,9 @@ class Verfiche:
                 if fl[9] % 10 == 1:
                     for u in (4, 6, 10, 11):
                         fl1[u] = fl[u] / 100
+                else:  # BFR -> EURO (4720)
+                    for u in (4, 6, 10):
+                        fl1[u] = wround(fl1[u] / 40.3399, 2)
                 b4 = fl[9] % 10 ** 4 // 100
                 saldo = wround(saldo + fl1[6], 2)
                 o.p(pus(P6_, fl[2], fl[1], fl[3] or fl[1], fl1[4], fl1[10], fl1[6], fl[5], b4, saldo))
@@ -435,12 +457,14 @@ class Verfiche:
                     r["P"][2] = fl[8]
                     r["C"][1] = r["C"][1] + 1 if r["C"][1] < 99 else 1
                     self.bewaar(f"VERFICHE ONK {self.k00} blad {r['C'][1]}")
-                    self.archiveer()
+                    if self.ar0:
+                        self.archiveer()
                     self.onk_kop()
                 s0 = fl[8]
         o.hx("\f")
         self.afdrukken()
-        self.k01 = 0
+        if not self.y1:  # 3820/4990: bij Y1=1 RETURN vóór K01=0
+            self.k01 = 0
 
     # ------------------------------------------------------------ archief
     def archief(self):
@@ -503,6 +527,512 @@ class Verfiche:
                 w.stukken = [inhoud.decode("cp1252", "replace")]
                 lever_af(t, w.rapport(namen[int(p0) - 1], formulier=0, kopies=1, liggend=True), self.keuze)
 
+    # ------------------------------------------------------------ boekhouder
+    def boekhouder(self):
+        """HERUITPRINTEN FICHES VOOR BOEKHOUDER (19610). Werkt op een kopie van de platters van na de
+        decemberafsluiting (SERVER2012/Boekhouding/nplplat_historiek/JJJJ/Na afsluiten dec, in global5
+        gekopieerd naar c:/nplplat/copy31-12-JJJJ, hier naar werkkopie/nplplat). Het printbestand gaat ook
+        naar I:/platters/JJJJ (hier SERVER2012/nplplatv6/platters/JJJJ)."""
+        t = self.t
+        while True:
+            t.cls()
+            t.p("HERUITPRINTEN FICHES VOOR BOEKHOUDER")
+            t.at(4, 10).p("2 = FICHES PRINTEN (NA AFSLUITEN BOEKJAAR)").at(5, 10).p("1 = FICHES OPBOUWEN & PRINTEN")
+            t.at(6, 10).p("0 = EINDE").at(8, 10)
+            jb1 = t.getal("WELKE JOB:", 3)
+            if jb1 == 0:
+                return
+            if jb1 not in (1, 2):
+                continue
+            while True:
+                t.at(10, 10).p("2 = ONKOSTENFICHES").at(11, 10).p("1 = LEVERANCIERSFICHES").at(12, 10).p("0 = EINDE")
+                t.at(14, 10)
+                jb0 = t.getal("WELKE JOB: ", 3)
+                if jb0 == 0:
+                    self.k01 = 0
+                    break
+                if jb0 not in (1, 2):
+                    continue
+                while True:
+                    t.at(16, 10, 69)
+                    jr = t.getal("BOEKJAAR(JJJJ / EINDE=0) : ", 5)
+                    if not isinstance(jr, (int, float)):
+                        continue
+                    if jr == 0:
+                        break
+                    jr = int(jr)
+                    if abs(jr % 100 - self.d1 % 100) > 1:
+                        while True:
+                            t.at(18, 10)
+                            y = t.invoer("JAARTAL VERSCHILT MEER DAN 1 JAAR TOV VAN MENUDATUM (OK=1/ NEE=0):", 2)
+                            if y in ("0", "1"):
+                                break
+                        if y == "0":
+                            t.at(18, 10, 69)
+                            continue
+                    if not 0 <= jr <= 9999:
+                        continue
+                    self.jr, self.nd = jr, f"{jr:04d}"
+                    if jb1 == 2:
+                        if self.fiches_printen(jb0):
+                            break
+                        continue
+                    if not getattr(self, "sw4", 0) and not self.kopieer_platters():
+                        continue
+                    if jb0 == 2:
+                        self.onk_bkh()
+                    else:
+                        self.lev_bkh()
+                    jb0 = None
+                    break
+                if jb0 is None:
+                    break
+
+    def i_map(self):
+        return os.path.join(config.SERVER_MAP, "nplplatv6", "platters", self.nd)
+
+    def fiches_printen(self, jb0):
+        """Uitprinten fiches (19800): het bestand van job 1 in I:/platters/JJJJ."""
+        t = self.t
+        fl5 = "Leveranciersfiches" if jb0 == 1 else "Onkostenfiches"
+        pad = os.path.join(self.i_map(), fl5 + ".TXT")
+        if not os.path.exists(pad):
+            t.at(20, 0, 79)
+            t.invoer(f"BESTAND:{fl5} BESTAAT NIET (DRUK RETURN): ", 4)
+            return True
+        t.cls()
+        t.p("PRINTEN:" + ("LEVERANCIERSFICHES " if jb0 == 1 else "ONKOSTENFICHES") + " VOOR BOEKHOUDER")
+        if not self.kies():
+            return False
+        t.at(4, 0).p("PLAATS DE GEKOZEN PRINTER IN RECTO VERSO")
+        while True:
+            t.at(6, 0)
+            jb2 = t.getal("JOB UITVOEREN (1=JA / 0=EINDE): ", 3)
+            if isinstance(jb2, (int, float)):
+                break
+        if jb2 == 0:
+            return True
+        with open(pad, "rb") as f:
+            inhoud = f.read()
+        w = WangUit()
+        w.stukken = [inhoud.decode("cp1252", "replace")]
+        lever_af(t, w.rapport(fl5, formulier=0, kopies=1, liggend=True), self.keuze)
+        return True
+
+    def kopieer_platters(self):
+        """KOPIEREN PLATTERS (20240)."""
+        import shutil
+        t = self.t
+        fl3 = os.path.join(config.SERVER_MAP, "Boekhouding", "nplplat_historiek", self.nd, "Na afsluiten dec")
+        if not os.path.isdir(fl3):
+            t.at(21, 0, 79)
+            t.invoer("MAP AFGESLOTEN MAAND DECEMBER NIET AANWEZIG (DRUK RETTURN): ", 4)
+            t.at(20, 0, 79)
+            return False
+        fl5 = os.path.join(config.WERK, "nplplat", f"copy31-12-{self.nd}")
+        if os.path.isdir(fl5):
+            while True:
+                t.at(20, 0, 79)
+                y = t.invoer(f"LOKALE KOPIEMAP: c:\\nplplat\\copy31-12-{self.nd} WORDT OVERSCHREVEN (OK=1/NEE=0): ", 2)
+                if y in ("0", "1"):
+                    break
+            if y == "0":
+                t.at(20, 0, 79)
+                return False
+        os.makedirs(fl5, exist_ok=True)
+        try:
+            for n in os.listdir(fl3):
+                if os.path.isfile(os.path.join(fl3, n)):
+                    if os.path.exists(os.path.join(fl5, n)):
+                        os.chmod(os.path.join(fl5, n), 0o666)
+                    shutil.copyfile(os.path.join(fl3, n), os.path.join(fl5, n))
+                    os.chmod(os.path.join(fl5, n), 0o444)
+        except OSError:
+            t.at(20, 0, 79)
+            t.invoer("FOUT BIJ KOPIEREN PLATTERS FILE (DRUK RETURN): ", 4)
+            t.at(20, 0, 79)
+            return False
+        for dev in ("D19", "D18", "D22"):  # wat vroeger in de kopie bewaard werd, vervalt
+            ov = os.path.join(config.WERK, "platters", f"NPL{self.nd}_{dev}.json")
+            if os.path.exists(ov):
+                os.remove(ov)
+        self.fl5 = fl5
+        self.sw4 = 1
+        t.at(20, 0, 79)
+        return True
+
+    def _bestand(self, naam):
+        """Een bestand uit de kopiemap, hoofdletters/kleine letters zoals ze er staan."""
+        for n in os.listdir(self.fl5):
+            if n.lower() == naam.lower():
+                return os.path.join(self.fl5, n)
+        return os.path.join(self.fl5, naam)
+
+    def _omleiding(self, paden):
+        from ..platters import omleiden
+        return omleiden({dev: (pad, f"NPL{self.nd}_{dev}") for dev, pad in paden.items()})
+
+    def _dag(self, rij, prompt, voorstel):
+        t = self.t
+        while True:
+            t.at(rij, 0, 79)
+            t.p(wnum(voorstel) + " " * (16 - len(wnum(voorstel)) % 16))
+            d = t.getal(prompt, 8, leeg=voorstel)
+            if not isinstance(d, (int, float)):
+                continue
+            return int(d)
+
+    def bkh_einde(self, fl0):
+        """AFSLUITEN PRINTFILE / CLOSE PRINT DEVICE + STOCKEREN PRINTER.TXT - 2 (20110)."""
+        tekst_ = self.pr.tekst()
+        self.pr = Druk()
+        if not tekst_:
+            return
+        os.makedirs(self.i_map(), exist_ok=True)
+        with open(os.path.join(self.i_map(), fl0), "wb") as f:
+            f.write(tekst_.encode("latin-1", "replace"))
+        w = WangUit()
+        w.stukken = [tekst_.encode("latin-1", "replace").decode("cp1252", "replace")]
+        lever_af(self.t, w.rapport(os.path.splitext(fl0)[0], formulier=0, kopies=1, liggend=True), self.keuze)
+
+    def onk_bkh(self):
+        """PRINTEN ONKOSTENFICHES VOOR BOEKHOUDER (7630)."""
+        t = self.t
+        t.cls()
+        t.at(0, 10).p("HERUITPRINTEN ALLE ONKOSTENREKENINGEN VR DE BOEKHOUDER")
+        t.at(4, 0).p("ER WORDT OOK EEN BESTAND GEMAAKT 'Onkostenfiches' IN DIR 'I:\\platters\\JJJJ")
+        t.at(6, 10).p("ER WORDT NIETS GEARCHIVEERD")
+        if not self.kies():
+            return
+        d01 = 3112 * 100 + self.jr % 100
+        while True:
+            d01 = self._dag(9, "GEEF DATUM FICHES (DDMMJJ): ", d01)
+            if d01 <= 0:
+                return
+            if datum_ok(d01):
+                break
+        self.d1 = d01
+        t.at(12, 0).p("GEEF PATHNAAM ONKOSTENREKENINGEN:").at(12, 33)
+        t.invoer(None, 46, f"c:\\nplplat\\copy31-12-{self.nd}\\plat9.bs2")
+        t.at(14, 0).p("GEEF PATHNAAM ONKOSTENNOTAS:").at(14, 28)
+        t.invoer(None, 46, f"c:\\nplplat\\copy31-12-{self.nd}\\plat8.bs2")
+        self.ar0, self.v, self.y1 = 0, 3, 1
+        with self._omleiding({"D19": self._bestand("plat9.bs2"), "D18": self._bestand("plat8.bs2")}):
+            for k2 in range(1, 251):
+                if k2 == 26:
+                    continue
+                if self.rekening(k2, 31000) is None:
+                    continue
+                r = self.r
+                r["C"][1] = 1
+                r["P"][2] = r["P"][1]
+                if r["P"][1] == 0:
+                    schrijf_relatie(r, f"VERFICHE BOEKHOUDER ONK {self.k00}")
+                    continue
+                self.onk()
+        self.y1, self.v = 0, 0
+        self.bkh_einde("Onkostenfiches.txt")
+
+    def lev_bkh(self):
+        """PRINTEN LEVERANCIERSFICHES VOOR BOEKHOUDER (17430)."""
+        t = self.t
+        while True:
+            t.cls()
+            t.p("PRINTEN LEVERANCIERSFICHES VOOR BOEKHOUDER")
+            if not self.kies():
+                return
+            t.at(4, 0).p("ER WORDT OOK EEN BESTAND GEMAAKT 'Leveranciersfiches' IN DIR 'I:\\platters\\JJJJ")
+            t.at(6, 10).p("ER WORDT NIETS GEARCHIVEERD")
+            d01 = 3112 * 100 + self.jr % 100
+            while True:
+                d01 = self._dag(8, "GEEF DATUM FICHES (DDMMJJ): ", d01)
+                if d01 <= 0:
+                    return
+                if datum_ok(d01):
+                    break
+            self.d1 = d01
+            r = self._lev_keuze()
+            if r is None:
+                continue
+            levnr0, levnr1, y3, periode = r
+            self.y3 = y3
+            if y3 == 2:
+                self.periode(*periode)
+            self.ar0, self.v, self.y1 = 0, 2, 1
+            fout = False
+            with self._omleiding({"D19": self._bestand("plat9.bs2"), "D22": self._bestand("platbh2.bs2")}):
+                for k2 in range(levnr0, levnr1 + 1):
+                    if self.rekening(k2, 10000) is None or self.k00 != k2:
+                        t.p("FOUT in INK. Fact nrs - PROGRAMMA KAN NIET VERDER (DRUK RETURN): ")
+                        t.invoer(None, 4)
+                        fout = True
+                        break
+                    rs = self.reset_lev()
+                    if rs is None:
+                        fout = True
+                        break
+                    if self.f0 == 1 or self.p2 == 0:
+                        continue
+                    if self.r["P"][1] != 0:
+                        self.lev()
+            self.y1 = self.y3 = 0
+            self.v = 0
+            if not fout and self.k01:
+                self.bkh_einde("Leveranciersfiches.txt")
+            self.pr = Druk()
+            self.k01 = 0
+            return
+
+    def _lev_keuze(self):
+        """17560-17860: paden, leveranciers en periode."""
+        t = self.t
+        while True:
+            t.at(10, 0)
+            if t.invoer("GEEF PATH LEVERANC.: ", 55, f"c:\\nplplat\\copy31-12-{self.nd}\\plat9.bs2") == "0":
+                return None
+            while True:
+                t.at(12, 0)
+                if t.invoer("GEEF PATH INK.FACT.: ", 55, f"c:\\nplplat\\copy31-12-{self.nd}\\platbh2.bs2") == "0":
+                    break
+                while True:
+                    t.at(14, 0)
+                    n0 = t.invoer("GEEF LEVERANCIERNR.(REEKS=2/ ALLE=1/ 0=EINDE): ", 5)
+                    if n0 == "0":
+                        return None
+                    if n0 == "1":
+                        levnr0, levnr1 = 20000, 20999
+                    elif n0 == "2":
+                        while True:
+                            t.at(16, 0)
+                            levnr0 = t.getal("GEEF EERSTE LEVERANCIER : ", 6)
+                            if not isinstance(levnr0, (int, float)) or levnr0 <= 0 or not 20000 <= levnr0 <= 20999:
+                                if isinstance(levnr0, (int, float)) and levnr0 <= 0:
+                                    break
+                                continue
+                            t.at(17, 0)
+                            levnr1 = t.getal("GEEF LAATSTE LEVERANCIER: ", 6)
+                            if isinstance(levnr1, (int, float)) and 20000 <= levnr1 <= 20999 and levnr1 >= levnr0:
+                                break
+                        else:
+                            pass
+                        if not isinstance(levnr0, (int, float)) or levnr0 <= 0:
+                            continue
+                    else:
+                        try:
+                            levnr0 = levnr1 = int(float(n0))
+                        except ValueError:
+                            continue
+                        if not 20000 <= levnr0 <= 20999:
+                            continue
+                    while True:
+                        t.at(19, 0)
+                        y3 = t.getal("INK.FACTUREN (PERIODE=2 / ALLE=1 / 0=EINDE): ", 3, leeg=2)
+                        if not isinstance(y3, (int, float)):
+                            continue
+                        break
+                    if y3 == 0:
+                        continue
+                    if y3 == 1:
+                        return int(levnr0), int(levnr1), 1, None
+                    p = self._periode_vragen()
+                    if p is None:
+                        continue
+                    return int(levnr0), int(levnr1), int(y3), p
+
+    def _periode_vragen(self):
+        """17730-17850: begin- en einddatum (MMJJ)."""
+        t = self.t
+        while True:
+            d09 = self._dag_op(20, "GEEF BEGINDATUM PERIODE (MMJJ): ", 100 + self.d1 % 100)
+            if d09 == 0:
+                return None
+            d6 = 10 ** 4 + d09
+            if not datum_ok(d6):
+                continue
+            while True:
+                d09 = self._dag_op(21, "GEEF EINDDATUM PERIODE (MMJJ): ", self.d1 % 10 ** 4)
+                if d09 == 0:
+                    break
+                if not 0 < d09 // 100 <= 12:
+                    continue
+                md = [31, 29 if d09 % 100 % 4 == 0 else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+                d7 = md[d09 // 100 - 1] * 10 ** 4 + d09
+                if not datum_ok(d7):
+                    continue
+                d6j, d7j = _jjjj(d6), _jjjj(d7)
+                d4 = d6j % 10 ** 4 * 10 ** 4 + d6j // 10 ** 4 % 100 * 100 + d6j // 10 ** 6
+                d5 = d7j % 10 ** 4 * 10 ** 4 + d7j // 10 ** 4 % 100 * 100 + d7j // 10 ** 6
+                if d5 < d4:
+                    continue
+                return d6j, d7j
+
+    def _dag_op(self, rij, prompt, voorstel):
+        t = self.t
+        while True:
+            t.at(rij, 0)
+            t.p(wnum(voorstel) + " " * (16 - len(wnum(voorstel)) % 16))
+            d = t.getal(prompt, 6, leeg=voorstel)
+            if isinstance(d, (int, float)):
+                return int(d)
+
+    def periode(self, d6, d7):
+        """OPZOEKEN 1-STE & LSTE FACT IN DEZE PERIODE (18170): IFAKAmjj (D22) van de maand vóór de begindatum
+        en van de eindmaand, I(2) = eerste inkomende factuur daarna."""
+        m4, j4 = d6 // 10 ** 4 % 100, d6 % 10
+        if m4 == 1:
+            m4, j4 = 12, (9 if j4 % 10 == 0 else j4 - 1)
+        self.fb0 = int(_ifaka(m4 * 10 + j4)) or 1
+        if self.fb0 <= 0:
+            self.fb0 = 1
+        self.fe0 = int(_ifaka(d7 // 10 ** 4 % 100 * 10 + d7 % 10)) - 1
+        if self.fe0 <= 0:
+            self.fe0 = 1
+        self.y4 = 0 if self.fe0 >= self.fb0 else 1
+
+    def reset_lev(self):
+        """RESET BLZNR & EERSTE INK FACT LOPEND BLAD (18280). None = fout (programma stopt)."""
+        t, r = self.t, self.r
+        p = r["P"]
+        if p[1] == 0 and p[2] == 0 and p[3] == 0:
+            return True  # F0 en P2 blijven zoals bij de vorige leverancier
+        if p[1] == 0 and (p[2] != 0 or p[3] != 0):
+            return self._fout_ink()
+        self.p2 = int(p[1])
+        while True:
+            fi = ifact(self.p2)
+            if fi is None or fi[0][5] != self.k00:
+                t.at(11, 2, 78).p(f"FACT :{wnum(fi[0][1] if fi else self.p2)} BEHOORT NIET AAN DE LEVERANCIERS : "
+                                  f"{wnum(self.k00)} (DRUK RETURN) : ")
+                t.invoer(None, 4)
+                self.f0 = 1
+                return self._fout_ink()
+            p2 = self.p2
+            in_periode = self.y3 in (0, 1) or (
+                p2 >= self.fb0 and p2 <= self.fe0 if self.y4 == 0 else not (p2 < self.fb0 and p2 > self.fe0))
+            self.f0 = 3 if in_periode else 2
+            self.p2 = int(fi[0][6])
+            if self.f0 == 3:
+                r["C"][1] = 1
+                r["P"][2] = r["P"][1]
+                schrijf_relatie(r, f"VERFICHE BOEKHOUDER LEV {self.k00}")
+                return True
+            if self.p2 == 0:
+                return True
+
+    def _fout_ink(self):
+        self.t.p("FOUT in INK. Fact nrs - PROGRAMMA KAN NIET VERDER (DRUK RETURN): ")
+        self.t.invoer(None, 4)
+        return None
+
+    # ------------------------------------------------------------ bedrijfsrevisor
+    def revisor(self):
+        """MAKEN OVERZICHT VOOR BEDRIJFSREVISOR (16280): alle uitgaande facturen in een periode van de
+        klanten waarvan de naam (zonder spaties) begint met de opgegeven tekst, gezocht via KLIKEY."""
+        t = self.t
+        t.cls()
+        t.p("MAKEN OVERZICHT VOOR BEDRIJFSREVISOR")
+        if not self.kies():
+            return
+        while True:
+            t.at(4, 0)
+            p03 = t.getal("FILE LAYOUT =2 / PRINT LAYOUT=1 / EINDE=0 : ", 3)
+            if not isinstance(p03, (int, float)):
+                continue
+            if p03 == 0:
+                return
+            t.at(6, 0).p("ER WORDT EEN BESTAND GEMAAKT 'KLANTNAAM.TXT' IN DIR 'C:\\wangprint\\")
+            while True:
+                t.at(8, 0)
+                if t.invoer("GEEF PATHNAAM KLANTEN       :", 40, "I:\\platters\\plat9.bs2") == "0":
+                    break
+                t.at(10, 0)
+                if t.invoer("GEEF PATHNAAM UITG.FACTUREN :", 40, "I:\\platters\\platbh1.bs2") == "0":
+                    continue
+                while True:
+                    t.at(12, 0)
+                    n0 = t.invoer("GEEF KLANTNAAM (0=EINDE): ", 30)
+                    if n0 == "0":
+                        break
+                    if self.overzicht(n0, p03):
+                        return
+
+    def overzicht(self, n0, p03):
+        t = self.t
+        n01 = n0.rstrip().replace(" ", "")
+        d = []
+        for rij, kol in ((14, 0), (14, 50)):
+            while True:
+                t.at(rij, kol)
+                x = t.getal("GEEF BEGIN- & EINDDATUM (DDMMJJ) :" if kol == 0 else None, 10)
+                if not isinstance(x, (int, float)):
+                    continue
+                if x == 0:
+                    return False
+                x = int(x)
+                if datum_ok(x):
+                    break
+            d.append(x // 100 * 10 ** 4 + (2000 if x % 100 < 80 else 1900) + x % 100)
+        d4, d5 = (x % 10 ** 4 * 10 ** 4 + x // 10 ** 4 % 100 * 100 + x // 10 ** 6 for x in d)
+        if d5 < d4:
+            return self.overzicht(n0, p03)
+        n2 = b"\x99\x99" + n01[:10].encode("latin-1")
+        o = Druk()
+        s, k01, l9 = 0.0, 0, 0
+        for key in (b for b in dc("D19", "KLIKEY") if isinstance(b, bytes) and b[:1] != b"\xff"):
+            if key[:len(n2)] > n2:
+                break
+            if key[:len(n2)] != n2:
+                continue
+            k1 = int(unpack(key[12:15], 6, False)[0]) // 10
+            r = relatie(k1)
+            if r is None:
+                continue
+            k00 = int(r["K"])
+            naam = r["N_ruw"][1].decode("latin-1").rstrip().replace(" ", "")
+            if naam[:len(n01)] != n01:
+                continue
+            p2 = int(r["P"][1])
+            while p2:
+                f = ufact(p2)
+                fu1, fu2 = f if f else ([None] + [0] * 10, [None] + [0.0] * 6)
+                if k00 != fu1[5]:
+                    t.at(20, 0, 79).p("STOP FACTUUR BEHOORT NIET TOT DEZE KLANT")
+                    t.invoer(None, 4)
+                    return True
+                p2 = int(fu1[6])
+                f02 = int(fu1[2])
+                f02 = f02 // 100 * 10 ** 4 + (2000 if f02 % 100 < 80 else 1900) + f02 % 100
+                d2 = f02 % 10 ** 4 * 10 ** 4 + f02 // 10 ** 4 % 100 * 100 + f02 // 10 ** 6
+                if d2 < d4 or d2 > d5:
+                    continue
+                if k01 == 0:
+                    o.p(pus(P2_, " Datum ", "Faktnr", MT + "  Goed", "C", MT + "  Goed", "C", MT + "  Goed", "C",
+                            MT + "   BTW", MT + "  TAX ", MT + "  Totaal", "C", MT + "  Saldo", "Bet dat", "C",
+                            MT + "  Tot Saldo"))
+                    k01 = 1
+                f2, c3, c4, c7, cc, fu3, b, b0, tt, b4 = self.bereken(fu1, fu2)
+                s = s + fu3[6]
+                if p03 == 1:
+                    img = P2_ if fu3[1] + fu3[2] + fu3[3] > 0 else P3_
+                    o.p(pus(img, f2, fu1[1], fu3[1], c3, fu3[2], c4, fu3[3], c7, b, b0, tt, cc, fu3[6], fu1[4], b4,
+                            s))
+                else:
+                    o.p(pus(P8_, _ddmmjjjj(f02), fu1[1], fu3[1], c3, fu3[2], c4, fu3[3], c7, b, b0, tt, cc, fu3[6],
+                            _ddmmjjjj(_jjjj(fu1[4])) if fu1[4] else " ", b4, s))
+                    continue
+                l9 += 1
+                if l9 >= 60:
+                    o.hx("\f")
+                    l9 = 0
+        if k01 == 0:
+            t.at(20, 0, 79)
+            t.invoer("GEEN ENKELE KLANT VOLDOET (DRUK RETURN): ", 4)
+            return True
+        w = WangUit()
+        w.stukken = [o.tekst().encode("latin-1", "replace").decode("cp1252", "replace")]
+        lever_af(t, w.rapport(n01 or "revisor", formulier=0, kopies=1, liggend=True), self.keuze)
+        return True
+
     # ------------------------------------------------------------ menu's
     def run(self):
         t = self.t
@@ -529,10 +1059,12 @@ class Verfiche:
                         continue
                     if v09 == 0:
                         return
-                if v09 in (3, 4):
-                    t.at(21, 0, 80).p(("BOEKHOUDER" if v09 == 3 else "BEDRIJFSREVISOR") + " - NOG NIET OMGEZET")
-                    t.at(22, 0, 80)
-                    t.invoer("(DRUK RETURN) : ", 4)
+                if v09 == 4:
+                    self.revisor()
+                    v09 = 0
+                    continue
+                if v09 == 3:
+                    self.boekhouder()
                     v09 = 0
                     continue
                 self.v09 = v09
@@ -610,6 +1142,27 @@ class Verfiche:
                 self.lev()
             else:
                 self.onk()
+
+
+def _ifaka(f4):
+    """OPHALEN INKOMEND FACTUURBOEK (18530): I(2) van IFAKAmjj op D22."""
+    try:
+        i = [x for x in dc("D22", f"IFAKA{f4:03d}") if isinstance(x, float)]
+    except (KeyError, ValueError):
+        return 0
+    return i[1] if len(i) > 1 else 0
+
+
+def _jjjj(d):
+    """DATUM CONVERSIE - 2 (6310): DDMMJJ -> DDMMJJJJ."""
+    d = int(d)
+    return d // 100 * 10 ** 4 + (2000 if d % 100 < 80 else 1900) + d % 100
+
+
+def _ddmmjjjj(d):
+    """CONVERT ... (########) en dan DD/MM/JJJJ (17270)."""
+    v = f"{int(d):08d}"
+    return v[:2] + "/" + v[2:4] + "/" + v[4:]
 
 
 def _regel(pad, nr, breed):

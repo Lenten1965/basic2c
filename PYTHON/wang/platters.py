@@ -31,6 +31,7 @@ KAART = {
 
 _open = {}
 _lock = threading.Lock()
+_omleiding = {}  # dev -> (pad van een andere .bs2, naam van de overlay), zie omleiden()
 
 
 def _stam(dev):
@@ -40,6 +41,8 @@ def _stam(dev):
 def kopie_pad(dev):
     """Nieuwste kopie van een platter in BACKUP (None als er geen is)."""
     dev = dev.upper()
+    if dev in _omleiding:
+        return _omleiding[dev][0]
     kand = glob.glob(os.path.join(BACKUP, f"*_{dev}_*.BS2"))
     kand = [k for k in kand if "voor" not in os.path.basename(k).lower()]
     return max(kand, key=os.path.getmtime) if kand else None
@@ -67,20 +70,43 @@ _ov_stempel = {}
 
 
 def overlay_pad(dev):
-    return os.path.join(config.WERK, "platters", f"{dev.upper()}.json")
+    dev = dev.upper()
+    naam = _omleiding[dev][1] if dev in _omleiding else dev
+    return os.path.join(config.WERK, "platters", f"{naam}.json")
+
+
+class omleiden:
+    """with omleiden({"D19": (pad, "NPL2025_D19"), ...}): zoals $DEVICE(/Dxx)=<ander bestand> - de
+    programma's lezen dan dat bestand (alleen lezen) en DATA SAVE gaat naar een eigen overlay."""
+
+    def __init__(self, kaart):
+        self.kaart = {k.upper(): v for k, v in kaart.items()}
+
+    def __enter__(self):
+        from . import relaties
+        self.oud = dict(_omleiding)
+        _omleiding.update(self.kaart)
+        relaties.vergeet_cache()
+        return self
+
+    def __exit__(self, *a):
+        from . import relaties
+        _omleiding.clear()
+        _omleiding.update(self.oud)
+        relaties.vergeet_cache()
 
 
 def _ververs_overlay(dev, plat):
     pad = overlay_pad(dev)
     try:
         st = os.stat(pad)
-        stempel = (st.st_mtime_ns, st.st_size)
+        stempel = (pad, st.st_mtime_ns, st.st_size)
     except OSError:
-        stempel = None
+        stempel = (pad, None)
     if _ov_stempel.get(dev) == stempel and plat.overlay is not None:
         return
     ov = {}
-    if stempel is not None:
+    if stempel[1] is not None:
         import json
         with open(pad, encoding="utf-8") as f:
             ov = {int(k): bytes.fromhex(v) for k, v in json.load(f).items()}
