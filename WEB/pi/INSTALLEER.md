@@ -24,14 +24,15 @@ alleen op dhollander zelf.
 **Getest:** deze nginx-configuratie, intern via http op poort 8000/BASIC2C en extern via een https-proxy ervoor, telkens
 met twee gebruikers tegelijk. PDF's maken zonder scherm werkt ook. Op een echte Pi is het nog niet getest.
 
-Alle opdrachten typ je op **dhollander**, via `ssh` of Tailscale SSH, behalve stap 8 (op damme-rpi).
+Alle opdrachten typ je op **dhollander** (Raspberry Pi, Raspberry Pi OS Trixie), via `ssh`, Tailscale SSH of de
+remote shell van Raspberry Pi Connect, behalve stap 8 (op damme-rpi).
 In de voorbeelden is `192.168.1.50` het LAN-adres van dhollander: vervang het door het echte adres.
 
 ---
 
 ## 1. Besturingssysteem: Trixie
 
-1. dhollander draait **Debian 13 Trixie**: Raspberry Pi OS 64-bit (Trixie) op een Pi 4/5 met minstens 4 GB en een SSD,
+1. dhollander draait al de nieuwste Raspberry Pi OS Trixie: deze stap is dus in orde. Voor de volledigheid: het moet **Debian 13 Trixie** zijn, Raspberry Pi OS 64-bit (Trixie) op een Pi 4/5 met minstens 4 GB en een SSD,
    of gewone Debian 13 op een pc. Het moet Trixie (of nieuwer) zijn: WANGprint maakt de PDF's met PySide6, en dat
    vraagt glibc 2.39 of nieuwer.
 2. Hostnaam `dhollander` (bij een Pi meteen instellen in Raspberry Pi Imager, met SSH aan).
