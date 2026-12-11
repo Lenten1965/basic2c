@@ -71,7 +71,7 @@ sudo git clone https://github.com/Lenten1965/basic2c.git /tmp/basic2c
 sudo bash -c 'shopt -s dotglob; mv /tmp/basic2c/* /opt/basic2c/ && rmdir /tmp/basic2c'
 sudo chown -R wang:wang /opt/basic2c
 # zolang de webversie nog niet in main zit:
-sudo -u wang git -C /opt/basic2c checkout web-multiuser
+
 
 sudo -u wang python3 -m venv /opt/basic2c/venv
 sudo -u wang /opt/basic2c/venv/bin/pip install -r /opt/basic2c/WEB/requirements.txt \
