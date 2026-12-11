@@ -19,3 +19,11 @@ vreemd of fout. Het is in Python precies zo nagebootst en wordt later één voor
 | 12 | BH 23 BETBRFY1 | korting vervalt bij factuur ouder dan 10 dagen, behalve het minimum K2; uitzondering lev 20254 hard in de code | vaste uitzondering in de code |
 | 13 | BH 23 BETBRFY1 | adres op de brief en in PAYNEW: N1$..N4$ worden op 25 tekens afgekapt | lange namen afgekapt |
 | 14 | BH 23 BETBRFY1 | e-mailroute (J:\MAIL-OUT\BETAALBRIEF, standaard naar johan.pauwels@) niet nagebouwd: de brief wordt altijd een PDF | bewuste afwijking (geen schrijven naar J:) |
+| 15 | BH 32 KLIFAK5 | klant zonder vorige factuur (P(3)=0): de koppeling FU1(6) wordt in "factuur 0" geschreven | factuur 0 krijgt telkens een nieuwe link |
+| 16 | BH 32 KLIFAK5 | klantnr met ,9 (proef): factuurnummer F0 wordt verbruikt zonder boeking | gat in de factuurnummering, UFC-bestand zonder boeking |
+| 17 | BH 32 KLIFAK5 | regel 4600 toont "BETAALCODE" maar vraagt niets: B8 blijft 0 | nooit contante betaling bij het maken van de factuur |
+| 18 | BH 32 KLIFAK5 | korting contant (enkel klant 15886) wordt bij het totaal T terug bijgeteld | te betalen bedrag = zonder korting, btw wel op het verminderde bedrag |
+| 19 | BH 32 KLIFAK5 | bij creditnota (of betaald): bedrag op de overschrijving "XXXXXXX.XX+" en lege mededeling | zoals global5 afgedrukt |
+| 20 | BH 32 KLIFAK5 | tekstlijnen (LINPUT -) en verkoopcode blijven staan van de vorige lijn en de vorige factuur | snel invoeren, maar ook oude tekst als je niet wist |
+| 21 | BH 32 KLIFAK5 | "1000" in letters wordt "EEN DUIZEND" (de tak "DUIZEND" alleen is onbereikbaar) | tekst op de factuur |
+| 22 | BH 32 KLIFAK5 | afwijking: "ANDERE PRINTER=-1" vraagt enkel opnieuw (alles naar PDF); een nieuwe verkoopfile komt in de werkkopie (zoals INVERKGR) | bewust |
