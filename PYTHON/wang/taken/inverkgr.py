@@ -297,6 +297,22 @@ def job3(t, d):
             a1 = a1 + 1 if a1 < 98 else 1
 
 
+def wis_jaar(d, j4, wie=""):
+    """WISSEN JAAR GEG. VOORTVERKOPERS: bij elke klant 4500-19999 met pointer 1 kolom j4 (1/2) op nul; een
+    ontbrekende verkoopfile wordt aangemaakt met de standaardkortingen A0. Geeft het aantal klanten."""
+    n = 0
+    for k1 in range(4500, 20000):
+        k = Z5._klant(k1)
+        if not k or pointer(k) != 1:
+            continue
+        v = verkoopfile(k["K7"]) or [[0.0, 0.0, A0[i]] for i in range(98)]
+        for r in v:
+            r[j4 - 1] = 0.0
+        _schrijf(d, f"A#{k['K7']:05d}.json", v, f"{wie} VERKOOPFILE {k['K7']}: jaar {j4} gewist".lstrip())
+        n += 1
+    return n
+
+
 def job6(t, d):
     t.cls()
     t.at(2, 0).p("WISSEN JAARGEGEVENS ALLE VOORTVERKOPERS")
@@ -310,16 +326,7 @@ def job6(t, d):
                leeg=0) != 1:
         return
     t.at(14, 10).p("BEZIG ...")
-    n = 0
-    for k1 in range(4500, 20000):
-        k = Z5._klant(k1)
-        if not k or pointer(k) != 1:
-            continue
-        v = verkoopfile(k["K7"]) or [[0.0, 0.0, A0[i]] for i in range(98)]
-        for r in v:
-            r[j4 - 1] = 0.0
-        _schrijf(d, f"A#{k['K7']:05d}.json", v, f"VERKOOPFILE {k['K7']}: jaar {j4} gewist")
-        n += 1
+    n = wis_jaar(d, j4)
     druk_return(t, f"JAARGEGEVENS GEWIST BIJ {n} VOORTVERKOPERS (WERKKOPIE)", 16, 10)
 
 
