@@ -1,0 +1,302 @@
+"""
+wang_web.py - BASIC2C multi user in de browser.
+
+Gebruikers loggen in met naam en wachtwoord (gebruikers.py) en krijgen hun EIGEN Wang-terminal in de
+browser: 80 x 24, dezelfde schermen en dezelfde taken als het PC-menu (wang_menu.py). Achter elke
+ingelogde gebruiker draait een eigen terminalproces (terminal_proces.py) als eigen station
+(WANG_STATION=WEB-<NAAM>), op dezelfde gedeelde gegevens (data_map) met hetzelfde schrijfslot en
+dezelfde versiecontrole als de multi-user-versie op meerdere PC's.
+
+    python wang_web.py                          http://<server>:8080
+    python wang_web.py --poort 8443 --cert server.crt --sleutel server.key      (https)
+
+Opnieuw inloggen (andere browser, ander toestel) brengt je terug naar dezelfde terminal, zoals
+een Wang-terminal die bleef aanstaan. Job 0 in het menu sluit de terminal; daarna start een klik een nieuwe.
+Een terminal zonder browser erop stopt na --inactief minuten (standaard 240).
+"""
+import argparse
+import asyncio
+import json
+import logging
+import os
+import secrets
+import ssl
+import sys
+import time
+
+from aiohttp import WSMsgType, web
+
+import gebruikers
+
+HIER = os.path.dirname(os.path.abspath(__file__))
+STATIC = os.path.join(HIER, "static")
+KOEKJE = "wang_sessie"
+SESSIE_DUUR = 12 * 3600          # na 12 uur opnieuw inloggen
+MAX_POGINGEN, BLOKKEER = 5, 300  # 5 foute pogingen per IP -> 5 minuten geblokkeerd
+
+log = logging.getLogger("wang_web")
+
+
+class TerminalSessie:
+    """Een draaiend terminalproces voor een gebruiker, met de browsers die ernaar kijken."""
+
+    def __init__(self, naam, station):
+        self.naam, self.station = naam, station
+        self.proc = None
+        self.klanten = set()
+        self.laatste_scherm = None
+        self.bestanden = {}          # sleutel -> pad (enkel wat dit proces zelf aanbood)
+        self.zonder_klant_sinds = time.time()
+        self.klaar = False
+
+    async def start(self):
+        env = dict(os.environ, WANG_STATION=self.station, PYTHONIOENCODING="utf-8")
+        self.proc = await asyncio.create_subprocess_exec(
+            sys.executable, os.path.join(HIER, "terminal_proces.py"),
+            stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, env=env, limit=2 ** 22)
+        log.info("terminal gestart voor %s (station %s, pid %s)", self.naam, self.station, self.proc.pid)
+        asyncio.create_task(self._lees())
+
+    async def _lees(self):
+        while True:
+            regel = await self.proc.stdout.readline()
+            if not regel:
+                break
+            try:
+                m = json.loads(regel)
+            except ValueError:
+                continue
+            if m.get("soort") == "scherm":
+                self.laatste_scherm = regel.decode("utf-8")
+                await self._naar_allen(self.laatste_scherm)
+            elif m.get("soort") == "open":
+                sleutel = secrets.token_urlsafe(16)
+                self.bestanden[sleutel] = m["pad"]
+                await self._naar_allen(json.dumps({"soort": "open", "url": f"bestand/{sleutel}",
+                                                   "naam": os.path.basename(m["pad"])}))
+            elif m.get("soort") == "einde":
+                break
+        await self.proc.wait()
+        self.klaar = True
+        log.info("terminal van %s gestopt (code %s)", self.naam, self.proc.returncode)
+        await self._naar_allen(json.dumps({"soort": "einde"}))
+        if TERMINALS.get(self.naam) is self:
+            del TERMINALS[self.naam]
+
+    async def _naar_allen(self, tekst):
+        for ws in list(self.klanten):
+            try:
+                await ws.send_str(tekst)
+            except (ConnectionError, RuntimeError):
+                self.klanten.discard(ws)
+
+    async def toets(self, bericht):
+        if self.proc and self.proc.returncode is None:
+            self.proc.stdin.write((json.dumps(bericht) + "\n").encode("utf-8"))
+            try:
+                await self.proc.stdin.drain()
+            except ConnectionError:
+                pass
+
+    async def stop(self):
+        if self.proc and self.proc.returncode is None:
+            try:
+                self.proc.stdin.close()
+            except (ConnectionError, RuntimeError):
+                pass
+            try:
+                await asyncio.wait_for(self.proc.wait(), 5)
+            except asyncio.TimeoutError:
+                self.proc.kill()
+
+
+TERMINALS = {}   # gebruikersnaam -> TerminalSessie
+SESSIES = {}     # koekje -> {"naam", "tot"}
+FOUTEN = {}      # ip -> [aantal, sinds]
+
+
+def ingelogd(request):
+    s = SESSIES.get(request.cookies.get(KOEKJE, ""))
+    if not s or s["tot"] < time.time():
+        return None
+    return s
+
+
+def koekje_pad(request):
+    """Achter nginx onder een subpad (bv. /BASIC2C) zet nginx X-Forwarded-Prefix: het koekje geldt dan enkel daar."""
+    pad = "/" + request.headers.get("X-Forwarded-Prefix", "").strip("/")
+    return pad if pad == "/" else pad + "/"
+
+
+def is_https(request):
+    return request.secure or request.headers.get("X-Forwarded-Proto", "") == "https"
+
+
+async def pagina(request):
+    if not ingelogd(request):
+        raise web.HTTPFound("login")
+    return web.FileResponse(os.path.join(STATIC, "terminal.html"))
+
+
+async def login_pagina(request):
+    if ingelogd(request):
+        raise web.HTTPFound("./")
+    return web.FileResponse(os.path.join(STATIC, "login.html"))
+
+
+async def login(request):
+    ip = request.remote or "?"
+    if ip in ("127.0.0.1", "::1"):  # achter nginx: het echte adres van de browser
+        ip = request.headers.get("X-Real-IP", ip)
+    aantal, sinds = FOUTEN.get(ip, (0, 0))
+    if aantal >= MAX_POGINGEN and time.time() - sinds < BLOKKEER:
+        raise web.HTTPFound("login?fout=blok")
+    form = await request.post()
+    naam, wachtwoord = str(form.get("naam", ""))[:40], str(form.get("wachtwoord", ""))[:200]
+    g = await asyncio.get_running_loop().run_in_executor(None, gebruikers.controleer, naam, wachtwoord)
+    if not g:
+        FOUTEN[ip] = (aantal + 1 if time.time() - sinds < BLOKKEER else 1, time.time())
+        log.warning("foute login voor %r vanaf %s", naam, ip)
+        raise web.HTTPFound("login?fout=1")
+    FOUTEN.pop(ip, None)
+    sleutel = secrets.token_urlsafe(32)
+    SESSIES[sleutel] = {"naam": g["naam"], "station": gebruikers.station_van(g), "tot": time.time() + SESSIE_DUUR}
+    log.info("%s ingelogd vanaf %s", g["naam"], ip)
+    r = web.HTTPFound("./")
+    r.set_cookie(KOEKJE, sleutel, httponly=True, samesite="Strict", secure=is_https(request), max_age=SESSIE_DUUR,
+                 path=koekje_pad(request))
+    raise r
+
+
+async def afmelden(request):
+    SESSIES.pop(request.cookies.get(KOEKJE, ""), None)
+    r = web.HTTPFound("login")
+    r.del_cookie(KOEKJE, path=koekje_pad(request))
+    raise r
+
+
+async def wie(request):
+    s = ingelogd(request)
+    if not s:
+        raise web.HTTPUnauthorized()
+    return web.json_response({"naam": s["naam"], "station": s["station"]})
+
+
+async def websocket(request):
+    s = ingelogd(request)
+    if not s:
+        raise web.HTTPUnauthorized()
+    herkomst = request.headers.get("Origin")
+    if herkomst and herkomst.split("://", 1)[-1] not in (request.host, request.headers.get("X-Forwarded-Host")):
+        raise web.HTTPForbidden()
+    ws = web.WebSocketResponse(heartbeat=30, max_msg_size=64 * 1024)
+    await ws.prepare(request)
+    term = TERMINALS.get(s["naam"])
+    if term is None or term.klaar:
+        term = TerminalSessie(s["naam"], s["station"])
+        TERMINALS[s["naam"]] = term
+        await term.start()
+    term.klanten.add(ws)
+    if term.laatste_scherm:
+        await ws.send_str(term.laatste_scherm)
+    try:
+        async for msg in ws:
+            if msg.type != WSMsgType.TEXT:
+                continue
+            if s["tot"] < time.time() or request.cookies.get(KOEKJE) not in SESSIES:
+                break  # sessie verlopen of afgemeld
+            try:
+                m = json.loads(msg.data)
+            except ValueError:
+                continue
+            if m.get("soort") == "toets":
+                await term.toets({"soort": "toets", "tekst": m.get("tekst"), "naam": m.get("naam")})
+    finally:
+        term.klanten.discard(ws)
+        if not term.klanten:
+            term.zonder_klant_sinds = time.time()
+    return ws
+
+
+async def bestand(request):
+    s = ingelogd(request)
+    if not s:
+        raise web.HTTPUnauthorized()
+    term = TERMINALS.get(s["naam"])
+    pad = term and term.bestanden.get(request.match_info["sleutel"])
+    if not pad or not os.path.isfile(pad):
+        raise web.HTTPNotFound()
+    naam = os.path.basename(pad)
+    soort = "inline" if naam.lower().endswith((".pdf", ".txt")) else "attachment"
+    return web.FileResponse(pad, headers={"Content-Disposition": f'{soort}; filename="{naam}"'})
+
+
+@web.middleware
+async def veilig(request, handler):
+    r = await handler(request)
+    r.headers.setdefault("X-Frame-Options", "DENY")
+    r.headers.setdefault("X-Content-Type-Options", "nosniff")
+    r.headers.setdefault("Referrer-Policy", "no-referrer")
+    r.headers.setdefault("Content-Security-Policy",
+                         "default-src 'self'; connect-src 'self' ws: wss:; frame-ancestors 'none'")
+    return r
+
+
+async def opruimen(app, inactief):
+    while True:
+        await asyncio.sleep(60)
+        nu = time.time()
+        for k in [k for k, v in SESSIES.items() if v["tot"] < nu]:
+            del SESSIES[k]
+        for term in list(TERMINALS.values()):
+            if not term.klanten and nu - term.zonder_klant_sinds > inactief * 60:
+                log.info("terminal van %s gestopt: %d minuten zonder browser", term.naam, inactief)
+                await term.stop()
+
+
+def maak_app(inactief=240):
+    app = web.Application(middlewares=[veilig], client_max_size=64 * 1024)
+    app.router.add_get("/", pagina)
+    app.router.add_get("/login", login_pagina)
+    app.router.add_post("/login", login)
+    app.router.add_post("/afmelden", afmelden)
+    app.router.add_get("/wie", wie)
+    app.router.add_get("/ws", websocket)
+    app.router.add_get("/bestand/{sleutel}", bestand)
+    app.router.add_static("/static/", STATIC)
+
+    async def bij_start(app):
+        app["opruimer"] = asyncio.create_task(opruimen(app, inactief))
+
+    async def bij_stop(app):
+        app["opruimer"].cancel()
+        await asyncio.gather(*(t.stop() for t in list(TERMINALS.values())), return_exceptions=True)
+
+    app.on_startup.append(bij_start)
+    app.on_shutdown.append(bij_stop)
+    return app
+
+
+def main():
+    ap = argparse.ArgumentParser(description="BASIC2C webterminal (multi user)")
+    ap.add_argument("--host", default="0.0.0.0")
+    ap.add_argument("--poort", type=int, default=8080)
+    ap.add_argument("--cert", help="certificaat (PEM) voor https")
+    ap.add_argument("--sleutel", help="private sleutel (PEM) voor https")
+    ap.add_argument("--inactief", type=int, default=240, help="minuten zonder browser voor een terminal stopt")
+    a = ap.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
+    if not gebruikers.lees():
+        print(f"Nog geen gebruikers in {gebruikers.BESTAND}.\n"
+              f"Eerst: python {os.path.join(HIER, 'gebruikers.py')} toevoegen NAAM")
+        return 1
+    ctx = None
+    if a.cert:
+        ctx = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+        ctx.load_cert_chain(a.cert, a.sleutel)
+    web.run_app(maak_app(a.inactief), host=a.host, port=a.poort, ssl_context=ctx, access_log=None)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

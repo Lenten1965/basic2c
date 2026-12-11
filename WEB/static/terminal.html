@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BASIC2C - terminal</title>
+<link rel="stylesheet" href="static/stijl.css">
+<link rel="icon" href="static/wang.ico">
+</head>
+<body class="terminal">
+<header>
+  <span id="wie">WANG BASIC-2C</span>
+  <span id="status" class="status">VERBINDEN...</span>
+  <form method="post" action="afmelden"><button type="submit">AFMELDEN</button></form>
+</header>
+<main id="vak">
+  <canvas id="scherm" width="800" height="480" aria-label="Wang-terminal 80 x 24"></canvas>
+  <input id="toetsen" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="toetsenbord">
+  <div id="melding" class="melding" hidden></div>
+</main>
+<nav id="ftoetsen">
+  <button data-naam="ESC">ESC</button>
+  <button data-naam="F1">F1</button><button data-naam="F2">F2</button><button data-naam="F3">F3</button>
+  <button data-naam="F4">F4</button><button data-naam="F5">F5</button><button data-naam="F6">F6</button>
+  <button data-naam="F7">F7</button><button data-naam="F8">F8</button><button data-naam="F9">F9</button>
+  <button data-naam="F10">F10</button><button data-naam="F11">F11</button><button data-naam="F12">F12</button>
+  <button data-naam="PGUP">PG&uarr;</button><button data-naam="PGDN">PG&darr;</button>
+  <button data-naam="ENTER">RETURN</button>
+</nav>
+<script src="static/terminal.js"></script>
+</body>
+</html>
