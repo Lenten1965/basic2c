@@ -18,7 +18,6 @@ import datetime as dt
 import glob
 import os
 import re
-import shutil
 import subprocess
 import sys
 
@@ -33,7 +32,7 @@ PREVIEW, EMAIL = 6, 4
 # Alain 10-12-2026: voorlopig geen keuze scherm/bestand/printer en geen printernummer meer: elke afdruk gaat
 # met wangprint.py naar een PDF, die meteen opent in de standaard pdf-lezer en bewaard wordt in de map
 # Documenten van het toestel (plus de kopie in SERVER2012). Terug naar de keuzes: ALLES_PDF = False.
-ALLES_PDF = True
+ALLES_PDF = False  # Alain 11-12-2026: keuzes 1-4 terug (RETURN = 4), printer 6 = PDF via wangprint.py
 
 
 def documenten_map():
@@ -182,8 +181,6 @@ def druk_af(regels, nr, naam="PRINTER", formulier=0, kopies=1, uitvoeren=True, l
         f.write(tekst)
     if liggend is None:  # niet opgegeven: liggend (/LC) als een regel niet op staand A4 past
         liggend = max((len(r) for r in regels), default=0) > 80
-    if archief is None:  # andere afdrukken (lijsten, overzichten): SERVER2012/.../AFDRUKKEN/PDF/<naam>_<tijd>.pdf
-        archief = ("AFDRUKKEN", os.path.splitext(os.path.basename(pad))[0])
     return _start(pad, nr, formulier, kopies, liggend, uitvoeren, archief)
 
 
@@ -199,17 +196,23 @@ def druk_bestand(bron, nr, naam=None, formulier=0, kopies=1, uitvoeren=True):
     return _start(pad, nr, formulier, kopies, False, uitvoeren)
 
 
-def open_pdf(pdf):
-    """Opent de PDF meteen met de standaard pdf-lezer van het systeem (Windows, Mac, Linux)."""
+def open_bestand(pad):
+    """Opent een bestand (PDF, tekst, CSV) met het standaardprogramma van het systeem (Windows, Mac, Linux).
+    De webterminal (WEB/terminal_proces.py) vervangt deze functie: daar gaat het bestand naar de browser."""
     try:
         if sys.platform == "win32":
-            os.startfile(pdf)  # noqa: S606
+            os.startfile(pad)  # noqa: S606
         elif sys.platform == "darwin":
-            subprocess.Popen(["open", pdf])
+            subprocess.Popen(["open", pad])
         else:
-            subprocess.Popen(["xdg-open", pdf])
+            subprocess.Popen(["xdg-open", pad])
     except OSError:
         pass
+
+
+def open_pdf(pdf):
+    """Opent de PDF meteen met de standaard pdf-lezer."""
+    open_bestand(pdf)
 
 
 def archief_pdf(map_, naam):
@@ -228,24 +231,33 @@ def archief_pdf(map_, naam):
 def _start(pad, nr, formulier, kopies, breed, uitvoeren, archief=None):
     cmd = opdracht(pad, nr, formulier, kopies, breed=breed)
     st = config.station()
-    if ALLES_PDF or st.get("pdf_test"):
-        # TESTSTAND (station-instelling "pdf_test": true): niet afdrukken, maar met WANGprint 3 (Python)
-        # dezelfde commandline uitvoeren met /pdf= -> BASIC2C\PDF\<naam>_<tijd>.pdf
-        os.makedirs(PDF_MAP, exist_ok=True)
-        pdf = os.path.join(PDF_MAP, os.path.splitext(os.path.basename(pad))[0] + ".pdf")
+    if st.get("pdf_test") or nr == PREVIEW:
+        # Printer 6 = WINDOWS (Preview), en elke printer in de teststand ("pdf_test": true): niet afdrukken, maar
+        # met WANGprint 3 (wangprint.py) dezelfde commandline (formulier, kopies, /LC) uitvoeren met /pdf=.
+        # Waar het programma de afdruk bewaart in SERVER2012 (archief, bv. LEVBON/PDF/039988.pdf) komt de PDF
+        # enkel daar; alle andere afdrukken in BASIC2C\PDF\<naam>_<tijd>.pdf (Alain, 11-12-2026). Daarna getoond.
+        pdf = None
+        if archief:
+            try:
+                pdf = archief_pdf(*archief)
+            except OSError:
+                pdf = None
+        if pdf is None:
+            os.makedirs(PDF_MAP, exist_ok=True)
+            pdf = os.path.join(PDF_MAP, os.path.splitext(os.path.basename(pad))[0] + ".pdf")
         wp = wangprint_py()
         py = sys.executable.replace("pythonw.exe", "python.exe")
         cmd = [py, wp] + [c for c in cmd[len(wangprint_prefix()):] if c != "?"] + [f"/pdf={pdf}"]
         if uitvoeren:
-            subprocess.run(cmd, cwd=os.path.dirname(wp), timeout=120,
-                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-            if archief and os.path.exists(pdf):
-                # Alain 9-12-2026: afgedrukte leveringsbons/werkbons ook bewaren in SERVER2012 (LEVBON/PDF, WRKBON/PDF)
-                try:
-                    shutil.copy2(pdf, archief_pdf(*archief))
-                except OSError:
-                    pass
-            if (ALLES_PDF or st.get("pdf_openen", True)) and os.path.exists(pdf):
+            r = subprocess.run(cmd, cwd=os.path.dirname(wp), timeout=120, capture_output=True,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            if not os.path.exists(pdf):
+                # zonder PDF zag de gebruiker niets: de fout van WANGprint bewaren en melden
+                with open(os.path.join(config.uitvoer_map(), "fouten.log"), "a", encoding="utf-8") as f:
+                    f.write(f"--- {dt.datetime.now():%Y-%m-%d %H:%M:%S} WANGprint (afsluitcode {r.returncode})\n"
+                            f"{' '.join(cmd)}\n{r.stdout.decode(errors='replace')}{r.stderr.decode(errors='replace')}\n")
+                raise OSError(f"WANGPRINT MAAKTE GEEN PDF (code {r.returncode}, zie fouten.log)")
+            if st.get("pdf_openen", True) and os.path.exists(pdf):
                 open_pdf(pdf)
         return pdf, cmd
     if uitvoeren:

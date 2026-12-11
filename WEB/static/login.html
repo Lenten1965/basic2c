@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BASIC2C - aanmelden</title>
+<link rel="stylesheet" href="static/stijl.css">
+<link rel="icon" href="static/wang.ico">
+</head>
+<body class="login">
+<form method="post" action="login" class="kader" autocomplete="on">
+  <h1>WANG BASIC-2C</h1>
+  <p class="sub">MULTI USER &middot; TOONZAAL</p>
+  <label for="naam">NAAM</label>
+  <input id="naam" name="naam" autocomplete="username" autocapitalize="characters" required autofocus>
+  <label for="wachtwoord">WACHTWOORD</label>
+  <input id="wachtwoord" name="wachtwoord" type="password" autocomplete="current-password" required>
+  <p id="fout" class="fout" hidden></p>
+  <button type="submit">AANMELDEN</button>
+</form>
+<script src="static/login.js"></script>
+</body>
+</html>

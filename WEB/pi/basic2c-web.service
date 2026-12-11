@@ -1,0 +1,24 @@
+# systemd-dienst voor de BASIC2C webterminal (achter nginx, die luistert op poort 8000). Kopieer naar /etc/systemd/system/.
+[Unit]
+Description=BASIC2C webterminal (Wang global5 in de browser)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=wang
+Group=wang
+WorkingDirectory=/opt/basic2c/WEB
+# WANGprint maakt de PDF's met Qt, zonder scherm
+Environment=QT_QPA_PLATFORM=offscreen
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/basic2c/venv/bin/python wang_web.py --host 127.0.0.1 --poort 8080
+Restart=on-failure
+RestartSec=5
+UMask=0007
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
