@@ -18,7 +18,6 @@ import datetime as dt
 import glob
 import os
 import re
-import shutil
 import subprocess
 import sys
 
@@ -153,8 +152,6 @@ def druk_af(regels, nr, naam="PRINTER", formulier=0, kopies=1, uitvoeren=True, l
         f.write(tekst)
     if liggend is None:  # niet opgegeven: liggend (/LC) als een regel niet op staand A4 past
         liggend = max((len(r) for r in regels), default=0) > 80
-    if archief is None:  # andere afdrukken (lijsten, overzichten): SERVER2012/.../AFDRUKKEN/PDF/<naam>_<tijd>.pdf
-        archief = ("AFDRUKKEN", os.path.splitext(os.path.basename(pad))[0])
     return _start(pad, nr, formulier, kopies, liggend, uitvoeren, archief)
 
 
@@ -205,11 +202,20 @@ def archief_pdf(map_, naam):
 def _start(pad, nr, formulier, kopies, breed, uitvoeren, archief=None):
     cmd = opdracht(pad, nr, formulier, kopies, breed=breed)
     st = config.station()
-    if st.get("pdf_test"):
-        # TESTSTAND (station-instelling "pdf_test": true): niet afdrukken, maar met WANGprint 3 (Python)
-        # dezelfde commandline uitvoeren met /pdf= -> BASIC2C\PDF\<naam>_<tijd>.pdf
-        os.makedirs(PDF_MAP, exist_ok=True)
-        pdf = os.path.join(PDF_MAP, os.path.splitext(os.path.basename(pad))[0] + ".pdf")
+    if st.get("pdf_test") or nr == PREVIEW:
+        # Printer 6 = WINDOWS (Preview), en elke printer in de teststand ("pdf_test": true): niet afdrukken, maar
+        # met WANGprint 3 (wangprint.py) dezelfde commandline (formulier, kopies, /LC) uitvoeren met /pdf=.
+        # Waar het programma de afdruk bewaart in SERVER2012 (archief, bv. LEVBON/PDF/039988.pdf) komt de PDF
+        # enkel daar; alle andere afdrukken in BASIC2C\PDF\<naam>_<tijd>.pdf (Alain, 11-12-2026). Daarna getoond.
+        pdf = None
+        if archief:
+            try:
+                pdf = archief_pdf(*archief)
+            except OSError:
+                pdf = None
+        if pdf is None:
+            os.makedirs(PDF_MAP, exist_ok=True)
+            pdf = os.path.join(PDF_MAP, os.path.splitext(os.path.basename(pad))[0] + ".pdf")
         wp = wangprint_py()
         py = sys.executable.replace("pythonw.exe", "python.exe")
         cmd = [py, wp] + [c for c in cmd[len(wangprint_prefix()):] if c != "?"] + [f"/pdf={pdf}"]
@@ -222,12 +228,6 @@ def _start(pad, nr, formulier, kopies, breed, uitvoeren, archief=None):
                     f.write(f"--- {dt.datetime.now():%Y-%m-%d %H:%M:%S} WANGprint (afsluitcode {r.returncode})\n"
                             f"{' '.join(cmd)}\n{r.stdout.decode(errors='replace')}{r.stderr.decode(errors='replace')}\n")
                 raise OSError(f"WANGPRINT MAAKTE GEEN PDF (code {r.returncode}, zie fouten.log)")
-            if archief and os.path.exists(pdf):
-                # Alain 9-12-2026: afgedrukte leveringsbons/werkbons ook bewaren in SERVER2012 (LEVBON/PDF, WRKBON/PDF)
-                try:
-                    shutil.copy2(pdf, archief_pdf(*archief))
-                except OSError:
-                    pass
             if st.get("pdf_openen", True) and os.path.exists(pdf):
                 open_pdf(pdf)
         return pdf, cmd

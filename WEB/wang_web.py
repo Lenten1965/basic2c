@@ -227,8 +227,7 @@ async def bestand(request):
     if not pad or not os.path.isfile(pad):
         raise web.HTTPNotFound()
     naam = os.path.basename(pad)
-    inline = naam.lower().endswith((".pdf", ".txt")) and "download" not in request.query
-    soort = "inline" if inline else "attachment"
+    soort = "inline" if naam.lower().endswith((".pdf", ".txt")) else "attachment"
     return web.FileResponse(pad, headers={"Content-Disposition": f'{soort}; filename="{naam}"'})
 
 

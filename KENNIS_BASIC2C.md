@@ -71,9 +71,11 @@ D18 VERKGR · D66 = werkplatter voor de CL-exportprogramma's.
   de formulieren.
 - Per taak dezelfde argumenten als global5: bon BNLEVC5 `/k=2 /f=2`, kopieën `/f=22`, bestelbon en
   kasverkoop `/f=2`, facturen `/f=25`, lijsten `/LC`. Nieuw blad enkel bij FF.
-- Voorlopig gaat elke afdruk als PDF naar `BASIC2C\PDF` (station `"pdf_test": true`) en wordt geopend.
-  Archief: leveringsbons `LEVBON\PDF\nnnnnn.pdf`, bestelbons `BESTELBON\PDF`, offertes `OFFERTE\PDF`,
-  rest `AFDRUKKEN\PDF\<naam>_<tijd>.pdf`.
+- Uitvoerkeuze 1=scherm 2=bestand 3=openen 4=printer blijft overal; RETURN = 4. Standaardprinter 6 = WINDOWS
+  (Preview): wangprint.py maakt een PDF (zelfde /f=, /k=, /LC) en toont hem (in de webversie in de browser).
+  Met een archief van het programma komt de PDF enkel in SERVER2012 (LEVBON\PDF\nnnnnn.pdf, BESTELBON\PDF,
+  OFFERTE\PDF, WRKBON\PDF); alle andere afdrukken in `BASIC2C\PDF\<naam>_<tijd>.pdf` (Alain, 11-12-2026).
+  Andere printers: echte WANGprint, behalve met `"pdf_test": true` (dan ook PDF).
 - Printerlijst `printers.json` komt uit PRINTERS op plat1 (niet in git: lokale gegevens).
 
 ## 4. Single user versus multi user
