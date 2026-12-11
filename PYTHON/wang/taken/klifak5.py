@@ -455,7 +455,7 @@ class Klifak5:
             return
         else:
             inverkgr._schrijf(self.d, f"A#{self.h0:05d}.json", [[0.0, 0.0, 0.0] for _ in range(98)],
-                              f"KLIFAK5: verkoopfile {self.h0} aangemaakt")
+                              f"{self.prog}: verkoopfile {self.h0} aangemaakt")
             self.h7 = 1
         self.cc[7] = self.h8 * 10 + self.h7
 
@@ -956,11 +956,14 @@ class Klifak5:
         d.hx("\f")
         self.sluit_fact()
 
+    def _overschr_leeg(self):
+        return abs(self.tt - self.b7) < .05 or self.tt < 0
+
     def overschrijving(self):
         """GEG CONVERTEREN & UITPRINTEN OVERSCHRIJVINGS FORMULIER - EUROPEES MODEL (14310)."""
         d = self.dr
         g_s = self.g_s
-        if abs(self.tt - self.b7) < .05 or self.tt < 0:
+        if self._overschr_leeg():
             a0_s = "+XXXXXXX.XX+"
             g_s = " "
         else:

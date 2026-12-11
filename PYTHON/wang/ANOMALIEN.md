@@ -35,3 +35,11 @@ vreemd of fout. Het is in Python precies zo nagebootst en wordt later één voor
 | 28 | BH 33 FAKTMND3 | controle bij GEGEVENS INBR: lijn 56 met "volgende lijn" geeft in global5 een fout (K0(57)); negatieve klantnrs worden aanvaard | invoerfout niet opgevangen |
 | 29 | BH 33 FAKTMND3 | bedrag in letters bij een negatief totaal: global5 geeft een fout (T8$(T)), Python schrijft het bedrag zonder MIN | enkel klanten met C(7)=1x |
 | 30 | BH 33 FAKTMND3 | factuurdatum = de datum van het menu (D1), niet gevraagd; bij een fout in het jaartal wordt een nieuwe datum gevraagd (in global5 geldt die daarna voor alle programma's, in Python enkel voor FAKTMND3) | bewust (COM D1) |
+| 31 | BH 34 FACTBON1 | verzamelfactuur: de naam van klant 4000 is gewijzigd en klopt niet meer met de vaste naam in het programma (N01$(1)): STOP "FOUT IN KLANTNAAM" (ook in global5); klanten die nog de oude naam dragen gaan altijd de verzamelweg op | verzamelfactuur onmogelijk tot naam of programma aangepast |
+| 32 | BH 34 FACTBON1 | verzamelfactuur: op het einde wordt klant 4000 opnieuw gelezen, een tijdens de lijnen ingegeven attestdatum (P(10)) gaat verloren | attestdatum niet bewaard |
+| 33 | BH 34 FACTBON1 | fout na een gedrukte lijn (attest, btw-code 2 met attest, >3 btw-codes, .1): de statistiek is al geschreven, het UFC-bestand blijft staan en het factuurnr wordt niet verhoogd (de volgende factuur overschrijft het) | statistieklijnen van een niet-geboekte factuur |
+| 34 | BH 34 FACTBON1 | bedrag in letters: ,10 wordt "KOMMA  TIEN" (twee spaties); negatief bedrag < 20 geeft een ERROR in global5 (Python: zonder MIN) | enkel klanten met C(7)=1x |
+| 35 | BH 34 FACTBON1 | na een volledig betaalde bon wordt G$ blanco: mededeling zonder *** bij de volgende facturen (zoals 26) | mededeling zonder sterretjes |
+| 36 | BH 34 FACTBON1 | statistiek: negatieve bedragen/aantallen worden zonder teken (PACK zonder +) bewaard | statistiek fout bij negatieve lijnen |
+| 37 | BH 34 FACTBON1 | voorlopig: enkel bons op de D1D-kopie (+ werkkopie); bons die de Python-BNLEVC5 als JSON in de werkkopie maakte worden nog niet gevonden | samenvoegen bij overstap |
+| 38 | BH 34 FACTBON1 | "ANDER BONNR ZELFDE KLANT" controleert in global5 via een FOR-lus of de bon al op de factuur staat; omgezet als "staat al in de lijst" | aanname over de Wang-FOR-lus |
