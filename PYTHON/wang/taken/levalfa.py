@@ -58,30 +58,43 @@ def _t(b):
     return b.decode("latin-1").replace("\xa0", "_").rstrip() if isinstance(b, (bytes, bytearray)) else str(b)
 
 
-def lijst(d, y0):
+def lijst_druk(d1, y0):
+    """Regels 950-1320: het printbestand (Druk) zoals global5 het schrijft (ook voor I:/platters/JJJJ)."""
+    from .uitreks5 import Druk
     a = dc("D19", "KLIENTA")
-    d1 = int(d.datum.strftime("%d%m%y"))
-    rap = Rapport("levalfa", formulier=0, kopies=1, liggend=True)
+    p_ = P_.replace("\u20ac", "\x80")
+    w = Druk()
     b, bln02 = 0, 0
     for k, n, s_, p3, o3, o4 in leveranciers(y0):
         if bln02 == 0 or bln02 >= BLN01:
             if bln02 >= BLN01:
                 bln02 = 0
-                rap.blad()
+                w.hx("\f")
             b += 1
-            rap.p("\x0eAlfab lijst leveranciers - ALAIN ")
-            rap.p("")  # PRINT HEX(0A)
-            rap.p("van levnr :" + wnum(a[6]) + "tot" + wnum(a[7]) + " Blz" + wnum(b) + " Dat: " + wnum(d1))
-            kop = tab("", 85) + "LLST F !"
-            kop = tab(kop, 94) + pu(P_, "OMZ VR JR")
-            kop = tab(kop, 110) + pu(P_, "OMZ LOP JR")
-            rap.p(kop)
-            rap.p("")
-        rap.p(tab(tab(wnum(k), 10) + _t(n[1]), 45) + _t(n[4]))
-        rap.p(pu(IMG, _t(n[2]), _t(n[3]), s_, p3, o3, o4))
-        rap.p("")  # PRINT HEX(0A)
+            w.t("\x0e").p("Alfab lijst leveranciers - ALAIN ")
+            w.hx("\n")
+            w.p("van levnr :", wnum(a[6]), "tot", wnum(a[7]), " Blz", wnum(b), " Dat: ", wnum(d1))
+            w.tab(85).t("LLST F !").tab(94).t(pu(p_, "OMZ VR JR")).tab(110).p(pu(p_, "OMZ LOP JR"))
+            w.p()
+        w.t(wnum(k)).tab(10).t(_r(n[1])).tab(45).p(_r(n[4]))
+        w.p(pu(IMG, _r(n[2]), _r(n[3]), s_, p3, o3, o4))
+        w.hx("\n")
         bln02 += 3
-    rap.blad()
+    w.hx("\f")
+    return w
+
+
+def _r(b):
+    """PRINT/PRINTUSING van een alfavariabele (bytes zoals op de Wang, zonder afsluitende spaties)."""
+    return b.decode("latin-1").rstrip(" ") if isinstance(b, (bytes, bytearray)) else str(b).rstrip(" ")
+
+
+def lijst(d, y0):
+    from ..gemeen import WangUit
+    d1 = int(d.datum.strftime("%d%m%y"))
+    w = WangUit()
+    w.stukken = [lijst_druk(d1, y0).tekst().replace("\x80", "\u20ac").replace("\xa0", "_")]
+    rap = w.rapport("levalfa", formulier=0, kopies=1, liggend=True)
     return rap
 
 

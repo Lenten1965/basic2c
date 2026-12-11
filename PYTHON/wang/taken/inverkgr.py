@@ -38,6 +38,8 @@ P02 = "#####.######### ######################### ######################### #####
 P3 = " ## #################### ######### -###,###.##  -###,###.## ##.###!## #################### ######### -###,###.##  -###,###.## ##.###"
 P4 = " ## #################### #########  -###,###.##  -###,###.## !## #################### #########  -###,###.##  -###,###.##"
 S0 = 1240
+MT = "\x80"
+L0 = "-" * 63
 
 
 MAP = os.path.join(WERK, "verkoop")
@@ -106,10 +108,14 @@ def _jaren():
     return jr % 2, 1 - jr % 2  # index vorig, lopend (A8(MOD(jr,2)+1) / A8(2-MOD(jr,2)))
 
 
-def job4(k2, k3, y9):
+def job4_druk(k2, k3, y9, d1):
+    """PRINTEN ZAKENCIJFERS (2820-3360): het printbestand (Druk) zoals global5 het schrijft."""
+    from ..gemeen import cnv, pus, wnum
+    from .uitreks5 import Druk
     a = groepen()
-    iv, il = _jaren()
-    r = Rapport(f"ZAKENC{k2}")
+    iv, il = d1 % 100 % 2, 1 - d1 % 100 % 2
+    d = Druk()
+    lb1, lb2 = MT + "  VORIG JR ", MT + "  LOP JR  "
     for k1 in range(k2, k3 + 1):
         k = Z5._klant(k1)
         if not k or pointer(k) != 1:
@@ -120,35 +126,52 @@ def job4(k2, k3, y9):
         v = verkoopfile(k["K7"])
         if v is None:
             continue
-        r.p(f"VOORTVERKOPERS - {dt.date.today():%d%m%y}")
-        r.p("")
-        r.p(pu(P02, k["K"], k["N"][1], k["N"][2], k["N"][3][:25], s1[3], s1[4]))
-        r.p("-" * 160)
+        n = [None] + [x.decode("latin-1") if isinstance(x, (bytes, bytearray)) else str(x) for x in k["N"][1:]]
+        d.p("VOORTVERKOPERS - ALAIN -", wnum(d1))
+        d.hx("\n")
+        d.p(pus(P02, k["K"], n[1], n[2], n[3][:25], s1[3], s1[4]))
+        d.p(L0 + L0)
         if y9 == 1:
-            r.p(pu(P3, "NR", "ARTIKELGROEPEN", "LIJSTNRS", "E VORIG JR", "E LOP JR", "CD", "NR", "ARTIKELGROEPEN",
-                   "LIJSTNRS", "E VORIG JR", "E LOP JR", "CD"))
+            d.p(pu(P3, "NR", "ARTIKELGROEPEN", "LIJSTNRS", lb1, lb2, "CD", "NR", "ARTIKELGROEPEN", "LIJSTNRS", lb1,
+                   lb2, "CD"))
         else:
-            r.p(pu(P4, "NR", "ARTIKELGROEPEN", "LIJSTNRS", "E VORIG JR", "E LOP JR", "NR", "ARTIKELGROEPEN",
-                   "LIJSTNRS", "E VORIG JR", "E LOP JR"))
-        r.p("")
+            d.p(pu(P4, "NR", "ARTIKELGROEPEN", "LIJSTNRS", lb1, lb2, "NR", "ARTIKELGROEPEN", "LIJSTNRS", lb1, lb2))
+        d.hx("\n")
         t6 = t7 = 0
         for i in range(49):
             a8, a7 = v[i], v[i + 49]
             g1, g2 = a[i].ljust(35), a[i + 49].ljust(35)
-            t6 += a8[iv] + a7[iv]
-            t7 += a8[il] + a7[il]
-            if y9 == 1:
-                r.p(pu(P3, i + 1, g1[:25], g1[25:35], a8[iv], a8[il], _cd(a8[2]), i + 50, g2[:25], g2[25:35],
-                       a7[iv], a7[il], _cd(a7[2])))
-            else:
-                r.p(pu(P4, i + 1, g1[:25], g1[25:35], a8[iv], a8[il], i + 50, g2[:25], g2[25:35], a7[iv], a7[il]))
-        r.p("")
+            a5 = [a8[iv], a8[il], a7[iv], a7[il]]
+            t6 += a5[0] + a5[2]
+            t7 += a5[1] + a5[3]
+            if y9 != 1:
+                d.p(pu(P4, i + 1, g1[:25], g1[25:35], a5[0], a5[1], i + 50, g2[:25], g2[25:35], a5[2], a5[3]))
+                continue
+            cd = []
+            for x, img in ((a8[2], "#.###"), (a7[2], "#.##")):
+                if int(x) == 9:
+                    p = int(x % 1 * 100 + 1e-9)
+                    cd.append("P" + str(p if 0 <= p <= 6 else 0))
+                else:
+                    cd.append("C" + cnv(x, img))
+            d.p(pu(P3, i + 1, g1[:25], g1[25:35], a5[0], a5[1], cd[0], i + 50, g2[:25], g2[25:35], a5[2], a5[3],
+                   cd[1]))
+        d.hx("\n")
         if y9 == 1:
-            r.p(pu(P3, " ", " ", " ", " ", " ", " ", " ", "TOTALEN :", "E", t6, t7, " "))
+            d.p(pu(P3, " ", " ", " ", " ", " ", " ", " ", "TOTALEN :", MT, round(t6, 2), round(t7, 2), " "))
         else:
-            r.p(pu(P4, " ", " ", " ", " ", " ", " ", "TOTALEN :", "E", t6, t7))
-        r.p("\f")
-    return r
+            d.p(pu(P4, " ", " ", " ", " ", " ", " ", "TOTALEN :", MT, round(t6, 2), round(t7, 2)))
+        d.hx("\f")
+    return d
+
+
+def job4(k2, k3, y9, d1=None):
+    from ..gemeen import WangUit
+    if d1 is None:
+        d1 = int(dt.date.today().strftime("%d%m%y"))
+    w = WangUit()
+    w.stukken = [job4_druk(k2, k3, y9, d1).tekst().replace("\x80", "\u20ac")]
+    return w.rapport(f"ZAKENC{k2}")
 
 
 def job5(k2, k3, met_pointer=True):
@@ -950,7 +973,7 @@ def start(t, d):
                 t.at(14, 0)
                 y9 = t.getal("UITPRINTEN MET PRIJSCOEFF. (JA=1 /NEE=RETURN) : ", 1, "", leeg=2)
                 t.at(16, 0).p("BEZIG ...")
-                rap = job4(b[0], b[1], y9)
+                rap = job4(b[0], b[1], y9, int(d.datum.strftime("%d%m%y")))
             else:
                 t.at(16, 0).p("BEZIG ...")
                 rap = job5(b[0], b[1], j0 == 5)
