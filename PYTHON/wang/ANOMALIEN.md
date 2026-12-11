@@ -43,3 +43,10 @@ vreemd of fout. Het is in Python precies zo nagebootst en wordt later één voor
 | 36 | BH 34 FACTBON1 | statistiek: negatieve bedragen/aantallen worden zonder teken (PACK zonder +) bewaard | statistiek fout bij negatieve lijnen |
 | 37 | BH 34 FACTBON1 | voorlopig: enkel bons op de D1D-kopie (+ werkkopie); bons die de Python-BNLEVC5 als JSON in de werkkopie maakte worden nog niet gevonden | samenvoegen bij overstap |
 | 38 | BH 34 FACTBON1 | "ANDER BONNR ZELFDE KLANT" controleert in global5 via een FOR-lus of de bon al op de factuur staat; omgezet als "staat al in de lijst" | aanname over de Wang-FOR-lus |
+| 39 | BH 35 NEWFLOP5 | als een zone als afgewerkt geboekt wordt (na het verwerken of met job 4) komt de eindopname (met "1" vooraan) op de plaats van de beginopname; job 4 toont daardoor geen datum | beginopname van de zone kwijt |
+| 40 | BH 35 NEWFLOP5 | betaling via OGM: het klantnummer uit de OGM wordt niet vergeleken met de klant van de factuur (alleen bij een manueel ingegeven factuurnr) | OGM met fout klantnr toch geboekt |
+| 41 | BH 35 NEWFLOP5 | na een manueel geboekte betaling worden de opnames 2.3/3.1/3.2 van die betaling niet gewist (S7 blijft 0) | blijven op de lijst staan |
+| 42 | BH 35 NEWFLOP5 | zoeken op naam (KL=1): global5 leest KLIKEY nog als 12-byte sleutels (oud formaat, X=0 tekens) en vindt zo niets bruikbaars; Python zoekt met de huidige sleutels zoals ZOEKKL5 | afwijking: zoeken werkt (enkel tonen) |
+| 43 | BH 35 NEWFLOP5 | na "DISPLAY CODA FILE" of een verwerkt bestand blijft Y2$ op de bestandsnaam: RETURN zoekt dan het volgende nummer (CODAnnn+1) i.p.v. de lijst; CODA99.COD + 1 wordt "CODA100COD" | onverwachte "GEEN CODA-BESTAND MEER" |
+| 44 | BH 35 NEWFLOP5 | blijft er een betaling onverwerkt, dan vraagt RETURN bij "GEGEVENS NU VERWERKEN" telkens opnieuw alle open betalingen (lus tot LATER=1) | enkel bediening |
+| 45 | BH 35 NEWFLOP5 | "FACTUUR NIET VAN KLIENT" / foute betaling: de klant wordt toch weggeschreven met CHANGE | onnodige wijziging |
