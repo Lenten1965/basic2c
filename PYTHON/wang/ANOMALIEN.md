@@ -27,3 +27,11 @@ vreemd of fout. Het is in Python precies zo nagebootst en wordt later één voor
 | 20 | BH 32 KLIFAK5 | tekstlijnen (LINPUT -) en verkoopcode blijven staan van de vorige lijn en de vorige factuur | snel invoeren, maar ook oude tekst als je niet wist |
 | 21 | BH 32 KLIFAK5 | "1000" in letters wordt "EEN DUIZEND" (de tak "DUIZEND" alleen is onbereikbaar) | tekst op de factuur |
 | 22 | BH 32 KLIFAK5 | afwijking: "ANDERE PRINTER=-1" vraagt enkel opnieuw (alles naar PDF); een nieuwe verkoopfile komt in de werkkopie (zoals INVERKGR) | bewust |
+| 23 | BH 33 FAKTMND3 | het deel "DOORREKENEN KOSTEN" (KOSTFAKA) is onbereikbaar: Y0=1 springt altijd naar de maandelijkse facturen | niet omgezet, zoals global5 |
+| 24 | BH 33 FAKTMND3 | een wijziging van aantal/tekst/prijs/btw tijdens het factureren wordt blijvend in FAKGEGE bewaard | de volgende keer weer die waarde |
+| 25 | BH 33 FAKTMND3 | een vervolglijn overslaan (0) gebruikt het "volgende lijn"-veld van die overgeslagen lijn; een vervolglijn die nog niet vervalt wordt overgeslagen en de volgende vervallen lijn (ook van een andere klant) komt op dezelfde factuur | lijn op de verkeerde factuur mogelijk |
+| 26 | BH 33 FAKTMND3 | na een factuur met totaal (bijna) 0 wordt G$ blanco: de mededeling van de volgende facturen in dezelfde ronde staat zonder *** | mededeling zonder sterretjes |
+| 27 | BH 33 FAKTMND3 | meer dan 3 btw-codes op één factuur: STOP in global5; Python toont de melding en stopt de ronde | factuur half afgewerkt |
+| 28 | BH 33 FAKTMND3 | controle bij GEGEVENS INBR: lijn 56 met "volgende lijn" geeft in global5 een fout (K0(57)); negatieve klantnrs worden aanvaard | invoerfout niet opgevangen |
+| 29 | BH 33 FAKTMND3 | bedrag in letters bij een negatief totaal: global5 geeft een fout (T8$(T)), Python schrijft het bedrag zonder MIN | enkel klanten met C(7)=1x |
+| 30 | BH 33 FAKTMND3 | factuurdatum = de datum van het menu (D1), niet gevraagd; bij een fout in het jaartal wordt een nieuwe datum gevraagd (in global5 geldt die daarna voor alle programma's, in Python enkel voor FAKTMND3) | bewust (COM D1) |

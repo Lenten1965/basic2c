@@ -125,7 +125,7 @@ def letters(t_, e_s=E_S):
         elif t9[4] == 1:
             uit.append(T6_S[2])
         elif t9[5] != 0:
-            uit.append(T7_S[t9[5]] + T6_S[2])
+            uit.append(" " + T7_S[t9[5]] + T6_S[2])
         elif t9[6] != 0:
             uit.append(T6_S[2])
         if t9[3] != 0:
@@ -172,6 +172,9 @@ class Fdruk(Druk):
 
 
 class Klifak5:
+    prog = "KLIFAK5"
+    reclame_kol = 10
+
     def __init__(self, t, d1, d=None):
         self.t, self.d1, self.d = t, d1, d
         self.h = {}
@@ -183,7 +186,7 @@ class Klifak5:
 
     def ch(self, n5, n6, sleutel):
         if self.h.get(sleutel) != n6:
-            change(n5, n6, "KLIFAK5")
+            change(n5, n6, self.prog)
             self.h[sleutel] = n6
 
     # ------------------------------------------------------------------ vaste gegevens
@@ -211,7 +214,7 @@ class Klifak5:
         t = self.t
         while True:
             self.r0 = self.y9 = 0
-            t.at(15, 10)
+            t.at(15, self.reclame_kol)
             y9 = t.getal("FACTUUR MET BOODSCHAP (JA=1 / NEE=RETURN / ANDERE PRINTER=-1) : ", 3, leeg=0)
             if not isinstance(y9, (int, float)):
                 continue
@@ -320,7 +323,7 @@ class Klifak5:
         return q9
 
     def stat_bewaar(self):
-        schrijf_dc("D19", "STAT", [float(x) for x in self.a[1:56]] + list(self.a_s), "KLIFAK5 STAT")
+        schrijf_dc("D19", "STAT", [float(x) for x in self.a[1:56]] + list(self.a_s), f"{self.prog} STAT")
 
     # ------------------------------------------------------------------ klant
     def klant(self):
@@ -476,7 +479,7 @@ class Klifak5:
         w[5] = pack(s[1:7], 9, True)
         w[6] = pack(self.p[1:11], 6)
         w[7] = pack(self.cc[1:9], 2)
-        schrijf_da("D19", self.L, w, f"KLIFAK5 klant {int(self.K)}")
+        schrijf_da("D19", self.L, w, f"{self.prog} klant {int(self.K)}")
         self.ch(9, self.L, "klant")
 
     # ------------------------------------------------------------------ factuurtekst
@@ -562,7 +565,7 @@ class Klifak5:
             p0 = [self.c * 10 ** 5 + self.f0, p3, self.a[6], 0]
         p0[1] = round(p0[1] * 100)
         w[sl] = pack(p0, 8)
-        schrijf_da("D24", sec, w, f"KLIFAK5 stat fact {self.f0}")
+        schrijf_da("D24", sec, w, f"{self.prog} stat fact {self.f0}")
         self.ch(60, sec, "stat0")
         self.a[2] += 1
         if not self.a[2] < self.a[3]:
@@ -594,7 +597,7 @@ class Klifak5:
                 else:
                     p2[3] = 0
             w[5 + sl] = pack(p2[1:4], 8)
-            schrijf_da("D25", sec, w, f"KLIFAK5 stat tekst fact {self.f0}")
+            schrijf_da("D25", sec, w, f"{self.prog} stat tekst fact {self.f0}")
             self.ch(60, sec, "stat1")
             self.a[6] += 1
             if not self.a[6] < self.a[7]:
@@ -616,7 +619,7 @@ class Klifak5:
             p0[3] = abs(p0[3])
         p0[3] = round(p0[3] * 100)
         w[sl] = pack(p0, 8)
-        schrijf_da("D24", sec, w, f"KLIFAK5 stat korting fact {self.f0}")
+        schrijf_da("D24", sec, w, f"{self.prog} stat korting fact {self.f0}")
         self.ch(60, sec, "stat0")
 
     # ------------------------------------------------------------------ factuur ingeven
@@ -1022,7 +1025,7 @@ class Klifak5:
         f0 = self.f0
         l2, l6, w, fu1, fu2 = self.lees_ufact(self.p[3])
         fu1[6] = f0
-        self.schrijf_ufact(l2, l6, w, fu1, fu2, f"KLIFAK5 vorige fact {int(self.p[3])} -> {f0}")
+        self.schrijf_ufact(l2, l6, w, fu1, fu2, f"{self.prog} vorige fact {int(self.p[3])} -> {f0}")
         f1 = [None, self.e02[1], self.e02[2], self.e02[3], round(self.tt - self.b7, 10), self.tt, self.b7, 0,
               self.kc0]
         l2, l6, w, _, _ = self.lees_ufact(f0)
@@ -1035,7 +1038,7 @@ class Klifak5:
         fu2[1], fu2[2], fu2[3], fu2[4], fu2[6] = f1[1], f1[2], f1[3], f1[8], f1[4]
         for u in (1, 2, 3, 4, 6):
             fu2[u] = round(fu2[u] * 100)
-        self.schrijf_ufact(l2, l6, w, fu1, fu2, f"KLIFAK5 factuur {f0}")
+        self.schrijf_ufact(l2, l6, w, fu1, fu2, f"{self.prog} factuur {f0}")
         s2 = [None, self.t1, round(self.b08 + self.b09, 10), round(self.tt - self.b7, 10)]
         if self.e4 != E1:
             s2 = [None] + [(_e2b(x) if self.e4 == 0 else _b2e(x)) for x in s2[1:]]
@@ -1061,7 +1064,7 @@ class Klifak5:
             n = int(self.fe[1])
             self.fe[(n - 1) * 2], self.fe[(n - 1) * 2 + 1] = float(int(self.K)), float(f0)
             self.fe[1] = float(n + 1)
-            schrijf_dc("D18", "FACMAIL", self.fe, f"KLIFAK5 FACMAIL {int(self.K)} fact {f0}")
+            schrijf_dc("D18", "FACMAIL", self.fe, f"{self.prog} FACMAIL {int(self.K)} fact {f0}")
         mb2 = f1[5]
         while True:
             if abs(mb2) > 99999.99:
@@ -1073,10 +1076,10 @@ class Klifak5:
             if mb1 == 0:
                 break
             mb2 = mb1
-        schrijf_dc("D18", self.b_naam, [float(x) for x in self.z[1:41]], f"KLIFAK5 {self.b_naam}")
+        schrijf_dc("D18", self.b_naam, [float(x) for x in self.z[1:41]], f"{self.prog} {self.b_naam}")
         self.f0 = f0 = f0 + 1
         self.u[27] = float(self.f9 * 10 ** 5 + f0)
-        schrijf_dc("D23", self.m_s, self.u, f"KLIFAK5 {self.m_s} teller {f0}")
+        schrijf_dc("D23", self.m_s, self.u, f"{self.prog} {self.m_s} teller {f0}")
         if f0 < self.f9:
             return True
         self.fout_boek()
@@ -1091,7 +1094,7 @@ class Klifak5:
         x = [z[3], self.f0, self.d2, x4, round(x5 * 100), D9]
         z[3] += 1
         w[l7] = pack(x, 7, True)
-        schrijf_da("D18", l4, w, f"KLIFAK5 {self.b_naam} lijn {int(x[0])}")
+        schrijf_da("D18", l4, w, f"{self.prog} {self.b_naam} lijn {int(x[0])}")
         self.ch(8, l4, "fin")
 
     # ------------------------------------------------------------------ einde
