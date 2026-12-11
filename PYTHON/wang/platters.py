@@ -144,6 +144,33 @@ def schrijf_da(dev, sector, velden, reden=""):
     d.log(f"{dev} sector {sector} bewaard {reden}".rstrip())
 
 
+def schrijf_da_reeks(dev, records, reden=""):
+    """Meerdere DATA SAVE DA T#x,(sector) velden na elkaar, in één keer naar de overlay.
+    records: [(sector, velden), ...]; zelfde regels als schrijf_da."""
+    from .data import data
+    dev = dev.upper()
+    d = data()
+    with d.schrijfslot():
+        plat = open_platter(dev)
+        ov = dict(plat.overlay)
+        for sector, velden in records:
+            try:
+                _, secs = plat.ruwe_velden(sector)
+                oud = [ov.get(x) or plat.sector(x) for x in secs]
+            except ValueError:
+                oud = []
+            nieuw = record_sectoren(velden, oud)
+            if oud and len(nieuw) != len(oud):
+                raise ValueError(f"{dev} sector {sector}: record past niet ({len(nieuw)} i.p.v. {len(oud)} sectoren)")
+            for i, b in enumerate(nieuw):
+                ov[sector + i] = b
+        config.schrijf_json(overlay_pad(dev), {str(k): v.hex() for k, v in sorted(ov.items())})
+        _ververs_overlay(dev, plat)
+    from . import relaties
+    relaties.vergeet_cache()
+    d.log(f"{dev} {len(records)} records bewaard {reden}".rstrip())
+
+
 def kopie_nemen(devs, datum=None, melding=print):
     """Kopieert live platters (alleen lezen) naar BACKUP. Bestaande kopie van vandaag wordt vervangen."""
     datum = datum or dt.date.today().isoformat()

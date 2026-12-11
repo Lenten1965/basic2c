@@ -12,7 +12,6 @@ Zoals global5 (S0=1 nieuwe structuur, NEW=1 PAYNEW, Y03=3 betalen met overzichts
     onkostenrekening 26.
 Alles in de werkkopie; het bezet zetten van dagboek, PAYNEW en leverancier wordt niet nagebootst.
 """
-import re
 
 from ..gemeen import druk_return, lever_af, pu, wnum
 from ..platters import open_platter, schrijf_da, schrijf_dc
@@ -26,26 +25,7 @@ E2 = 2
 D9 = 1
 E_S = "EURO"
 P1_S = "E-###,###.##"
-
-
-def _b1_s():
-    """B1$() (regel 0460 van BETINKY1): de eigen rekeningnummers, gelezen uit de lokale global5-bron
-    (SRC/D52/BETINKY1.TXT) zodat ze niet in de code staan."""
-    import os
-    b1 = {1: " " * 14, 3: " " * 14, 7: " " * 14}
-    pad = os.path.join(os.path.dirname(__file__), "..", "..", "..", "SRC", "D52", "BETINKY1.TXT")
-    try:
-        with open(pad, encoding="latin-1") as f:
-            for r in f:
-                if r.startswith("0460 "):
-                    for k, v in re.findall(r'B1\$\((\d)\)="([^"]*)"', r):
-                        b1[int(k)] = v
-    except OSError:
-        pass
-    return b1
-
-
-B1_S = _b1_s()
+B1_S = {1: " " * 14, 2: "BE90 2800 5596 8532", 3: " " * 14, 7: " " * 14}
 Z_S = [None, "lev bestaat niet meer", "leverancier failliet", "korting niet gekend", "bet normaal 30 dagen",
        " % contante betaling", "NOOIT KORTING", "BETALING 30 DAGEN"]
 I8000 = "% ###### ! #################### ! #,###,###.## !"[2:]

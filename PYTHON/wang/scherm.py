@@ -181,9 +181,11 @@ class Terminal:
             return "".join(c for c, _ in self.cel[r])
 
     # ---------------------------------------------------------------- invoer
-    def invoer(self, prompt=None, lengte=None, voorstel=""):
+    def invoer(self, prompt=None, lengte=None, voorstel="", schaduw=""):
         """INPUT / LINPUT: wacht op een regel van het toetsenbord.
-        Geeft de tekst terug (zonder afsluitende spaties) of 'F1'..'F12' / 'ESC' voor een functietoets."""
+        Geeft de tekst terug (zonder afsluitende spaties) of 'F1'..'F12' / 'ESC' voor een functietoets.
+        schaduw: tekst die in het veld blijft staan tot de eerste toets (zoals de Wang-ingaveloop, waar de
+        huidige waarde zichtbaar blijft); RETURN zonder iets te typen geeft dan "" terug."""
         if prompt is not None:
             self.p(prompt)
         with self.lock:
@@ -192,6 +194,7 @@ class Terminal:
             self.inv_r, self.inv_k = self.r, self.k
             self.inv_max = min(lengte, KOLOMMEN - self.k)
             self.inv_tekst = voorstel
+            self.inv_schaduw = schaduw or ""
             self._toon_invoer()
             self.invoer_actief = True
             self.vuil = True
@@ -237,8 +240,9 @@ class Terminal:
                 self.at(r, k, len(prompt or "") + lengte)
 
     def _toon_invoer(self):
+        tekst = self.inv_tekst or getattr(self, "inv_schaduw", "")
         for i in range(self.inv_max):
-            ch = self.inv_tekst[i] if i < len(self.inv_tekst) else " "
+            ch = tekst[i] if i < len(tekst) else " "
             if self.inv_k + i < KOLOMMEN:
                 self.cel[self.inv_r][self.inv_k + i] = (ch, NORMAAL)
 
