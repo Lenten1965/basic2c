@@ -29,8 +29,37 @@ WANGPRINT_STANDAARD = r"C:\Program Files\Dhollander\WANGprint\WANGprint.exe"
 # WANGprint 3 (Python) zit mee in BASIC2C\WANGPRINT: gebruikt als WANGprint.exe op deze PC ontbreekt
 # (autonome kopie op USB / andere PC) en voor de PDF-teststand.
 WANGPRINT_PY = os.path.join(config.BRON_MAP, "WANGPRINT", "wangprint.py")
-PDF_MAP = os.path.join(config.BRON_MAP, "PDF")
 PREVIEW, EMAIL = 6, 4
+# Alain 10-12-2026: voorlopig geen keuze scherm/bestand/printer en geen printernummer meer: elke afdruk gaat
+# met wangprint.py naar een PDF, die meteen opent in de standaard pdf-lezer en bewaard wordt in de map
+# Documenten van het toestel (plus de kopie in SERVER2012). Terug naar de keuzes: ALLES_PDF = False.
+ALLES_PDF = True
+
+
+def documenten_map():
+    """De standaard map Documenten van het toestel (Windows: ook als die verplaatst is, bv. naar OneDrive)."""
+    if sys.platform == "win32":
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                                r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders") as k:
+                pad = os.path.expandvars(winreg.QueryValueEx(k, "Personal")[0])
+            if os.path.isdir(pad):
+                return pad
+        except OSError:
+            pass
+    else:
+        try:
+            pad = subprocess.run(["xdg-user-dir", "DOCUMENTS"], capture_output=True, text=True, timeout=5).stdout.strip()
+            if pad and os.path.isdir(pad) and pad != os.path.expanduser("~"):
+                return pad
+        except (OSError, subprocess.SubprocessError):
+            pass
+    pad = os.path.join(os.path.expanduser("~"), "Documents")
+    return pad if os.path.isdir(pad) else os.path.expanduser("~")
+
+
+PDF_MAP = documenten_map() if ALLES_PDF else os.path.join(config.BRON_MAP, "PDF")
 
 
 def _uit_d11():
@@ -116,7 +145,9 @@ def opdracht(bestand, nr, formulier=0, kopies=1, breed=False):
         cmd.append("?")  # voorbeeld op het scherm
     else:
         cmd += [f"/p=1{pr['lade']}", f"/pn={pr['windowsnaam']}"]
-    if breed:
+    if breed in ("LS", "/LS"):
+        cmd.append("/LS")  # zoals LS01$=" /LS" in het global5-programma
+    elif breed:
         cmd.append("/LC")  # A4 liggend/compact (Courier 8) voor lijnen breder dan 80
     return cmd
 
@@ -197,7 +228,7 @@ def archief_pdf(map_, naam):
 def _start(pad, nr, formulier, kopies, breed, uitvoeren, archief=None):
     cmd = opdracht(pad, nr, formulier, kopies, breed=breed)
     st = config.station()
-    if st.get("pdf_test"):
+    if ALLES_PDF or st.get("pdf_test"):
         # TESTSTAND (station-instelling "pdf_test": true): niet afdrukken, maar met WANGprint 3 (Python)
         # dezelfde commandline uitvoeren met /pdf= -> BASIC2C\PDF\<naam>_<tijd>.pdf
         os.makedirs(PDF_MAP, exist_ok=True)
@@ -217,7 +248,7 @@ def _start(pad, nr, formulier, kopies, breed, uitvoeren, archief=None):
                     shutil.copy2(pdf, archief_pdf(*archief))
                 except OSError:
                     pass
-            if st.get("pdf_openen", True) and os.path.exists(pdf):
+            if (ALLES_PDF or st.get("pdf_openen", True)) and os.path.exists(pdf):
                 open_pdf(pdf)
         return pdf, cmd
     if uitvoeren:

@@ -9,12 +9,17 @@ Wordt stap per stap gestart door het Wang-programma CL-B2C (menu MENU.MN, nr 35
     python vernieuwdata.py E FACT     export facturen (CL-UFACT/CL-IFACT)
     python vernieuwdata.py E STOCK    export stocklijsten en "0000" (CL-STOCK/CL-ART0)
     python vernieuwdata.py E CSV      TSV -> EXPORT\uit (cl_lees + cl_lees_stock)
-    python vernieuwdata.py S 3 8      serverbestanden, deel 3 van 8 (robocopy /MIR per map)
+    python vernieuwdata.py S 3 8      serverbestanden, deel 3 van 8 (robocopy /E per map: enkel nieuwe/gewijzigde)
+    python vernieuwdata.py A PI       kopie naar de Pi (B: of \\10.0.1.148\basic2c): SERVER2012 vanaf \\Server2012,
+                                      daarna BACKUP en EXPORT van deze PC. Niet bereikbaar = overgeslagen.
+    python vernieuwdata.py A STICK    idem naar de USB-stick G:\BASIC2C (als die ingeplugd is)
     python vernieuwdata.py W          werkkopie (wijzigingen op de kopie) naar OUD\, cache weg
     python vernieuwdata.py K          klaar: datum in BACKUP\LAATSTE_ACTUALISATIE.TXT
 
 ALLEEN LEZEN op de live platters en de server: er wordt enkel gekopieerd naar BASIC2C.
 Elke stap schrijft in BASIC2C\ACTUALISEREN.LOG. Afsluitcode 0 = gelukt, anders fout.
+De lijst van de gekopieerde bestanden van de laatste actualisatie staat in BASIC2C\GEKOPIEERD.TXT
+(wordt bij stap S 1 opnieuw begonnen: enkel de laatste lijst blijft bewaard).
 """
 import datetime as dt
 import glob
@@ -36,7 +41,12 @@ LOG = os.environ.get("B2C_LOG") or os.path.join(BASIS, "ACTUALISEREN.LOG")
 EXPORT = os.environ.get("B2C_EXPORT") or os.path.join(BASIS, "EXPORT")
 SERVER_LIVE = r"\\Server2012\Boekhouding\global_data"
 SERVER_KOPIE = os.path.join(BASIS, "SERVER2012", "Boekhouding", "global_data")
-EIGEN_PDF = {"LEVBON", "WRKBON"}  # + mappen die enkel in de kopie bestaan (AFDRUKKEN, BESTELBON, OFFERTE) worden overgeslagen  # mappen waarin BASIC2C zelf PDF bewaart (Alain, 9-12-2026)
+LIJST = os.path.join(BASIS, "GEKOPIEERD.TXT")  # gekopieerde bestanden, enkel de laatste actualisatie
+# Extra kopieën (Alain, 10-12-2026). Aan te passen in PYTHON\instellingen.json: "kopie_pi", "kopie_stick".
+DOELEN = {"PI": ["B:\\", r"\\10.0.1.148\basic2c"], "STICK": [r"G:\BASIC2C"]}
+# Alleen nieuwe of gewijzigde bestanden; niets wissen in het doel (de PDF's van BASIC2C in LEVBON\PDF, ...
+# blijven staan). /FFT: tijden op 2 s nauwkeurig (USB-stick FAT/exFAT en Samba).
+ROBO = ["/R:1", "/W:1", "/MT:16", "/NP", "/NDL", "/NJH", "/NJS", "/FP", "/XJ", "/FFT"]
 
 
 def log(tekst):
@@ -46,8 +56,15 @@ def log(tekst):
         f.write(regel + "\n")
 
 
+# Platters die met een stap van CL-B2C mee gekopieerd worden (zonder het Wang-programma te wijzigen):
+# D27 = extra info huidige bewoners (gsm), nodig voor BH 16 sorteren klanten (HAALKLI1).
+MEE = {"D29": ["D27"]}
+
+
 def platter(dev):
     dev = dev.upper()
+    for extra in MEE.get(dev, []):
+        platter(extra)
     oud = [p for p in glob.glob(os.path.join(platters.BACKUP, f"*_{dev}_*.BS2"))
            if "voor" not in os.path.basename(p).lower()]
     nieuw = platters.kopie_nemen([dev], melding=log)
@@ -126,34 +143,79 @@ def _fact(c):
                                "BTW_NIETAFTREK", "BTW_VERWORPEN", "SALDO", "FI2_11", "FI2_12", "LEVFACTNR", "FI2_14"], bed)
 
 
-def server(deel, delen):
-    deel, delen = int(deel), int(delen)
-    mappen = sorted(d for d in os.listdir(SERVER_KOPIE) if os.path.isdir(os.path.join(SERVER_KOPIE, d)))
-    mijn = mappen[deel - 1::delen]
+def robocopy(bron, doel, *extra):
+    """robocopy met de lijst van gekopieerde bestanden achteraan in GEKOPIEERD.TXT. Geeft True als gelukt."""
+    with open(LIJST, "a", encoding="cp1252", errors="replace") as f:
+        f.write(f"\n=== {bron} -> {doel}  ({dt.datetime.now():%d-%m-%Y %H:%M})\n")
+    r = subprocess.run(["robocopy", bron, doel, *extra, *ROBO, "/LOG+:" + LIJST, "/TEE"])
+    if r.returncode >= 8:
+        log(f"  robocopy {bron} -> {doel}: afsluitcode {r.returncode}")
+        return False
+    return True
+
+
+def server_mappen():
+    """De mappen van global_data die in de SERVER2012-kopie van deze PC staan (dezelfde keuze voor alle doelen)."""
+    return sorted(d for d in os.listdir(SERVER_KOPIE) if os.path.isdir(os.path.join(SERVER_KOPIE, d)))
+
+
+def server_naar(mappen, doel_basis):
+    """Kopieert de gekozen mappen van \\Server2012 naar <doel_basis>, enkel nieuwe of gewijzigde bestanden."""
     fouten = []
-    for m in mijn:
+    for m in mappen:
         bron = os.path.join(SERVER_LIVE, m)
         if not os.path.isdir(bron):
-            continue  # map bestaat enkel in BASIC2C (bv. AFDRUKKEN met PDF's): niet spiegelen
+            continue  # map bestaat enkel in BASIC2C (bv. AFDRUKKEN met PDF's)
         try:
             os.listdir(bron)
         except PermissionError:
             log(f"server {m}: GEEN TOEGANG tot de servermap, de vorige kopie blijft staan")
             continue
-        log(f"server {m} ...")
-        doel = os.path.join(SERVER_KOPIE, m)
-        # PDF's van afdrukken in BASIC2C (LEVBON/PDF, WRKBON/PDF) bestaan niet op J: en mogen niet weg
-        eigen = [os.path.join(doel, "PDF")] if m.upper() in EIGEN_PDF else []
-        r = subprocess.run(["robocopy", bron, doel,
-                            "/MIR", "/R:1", "/W:1", "/MT:16", "/NP", "/NFL", "/NDL", "/XJ"]
-                           + (["/XD"] + eigen if eigen else []))
-        if r.returncode >= 8:
-            log(f"server {m}: robocopy afsluitcode {r.returncode}")
+        log(f"server {m} -> {doel_basis} ...")
+        if not robocopy(bron, os.path.join(doel_basis, m), "/E"):
             fouten.append(m)
-        else:
-            log(f"server {m} klaar (robocopy {r.returncode})")
+    return fouten
+
+
+def server(deel, delen):
+    deel, delen = int(deel), int(delen)
+    if deel == 1:  # begin van een nieuwe actualisatie: enkel de laatste lijst bewaren
+        with open(LIJST, "w", encoding="cp1252", errors="replace") as f:  # zelfde codering als robocopy /LOG
+            f.write(f"GEKOPIEERDE BESTANDEN - actualisatie van {dt.datetime.now():%d-%m-%Y %H:%M}\n")
+    fouten = server_naar(server_mappen()[deel - 1::delen], SERVER_KOPIE)
     if fouten:
         raise RuntimeError("robocopy mislukt voor " + ", ".join(fouten))
+
+
+def doel_van(naam):
+    """Eerste bereikbare map voor PI of STICK, of None."""
+    from wang import config
+    kand = config.INSTELLINGEN.get(f"kopie_{naam.lower()}") or DOELEN[naam]
+    for d in [kand] if isinstance(kand, str) else kand:
+        try:
+            if os.path.isdir(d):
+                return d
+        except OSError:
+            pass
+    return None
+
+
+def kopie(naam):
+    """Stap A PI / A STICK: SERVER2012 vanaf \\Server2012, dan de databestanden van deze PC."""
+    naam = naam.upper()
+    doel = doel_van(naam)
+    if not doel:
+        log(f"kopie {naam}: niet bereikbaar ({', '.join(DOELEN[naam])}) - overgeslagen")
+        return
+    log(f"kopie {naam} naar {doel}")
+    fouten = server_naar(server_mappen(), os.path.join(doel, "SERVER2012", "Boekhouding", "global_data"))
+    # BACKUP en EXPORT zijn zuivere kopieën: spiegelen, zodat oude platter-kopieën ook daar verdwijnen
+    for m in ("BACKUP", "EXPORT"):
+        log(f"{m} -> {doel} ...")
+        if not robocopy(os.path.join(BASIS, m), os.path.join(doel, m), "/MIR"):
+            fouten.append(m)
+    if fouten:
+        raise RuntimeError(f"kopie {naam}: robocopy mislukt voor " + ", ".join(fouten))
 
 
 def werkkopie():
@@ -191,6 +253,8 @@ def main(args):
             export(args[1])
         elif stap == "S":
             server(args[1], args[2])
+        elif stap == "A":
+            kopie(args[1])
         elif stap == "W":
             werkkopie()
         elif stap == "K":

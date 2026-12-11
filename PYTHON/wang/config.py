@@ -98,6 +98,12 @@ STATION_STANDAARD = {"terminal": 1, "printer": 6, "menu": "MENU.TZA"}  # 6 = WIN
 # Voorlopig (Alain, 9-12-2026): op elk systeem gaat elke afdruk als PDF naar BASIC2C/PDF en wordt meteen
 # geopend met de standaard pdf-lezer. Terug naar echt afdrukken: "pdf_test": false in stations/<PC>.json.
 STATION_STANDAARD["pdf_test"] = True
+# Voorlopig (Alain, 11-12-2026): mails (FCTMAIL1) gaan via het standaard mailprogramma van de pc naar het eigen
+# adres van de pc ("mail_eigen_adres", wordt 1 keer gevraagd) i.p.v. naar de klant; PEPPOL altijd met --test.
+# Naar productie: "mail_test": false en "peppol_test": false in stations/<PC>.json.
+STATION_STANDAARD["mail_test"] = True
+STATION_STANDAARD["peppol_test"] = True
+
 # Wat in een NIEUW stationsbestand komt: printer en menu niet, die volgen uit terminals.json.
 NIEUW_STATION = {"terminal": 1, "pdf_test": True}
 

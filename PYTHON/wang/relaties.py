@@ -137,3 +137,17 @@ def schrijf_relatie(r, reden="", dev="D19", s0=10000):
     velden = [float(r["K"]), bytes(n[1]), bytes(n[2]), bytes(n[3]), bytes(n[4]),
               pack(r["S"][1:7], 9, True), pack(r["P"][1:11], 6), pack(r["C"][1:9], 2), bytes(r["T"])]
     schrijf_da(dev, int(r["nr"]) + s0, velden, reden)
+
+
+def onklijn(s0):
+    """OPHALEN ONKOSTLIJN (ONKFICH 2120): D18 sector INT(S0/5)+23000, F$(MOD(S0,5)+1) -> F(1..12) (+#######).
+    F1 onkostnr, F2 datum nota, F3 doknr, F4 goed, F5 betaaldatum, F6 saldo, F7 onkostrekening,
+    F8 volgende lijn, F9 codes (mod 10 = euro), F10 niet aftrekbaar."""
+    try:
+        w, _ = open_platter("D18").waarden(int(s0) // 5 + 23000)
+        b = w[int(s0) % 5]
+    except (ValueError, IndexError, FileNotFoundError):
+        return None
+    if not isinstance(b, (bytes, bytearray)) or len(b) < 48:
+        return None
+    return [None] + unpack(b[:48], 7, True)

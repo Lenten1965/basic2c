@@ -19,7 +19,7 @@ class ScriptTerminal(Terminal):
         self.toon = toon
         self.stappen = 0
 
-    def invoer(self, prompt=None, lengte=None, voorstel=""):
+    def invoer(self, prompt=None, lengte=None, voorstel="", schaduw=""):
         if prompt is not None:
             self.p(prompt)
         self.stappen += 1

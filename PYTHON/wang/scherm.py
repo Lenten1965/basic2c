@@ -156,14 +156,30 @@ class Terminal:
             self.vuil = True
         return self
 
+    def bewaar_scherm(self):
+        """INPUT SCREEN X9$(): het hele scherm (tekens, attributen, kaders) bewaren."""
+        with self.lock:
+            return [rij[:] for rij in self.cel], list(self.dozen)
+
+    def herstel_scherm(self, x):
+        """PRINT SCREEN X9$(): een bewaard scherm terugzetten (de cursor blijft waar hij is)."""
+        with self.lock:
+            cel, dozen = x
+            self.cel = [rij[:] for rij in cel]
+            self.dozen = list(dozen)
+            self.vuil = True
+        return self
+
     def tekst_op(self, r):
         with self.lock:
             return "".join(c for c, _ in self.cel[r])
 
     # ---------------------------------------------------------------- invoer
-    def invoer(self, prompt=None, lengte=None, voorstel=""):
+    def invoer(self, prompt=None, lengte=None, voorstel="", schaduw=""):
         """INPUT / LINPUT: wacht op een regel van het toetsenbord.
-        Geeft de tekst terug (zonder afsluitende spaties) of 'F1'..'F12' / 'ESC' voor een functietoets."""
+        Geeft de tekst terug (zonder afsluitende spaties) of 'F1'..'F12' / 'ESC' voor een functietoets.
+        schaduw: tekst die in het veld blijft staan tot de eerste toets (zoals de Wang-ingaveloop, waar de
+        huidige waarde zichtbaar blijft); RETURN zonder iets te typen geeft dan "" terug."""
         if prompt is not None:
             self.p(prompt)
         with self.lock:
@@ -172,6 +188,7 @@ class Terminal:
             self.inv_r, self.inv_k = self.r, self.k
             self.inv_max = min(lengte, KOLOMMEN - self.k)
             self.inv_tekst = voorstel
+            self.inv_schaduw = schaduw or ""
             self._toon_invoer()
             self.invoer_actief = True
             self.vuil = True
@@ -217,8 +234,9 @@ class Terminal:
                 self.at(r, k, len(prompt or "") + lengte)
 
     def _toon_invoer(self):
+        tekst = self.inv_tekst or getattr(self, "inv_schaduw", "")
         for i in range(self.inv_max):
-            ch = self.inv_tekst[i] if i < len(self.inv_tekst) else " "
+            ch = tekst[i] if i < len(tekst) else " "
             if self.inv_k + i < KOLOMMEN:
                 self.cel[self.inv_r][self.inv_k + i] = (ch, NORMAAL)
 
@@ -365,6 +383,9 @@ class WangScherm(QWidget):
             self.t.toets(naam="PGUP")
         elif k == Qt.Key_PageDown:
             self.t.toets(naam="PGDN")
+        elif getattr(self.t, "pijltoetsen", False) and k in (Qt.Key_Up, Qt.Key_Down, Qt.Key_End):
+            # enkel voor programma's met de Wang-ingaveloop (LEVINWI ...): vorig/volgend veld en END
+            self.t.toets(naam={Qt.Key_Up: "OP", Qt.Key_Down: "NEER", Qt.Key_End: "END"}[k])
         else:
             s = e.text()
             if s and s.isprintable():
