@@ -1,0 +1,40 @@
+/* BASIC2C webterminal - zwart scherm, blauwe rand, Wang-kleuren zoals PYTHON/wang/scherm.py */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #000; color: #cdcdcd;
+  font-family: "Courier New", Courier, monospace; }
+button { font: inherit; background: #1a1a1a; color: #cdcdcd; border: 1px solid #555; padding: 4px 10px;
+  cursor: pointer; }
+button:hover, button:focus-visible { border-color: #60b040; color: #fafafa; outline: none; }
+
+/* aanmelden */
+body.login { display: flex; align-items: center; justify-content: center; border: 6px solid #0000a0; }
+.kader { border: 2px solid #d7d7d7; padding: 28px 36px; width: min(420px, 92vw);
+  display: flex; flex-direction: column; gap: 6px; }
+.kader h1 { margin: 0; font-size: 1.6rem; color: #fafafa; letter-spacing: .15em; }
+.kader .sub { margin: 0 0 14px; color: #60b040; }
+.kader label { color: #60b040; margin-top: 8px; }
+.kader input { font: inherit; font-size: 1.1rem; background: #000; color: #fafafa; border: 1px solid #555;
+  padding: 6px 8px; text-transform: uppercase; }
+.kader input[type=password] { text-transform: none; }
+.kader input:focus { border-color: #60b040; outline: none; }
+.kader button { margin-top: 18px; padding: 8px; }
+.fout { color: #fff; background: #aa1414; padding: 6px 8px; margin: 10px 0 0; }
+
+/* terminal */
+body.terminal { display: flex; flex-direction: column; }
+header { display: flex; align-items: center; gap: 16px; padding: 4px 10px; background: #0000a0; color: #fafafa; }
+header #wie { font-weight: bold; }
+header .status { flex: 1; color: #cdcdcd; font-size: .9rem; }
+header .status.fout { color: #ffdd55; }
+header button { background: transparent; color: #fafafa; border-color: #8080ff; padding: 2px 8px; }
+main { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
+  border-left: 6px solid #0000a0; border-top: 6px solid #0000a0; }
+canvas { display: block; cursor: text; }
+#toetsen { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; }
+.melding { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); background: #1a1a1a;
+  border: 1px solid #60b040; padding: 8px 14px; color: #fafafa; display: flex; gap: 12px; align-items: center;
+  max-width: 94%; }
+.melding[hidden] { display: none; }
+.melding a { color: #60b040; }
+nav#ftoetsen { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 6px; background: #0a0a0a; }
+nav#ftoetsen button { padding: 3px 8px; font-size: .85rem; }

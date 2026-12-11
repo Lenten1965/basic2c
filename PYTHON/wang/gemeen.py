@@ -279,15 +279,15 @@ class WangUit:
 
 def kies_uitvoer(t, rij=2, kol=30):
     """Vervangt 'KEUZE PRINTER'. 1 = scherm, 2 = bestand, 3 = bestand + openen, 4 = printer, 0 = einde.
-    Bij 4 wordt het printernummer onthouden in t.printer_nr (standaard: de printer van dit station).
-    Alain 10-12-2026: voorlopig geen keuze meer; alles gaat via WANGprint naar een PDF (zie afdruk.ALLES_PDF)."""
+    RETURN = 4 (Alain, 11-12-2026). Bij 4 wordt het printernummer onthouden in t.printer_nr (standaard: de
+    printer van dit station, normaal 6 = WINDOWS (Preview): PDF met wangprint.py, meteen getoond)."""
     if afdruk.ALLES_PDF:
         t.printer_nr = afdruk.PREVIEW
         return 4
     t.at(rij, kol, 50).p("UITVOER : 1=SCHERM 2=BESTAND 3=OPENEN 4=PRINTER")
     while True:
         t.at(rij + 1, kol, 50)
-        v = t.getal("KEUZE (0=EINDE) : ", 2, "1")
+        v = t.getal("KEUZE (0=EINDE) : ", 2, "4")
         if v == 4:
             nr = kies_printer(t, rij + 1, kol)
             if nr is None:
@@ -351,10 +351,7 @@ def lever_af(t, rapport, keuze, ext="txt", inhoud=None):
     elif keuze in (2, 3):
         pad = rapport.bewaar(ext, inhoud)
         if keuze == 3:
-            try:
-                os.startfile(pad)  # opent in Kladblok / Excel
-            except OSError:
-                pass
+            afdruk.open_bestand(pad)  # opent in Kladblok / Excel (in de webterminal: in de browser)
         druk_return(t, "BEWAARD: " + pad[-52:])
     else:
         toon_tekst(t, rapport.naam.upper(), rapport.regels)

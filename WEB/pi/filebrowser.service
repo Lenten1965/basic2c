@@ -1,0 +1,19 @@
+# filebrowser: bestanden van /opt/basic2c beheren in de browser (http://<pi>:8000/BESTANDEN/).
+# Kopieer naar /etc/systemd/system/ (zie INSTALLEER.md stap 6).
+[Unit]
+Description=filebrowser voor BASIC2C
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=wang
+Group=wang
+ExecStart=/usr/local/bin/filebrowser -d /opt/basic2c/.filebrowser.db
+Restart=on-failure
+UMask=0007
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

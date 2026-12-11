@@ -71,9 +71,11 @@ D18 VERKGR · D66 = werkplatter voor de CL-exportprogramma's.
   de formulieren.
 - Per taak dezelfde argumenten als global5: bon BNLEVC5 `/k=2 /f=2`, kopieën `/f=22`, bestelbon en
   kasverkoop `/f=2`, facturen `/f=25`, lijsten `/LC`. Nieuw blad enkel bij FF.
-- Voorlopig gaat elke afdruk als PDF naar `BASIC2C\PDF` (station `"pdf_test": true`) en wordt geopend.
-  Archief: leveringsbons `LEVBON\PDF\nnnnnn.pdf`, bestelbons `BESTELBON\PDF`, offertes `OFFERTE\PDF`,
-  rest `AFDRUKKEN\PDF\<naam>_<tijd>.pdf`.
+- Uitvoerkeuze 1=scherm 2=bestand 3=openen 4=printer blijft overal; RETURN = 4. Standaardprinter 6 = WINDOWS
+  (Preview): wangprint.py maakt een PDF (zelfde /f=, /k=, /LC) en toont hem (in de webversie in de browser).
+  Met een archief van het programma komt de PDF enkel in SERVER2012 (LEVBON\PDF\nnnnnn.pdf, BESTELBON\PDF,
+  OFFERTE\PDF, WRKBON\PDF); alle andere afdrukken in `BASIC2C\PDF\<naam>_<tijd>.pdf` (Alain, 11-12-2026).
+  Andere printers: echte WANGprint, behalve met `"pdf_test": true` (dan ook PDF).
 - Printerlijst `printers.json` komt uit PRINTERS op plat1 (niet in git: lokale gegevens).
 
 ## 4. Single user versus multi user
@@ -108,6 +110,20 @@ Multi user (gebouwd 9-12-2026):
   bewaren het volgende vrije nummer en worden de tellers A2() herberekend (vroeger: "INTUSSEN GEBRUIKT").
 - **Test**: `python PYTHON/test_multiuser.py [stations] [bewerkingen]` start meerdere stations als aparte
   processen op een tijdelijke gedeelde map. Nog te doen: test met twee echte PC's op de netwerkmap.
+
+### Multi user in de browser (map WEB)
+
+- `WEB/wang_web.py` (aiohttp): aanmelden met naam + wachtwoord (`WEB/gebruikers.py`, `<data_map>/gebruikers.json`,
+  niet in git, PBKDF2-hash), daarna een eigen 80×24-terminal in de browser (canvas, websocket).
+- Per ingelogde gebruiker één `WEB/terminal_proces.py` met `WANG_STATION=WEB-<NAAM>`: dus een eigen station
+  (terminal, printer, uitvoermap) met hetzelfde schrijfslot en dezelfde versiecontrole als de PC's. Zelfde code.
+- Opnieuw aanmelden = terug naar dezelfde terminal; job 0 sluit ze. PDF's/rapporten openen in de browser
+  (de terminal vervangt `afdruk.open_bestand`). `wang/scherm.py` draait zonder PySide6 voor de webserver.
+- Hosting op Tailscale-machine dhollander (Debian/Raspberry Pi OS Trixie, nodig voor PySide6/WANGprint): nginx op
+  poort 8000 onder `/BASIC2C` (http intern), Samba + filebrowser (`/BESTANDEN`, enkel LAN/Tailscale). Extern:
+  damme-rpi doet https voor hs-adcom.giradns.com en stuurt `/BASIC2C/` via Tailscale door (`default-toevoegen.conf`).
+  `WEB/pi/INSTALLEER.md`, `nginx-basic2c.conf`, `basic2c-web.service`, `bijwerken.sh`. SERVER2012 niet met /MIR.
+- Detail: `WEB/LEESMIJ.md`.
 
 ## 5. Werkafspraken
 
