@@ -45,23 +45,34 @@ class Omzwins0:
             lever_af(t, w.wang().rapport("omzwins0", formulier=0, kopies=1, liggend=True), keuze)
             return
 
-    def lijst(self):
+    def lijst(self, stockend=None):
+        """stockend=(S0, S1): de variant van STOCKEND 9680-10150 (Omzet stock VJ-JJ.TXT): BLZ begint bij 0, E$ is
+        leeg, de lijn sterretjes is L01$;L01$;STR(L01$,,26) op een printer van 230 breed, en de algemene totalen
+        WINST VOR JR en REELE STOCK starten bij de variabelen S0 (vlag van de laatste stocklijst) en S1 (=2,
+        de korte versie); zolang S1=2 staat de printer op HEX(1B2101), daarna op HEX(1B2104)."""
         t, w = self.t, Druk()
         bl0 = 45
-        z0 = 1
+        z0 = 0 if stockend else 1
         tot = [0.0] * 6  # T6 T7 T8 S0 S1 S2
+        if stockend:
+            tot[3], tot[4] = stockend
         blad = [0.0] * 6  # T T1 T2 T3 T4 T5
 
         def hoofding():
             w.p("\x0e", "OMZET-WINST OPGEMAAKT OP", wnum(self.d1), "      BLZ", wnum(z0))
             w.hx("\n")
-            w.p("ALLE PRIJZEN IN ", E_S)
+            w.p("ALLE PRIJZEN IN ", " " if stockend else E_S)
             w.hx("\n")
-            w.t("\x1b!\x04")
+            w.t("\x1b!\x01" if stockend and tot[4] == 2 else "\x1b!\x04")
             w.p(pus(P1, "LIJST", "OMSCHRIJVING", "OMZET LOP JR", "OMZET VOR JR", "WINST LP JR", "WINST VOR JR",
                     "REELE STOCK", "MAX STOCK"))
             w.p(pus(P1, ".", "OVERDRACHT", *tot))
-            w.p(L01 + L01 + L01[:26])
+            if stockend:
+                w.p("")
+                for n in (230, 25, 230, 51):
+                    w.p("*" * n)
+            else:
+                w.p(L01 + L01 + L01[:26])
             w.hx("\n")
             blad[:] = [0.0] * 6
             return 1
