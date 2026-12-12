@@ -369,7 +369,7 @@ def _veld(s, n):
 def _bewaar(druk, pad):
     os.makedirs(os.path.dirname(pad), exist_ok=True)
     with open(pad, "wb") as f:
-        f.write(druk.tekst().encode("cp1252", "replace"))
+        f.write(druk.tekst().replace("_", "\xa0").encode("cp1252", "replace"))  # Wang-underscore = HEX(A0)
 
 
 def start(t, d):

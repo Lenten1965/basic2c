@@ -79,7 +79,7 @@ class Onverkb:
         st = {"z0": 1, "l0": 1, "t1": 0.0, "t2": 0.0}
 
         def hoofding(naam):
-            w.t("LIJST ONVERKOOPBARE ARTIKELS OPGEMAAKT OP", wnum(d2)).komma().komma().t(naam).komma()
+            w.t("LIJST ONVERKOOPBARE ARTIKELS OPGEMAAKT OP", wnum(d2)).komma().t(" " * 16).t(naam).komma()
             w.p("BLZ", wnum(st["z0"]))
             w.hx("\n")
             w.p("ALLE BEDRAGEN IN ", E_S)
