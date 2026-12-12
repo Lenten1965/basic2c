@@ -8,8 +8,9 @@ Zoals global5, na de printerkeuze:
       D22 inkomend) van het selectiejaar (standaard 2018) of vroeger is, of die geen factuur hebben; met de
       uitzonderingen van global5 (betaalcode 6/9/17/18, VIVENDO / DE OOSTENDSE HAARD / B.M.H., S(6), bonnen,
       werkbons, klanten .3/.6/.7/.9 boven 4500); 3 = ander selectiejaar;
-  2 = LIJST VAN VERGETEN BTWNRS: in global5 dezelfde lus als 3 voor de klanten 1-19999 (met het laatst gekozen
-      selectiejaar, 0 als job 3 nog niet liep) onder de titel "OVERZICHT VERGETEN BTWNRS";
+  2 = LIJST VAN VERGETEN BTWNRS: klanten 1-19999 met een kleine letter v/r/c/k/h in de naam, zonder btw-nr
+      (of 100000070) en met een eerste factuur (5840; regel 1470 "REM ... : IF J0=3 THEN 1480: GOTO 5840" - een
+      REM loopt in BASIC-2C maar tot de dubbelpunt);
   4 = KLANTEN AUTOMATISCH SCHRAPPEN: 0 = de lijst voor export laten maken (EX0=1: zonder hoofding, totalen en
       bladwissels), 1 = c:\wangprint\tewissenkl.TXT inlezen en dan STOP "voor schrappen" (zoals global5: het
       schrappen zelf loopt pas na CONTINUE en is niet omgezet).
@@ -105,7 +106,7 @@ class Listkl1:
                 self.w.hx("\n")
                 self.w.p(pu(IMG1230, "KLNR", "NAAM", "1 ste Fact"))
                 self.w.hx("\n")
-                self.lus(1, 19999)
+                self.btw_lus()
                 continue
             self.job3()
 
@@ -225,6 +226,47 @@ class Listkl1:
             else:
                 self.kl_lijn(k, n, s_, pp)
         w = self.w
+        if self.ex0 != 1:
+            w.hx("\n")
+            w.p("TOTAAL AANTAL TE SCHRAPPEN OP LIJST : ", wnum(self.teller0))
+            w.hx("\n")
+            w.p("TOTAAL AANTAL LEGE PLAATSEN : ", wnum(self.teller01))
+            w.hx("\f")
+        lever_af(t, w.wang().rapport("listkl1", formulier=0, kopies=1, liggend=True), self.keuze)
+
+    def btw_lus(self):
+        """Job 2: lus 1430 met 1470 "IF J0=3 THEN 1480: GOTO 5840" (de REM loopt maar tot de dubbelpunt):
+        OPSPOREN VAN VERGETEN BTWNRS (5840) - naam met een kleine letter v/r/c/k/h, geen btw-nr (S(1)=0 of
+        100000070) en een eerste factuur P(1); daarna de totalen zoals job 3."""
+        t = self.t
+        self.teller0 = getattr(self, "teller0", 0)
+        self.teller01 = getattr(self, "teller01", 0)
+        self.bln0 = getattr(self, "bln0", 0)
+        w = self.w
+        for i in range(1, 20000):
+            try:
+                rec, _ = open_platter("D19").waarden(i + 10000)
+            except ValueError:
+                continue
+            n1 = _t(rec[1])
+            if not any(ch in n1 for ch in "vrckh"):
+                continue
+            s_ = [None] + unpack(rec[5], 9, True)
+            if s_[1] != 100000070:  # bij 100000070 blijft P() van de vorige klant staan (5940 overgeslagen)
+                if s_[1] != 0:
+                    continue
+                self.p_btw = [None] + unpack(rec[6], 6)
+                if self.p_btw[1] == 0:
+                    continue
+            pp = getattr(self, "p_btw", [None, 0])
+            if i % 250 == 0:
+                t.p(wnum(float(rec[0])), n1.rstrip(), eind="\n")
+            w.p(pu(IMG1230, float(rec[0]), n1, pp[1]))
+            self.bln0 += 1
+            if self.bln0 >= BLZ0:
+                w.hx("\f")
+                w.hx("\n\n")
+                self.bln0 = 0
         if self.ex0 != 1:
             w.hx("\n")
             w.p("TOTAAL AANTAL TE SCHRAPPEN OP LIJST : ", wnum(self.teller0))

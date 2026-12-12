@@ -1026,9 +1026,10 @@ class Klifak5:
     def boeken(self):
         """6160-6770. False = einde (factuurboek vol)."""
         f0 = self.f0
-        l2, l6, w, fu1, fu2 = self.lees_ufact(self.p[3])
-        fu1[6] = f0
-        self.schrijf_ufact(l2, l6, w, fu1, fu2, f"{self.prog} vorige fact {int(self.p[3])} -> {f0}")
+        if self.p[3] != 0:  # 6210 REM "voor boeken": IF P(3)=0 THEN 6270 (REM loopt tot de dubbelpunt)
+            l2, l6, w, fu1, fu2 = self.lees_ufact(self.p[3])
+            fu1[6] = f0
+            self.schrijf_ufact(l2, l6, w, fu1, fu2, f"{self.prog} vorige fact {int(self.p[3])} -> {f0}")
         f1 = [None, self.e02[1], self.e02[2], self.e02[3], round(self.tt - self.b7, 10), self.tt, self.b7, 0,
               self.kc0]
         l2, l6, w, _, _ = self.lees_ufact(f0)
