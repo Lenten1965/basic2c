@@ -8,12 +8,12 @@ al bestaan, dan de keten met QJ = JJJJ, zonder printout:
   VERFICHE  -> Leveranciersfiches.txt, Onkostenfiches.txt (op de kopie van de platters na afsluiten december)
   LEVALFA   -> Omzet Leveranciers.txt
   INVERKGR  -> Omzet voortverkopers.txt
-  BELAST0   -> Proefbalans.txt (nog niet omgezet: de keten stopt daar met een melding)
+  BELAST0   -> Proefbalans.txt (en de vaste gegevens 251-260 in de onkostenrekeningen)
 """
 import os
 
 from .. import config
-from ..gemeen import druk_return, wnum
+from ..gemeen import wnum
 
 BESTANDEN = ["Investeringen lopend jaar", "Investeringen tem vorig jaar", "Klantenstaat", "Leveranciersfiches",
              "Leveranciersstaat", "Omzet Leveranciers", "Omzet voortverkopers", "Onkostenfiches", "Proefbalans"]
@@ -88,7 +88,7 @@ def start(t, d):
 
 def keten(t, d1, qj, map_):
     """De programma's na elkaar met QJ = jaar (LOAD ... 30)."""
-    from . import investli, inverkgr, levalfa, verfiche
+    from . import belast0, investli, inverkgr, levalfa, verfiche
     t.cls()
     t.at(0, 10).p("UITPRINTEN VAN INVESTERINGEN - ALAIN - " + f"{qj:04d}")
     t.at(2, 0)
@@ -105,4 +105,6 @@ def keten(t, d1, qj, map_):
     t.at(0, 10).p("PRINTEN ZAKENCIJFERS")
     a = inverkgr.dc("D19", "KLIENTA")
     bewaar_druk(inverkgr.job4_druk(int(a[2]), int(a[4]), 1, d1), os.path.join(map_, "Omzet voortverkopers.txt"))
-    druk_return(t, "BELAST0 (PROEFBALANS) IS NOG NIET OMGEZET NAAR PYTHON", 22, 0)
+    t.cls()
+    t.at(0, 10).p("UITPRINTEN VAN BELASTINGSAANGIFTE - ALAIN - ")
+    belast0.automatisch(t, d1, map_)
