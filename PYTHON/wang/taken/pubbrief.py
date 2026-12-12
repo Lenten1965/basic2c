@@ -17,7 +17,7 @@ from ..wangbestand import unpack
 from .tekstin import lees_brief
 from .uitreks5 import Druk
 
-IMG2750 = " " * 55 + "####### ##,##,##"
+IMG2750 = " " * 54 + "####### ##,##,##"  # "% " niet meegerekend
 N1, N2, N3, N4 = "FIRMA DHOLLANDER A.", "st. pieterskaai 16", "8000 BRUGGE", "RPR BRUGGE  TEL:050/318056"
 V1, V2, V3 = "A. DHOLLANDER", "St. Pieterskaai 16", "8000 BRUGGE"
 
