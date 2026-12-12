@@ -46,8 +46,9 @@ def _num_key(v, k2):
 
 
 def _cnv4(s):
+    """CONVERT alfa TO getal: spaties tussen de cijfers tellen niet mee ("12 0" = 120, "22 5" = 225)."""
     try:
-        return int(float(s))
+        return int(float(s.replace(" ", "")))
     except ValueError:
         return None
 
@@ -131,9 +132,9 @@ def alle_keys(t=None, vrijmaken=False):
     return keys, tel
 
 
-def splits(gesorteerd):
-    """SPLITS1: (KLIKEY-records, VRIJ-records, KIR-records) of None (geen plaats meer)."""
-    alles = gesorteerd + [FF] * (AB0 * AK0 - len(gesorteerd))
+def splits(gesorteerd, ab0=AB0):
+    """SPLITS1 (SPLITSD met ab0=512): (KLIKEY-records, VRIJ-records, KIR-records) of None (geen plaats meer)."""
+    alles = gesorteerd + [FF] * (ab0 * AK0 - len(gesorteerd))
     r120 = [alles[i:i + 120] for i in range(0, len(alles), 120)]
     k = next((n for n, r in enumerate(r120) if r[119][:2] == N0 and r[119][2:3] == b"z"), None)
     if k is None:
@@ -146,13 +147,13 @@ def splits(gesorteerd):
         vrij.append(rec)
         j0 += 1
     rest = [key for r in r120[:k + 1] for key in r]  # DBACKSPACE #2,(J0-1)*8 S + END: tot en met de 1ste z-rec.
-    l3 = (k + 1) * 8 + 2
+    l3 = (k + 2) * 8 + 2  # LIMITS: tot en met het record na de 1ste z-rec. (bewezen met DEPAKEY, SPLITSD)
     a = int((l3 - 2) / 5120 * AK0 + 2)
     klikey = [rest[i:i + a] for i in range(0, len(rest), a)]
     klikey = [b + [FF] * (AK0 - len(b)) for b in klikey]
     kir = [b[0] for b in klikey]
-    kir = [kir[i:i + AB0] for i in range(0, len(kir), AB0)]
-    kir = [b + [FF] * (AB0 - len(b)) for b in kir]
+    kir = [kir[i:i + ab0] for i in range(0, len(kir), ab0)]
+    kir = [b + [FF] * (ab0 - len(b)) for b in kir]
     return klikey, vrij, kir, a
 
 

@@ -56,12 +56,12 @@ PROG_MODULE = {
     "INBKBST7": "inbkbst7", "ENDART0": "endart0", "INVERKGR": "inverkgr", "FILEART1": "fileart1",
     "GBFLOPP1": "gbflopp1", "OFFERTES": "offertes", "ZKART4": "zkart4",
     "LEVALFA": "levalfa", "LEVFICH": "levfich", "LEVSTAAT": "levstaat",
-    "KLFICHE": "klfiche", "KLISTAAT": "klistaat", "RECLVER": "reclver", "ONKFICH": "onkfich", "INKFAKBK": "inkfakbk", "UFAKBOEK": "ufakboek", "FINDBK": "findbk", "UITREKS5": "uitreks5", "VERFICHE": "verfiche", "SPLGOEDY": "splgoedy", "BTWAAN4": "btwaan4", "LEVINWI": "levinwi", "BETONKY": "betonky", "ONKSTINY": "onkstiny", "INFABETY": "infabety", "UITFCBT0": "uitfcbt0", "BETINKY1": "betinky1", "BETBRFY1": "betbrfy1", "KLIFAK5": "klifak5", "FAKTMND3": "faktmnd3", "FACTBON1": "factbon1", "NEWFLOP5": "newflop5", "FCTMAIL1": "fctmail1", "INKFCT1": "inkfct1", "KLIWIJS1": "kliwijs1", "VERBET": "verbet", "FINVERE": "finvere", "INVEST": "invest", "INVESTLI": "investli", "KASBH0": "kasbh0", "PREAFSL": "preafsl", "SLUITAFN": "sluitafn", "ADRESIN": "adresin", "TEKSTIN": "tekstin", "PUBBRIEF": "pubbrief", "E-FACT2": "efact2", "AANMAIL": "aanmail", "FCTPDF": "fctpdf", "AANPDF": "aanpdf", "BTWIDEM": "btwidem", "LISTKL1": "listkl1", "MISTERC1": "misterc1", "MCFILE1": "mcfile1", "PAYDISK5": "paydisk5", "HAALLEV": "haallev", "HAALKLI1": "haalkli1",
+    "KLFICHE": "klfiche", "KLISTAAT": "klistaat", "RECLVER": "reclver", "ONKFICH": "onkfich", "INKFAKBK": "inkfakbk", "UFAKBOEK": "ufakboek", "FINDBK": "findbk", "UITREKS5": "uitreks5", "VERFICHE": "verfiche", "SPLGOEDY": "splgoedy", "BTWAAN4": "btwaan4", "LEVINWI": "levinwi", "BETONKY": "betonky", "ONKSTINY": "onkstiny", "INFABETY": "infabety", "UITFCBT0": "uitfcbt0", "BETINKY1": "betinky1", "BETBRFY1": "betbrfy1", "KLIFAK5": "klifak5", "FAKTMND3": "faktmnd3", "FACTBON1": "factbon1", "NEWFLOP5": "newflop5", "FCTMAIL1": "fctmail1", "INKFCT1": "inkfct1", "KLIWIJS1": "kliwijs1", "VERBET": "verbet", "FINVERE": "finvere", "INVEST": "invest", "INVESTLI": "investli", "KASBH0": "kasbh0", "PREAFSL": "preafsl", "SLUITAFN": "sluitafn", "ADRESIN": "adresin", "TEKSTIN": "tekstin", "PUBBRIEF": "pubbrief", "E-FACT2": "efact2", "AANMAIL": "aanmail", "FCTPDF": "fctpdf", "AANPDF": "aanpdf", "BTWIDEM": "btwidem", "LISTKL1": "listkl1", "MISTERC1": "misterc1", "MCFILE1": "mcfile1", "PAYDISK5": "paydisk5", "NSTOCK0": "nstock0", "HAALDEPA": "haaldepa", "ARTHAAL7": "arthaal7", "PRSETIK0": "prsetik0", "HAALLEV": "haallev", "HAALKLI1": "haalkli1",
 }
 
 # Niet meer in gebruik volgens Alain: niet omgezet (werkbons, verhuur, onderhoud, herstellingen, cheques, contracten)
 NIET_GEBRUIKT = {"WERKBN05", "LSTWRKB2", "CORWRKB0", "FACTWRK3", "FAKTHR", "FAKCONT1", "WIJCHEQ0",
-                 "HAALDEPA", "WISSELS0", "CONSTUK0", "WRKSTAT0", "WERKST2", "WERKST3", "WERKST4"}
+                 "WISSELS0", "CONSTUK0", "WRKSTAT0", "WERKST2", "WERKST3", "WERKST4"}
 
 
 class Menu:
