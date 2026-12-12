@@ -760,7 +760,7 @@ def _bewaar(t, d, bon, sl):
     try:
         if not bon.offerte:
             _stock(d, bon)
-        bonwerk.bewaar_bon(d, bon.naam, inhoud, a2)
+        bon.nr = bonwerk.bewaar_bon(d, bon.naam, inhoud, a2, begin=bon.a2)
     except (Gelijktijdig, RuntimeError, OSError) as e:
         druk_return(t, f"NIET BEWAARD: {e}"[:70], 22, 0)
         return False

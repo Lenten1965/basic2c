@@ -3,7 +3,8 @@ rem ==========================================================================
 rem  BASIC2C - start het menu (Python-vervanger van de Wang-menu's)
 rem  Werkt vanuit elke map (USB-schijf, C:\, netwerk): alle paden zijn relatief.
 rem ==========================================================================
-cd /d "%~dp0PYTHON"
+rem pushd i.p.v. cd: werkt ook als de map op een netwerkshare staat (\\server\wang\BASIC2C, multi user)
+pushd "%~dp0PYTHON"
 set "PY=%~dp0RUNTIME\python\pythonw.exe"
 if exist "%PY%" (
     start "" "%PY%" -s wang_menu.py

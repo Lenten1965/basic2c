@@ -123,7 +123,7 @@ def schrijf_da(dev, sector, velden, reden=""):
     from .data import data
     dev = dev.upper()
     d = data()
-    with d.schrijfslot():
+    with d.schrijfslot(f"platter_{dev}"):  # slot per platter (multi user); overlay wordt hieronder opnieuw gelezen
         plat = open_platter(dev)
         try:
             _, secs = plat.ruwe_velden(sector)
