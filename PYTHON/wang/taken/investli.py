@@ -17,6 +17,7 @@ from ..gemeen import Rapport, WangUit, kies_uitvoer, lever_af, pu, tab, wnum
 from ..platters import open_platter, schrijf_da
 from ..relaties import dc, vergeet_cache
 from ..wangbestand import pack, unpack
+from .uitreks5 import Druk
 
 C9S = ["Gebouwen", "Machines", "Meubilair", "Informatica", "Bureelmat.", "Auto's", " "]
 C9 = [21140, 21141, 21142, 21143, 21144, 21145, 0]
@@ -63,7 +64,7 @@ class Investli:
         self.jr = f"{self.d2 % 10 ** 4:04d}"
         self.A = [None] + list(dc("D19", "KLIENTA")[:55])
         self.c0 = [None] + [float(x) for x in dc("D19", "INVESTCD")[:28]]
-        self.w = WangUit()
+        self.w = Druk()
 
     # ------------------------------------------------------------------ menu (970)
     def run(self):
@@ -119,10 +120,12 @@ class Investli:
 
     def afleveren(self, naam):
         """CLOSE PRINT DEVICE: de verzamelde afdruk naar de PDF."""
-        if self.w.leeg():
+        if not self.w.tekst():
             return
-        rap = self.w.rapport(naam)
-        self.w = WangUit()
+        u = WangUit()
+        u.stukken = [self.w.tekst()]
+        rap = u.rapport(naam)
+        self.w = Druk()
         lever_af(self.t, rap, self.keuze)
 
     # ------------------------------------------------------------------ OPHALEN & PRINTEN INFO (1390)
@@ -153,15 +156,14 @@ class Investli:
                 S1 = [None] + [round(x / 40.3399 + 1e-9, 2) for x in S[1:]]
             if s != 1:
                 s = 1
-                kop = ("INVESTERINGEN - ALAIN -     GEDAAN" + (" VOOR " if j9 == 1 else " IN ") + self.jr
-                       + " OP DATUM :" + wnum(self.d1))
-                w.p(tab(kop, 52) + "PAG :" + wnum(pag))
+                w.t("\x0e", "INVESTERINGEN - ALAIN -     GEDAAN", " VOOR " if j9 == 1 else " IN ", self.jr,
+                    " OP DATUM :", wnum(self.d1)).tab(52).p("PAG :", wnum(pag))
                 w.p(L01 + L01)
-                w.p("\n")
+                w.hx("\n")
                 w.p("BEDRAGEN IN EURO" if j8 == 0 else KOPPEN[j8])
-                w.p("\n" + pu(P2, "INV NR", "DAT IN", "FACTNR", "OMSCHRIJVING AANKOOP", "AANKOOP PR", "BEDR N AFS",
-                              "BEDR AFSCH", "%A", "#A", "TOT AFGESCH", "CD", "AFSC LOP J", "DATOUT",
-                              "OMSCHRIJV. VERKOOP"))
+                w.hx("\n")
+                w.p(pu(P2, "INV NR", "DAT IN", "FACTNR", "OMSCHRIJVING AANKOOP", "AANKOOP PR", "BEDR N AFS",
+                       "BEDR AFSCH", "%A", "#A", "TOT AFGESCH", "CD", "AFSC LOP J", "DATOUT", "OMSCHRIJV. VERKOOP"))
                 w.p(L02 + L02)
             p6 = conversie(int(P[6]))
             if j9 == 1 and p6 % 10 ** 4 >= self.d2 % 10 ** 4:
@@ -196,8 +198,7 @@ class Investli:
                 tt5 += S1[5]
             if s2 >= 48:
                 w.p(L02 + L02)
-                w.ff()
-                w.stukken.append("\r\n")
+                w.hx("\f")
                 s = s2 = 0
                 pag += 1
         # 2000 overdracht en afsluit
@@ -205,30 +206,26 @@ class Investli:
         w.p(pu(P3, "TOTALEN : ", tt1, tt2, tt3, tt5, tt4))
         w.p(L02 + L02)
         if s2 > 35:
-            w.ff()
-            w.stukken.append("\r\n")
-        w.lf()
-        w.p("OVERZICHT VAN DE INVESTERINGEN PER CODE" + (" VOOR " if j9 == 1 else " IN ") + self.jr)
-        w.p("\n")
-        r = ""
+            w.hx("\f")
+        w.t("\n", "\x0e", "OVERZICHT VAN DE INVESTERINGEN PER CODE", " VOOR " if j9 == 1 else " IN ").p(self.jr)
+        w.hx("\n")
         for i1 in range(1, 8):
-            r = tab(r, 15 * (i1 - 1) + 10) + " CD " + wnum(i1)
-        w.p(r)
-        r = ""
+            w.tab(15 * (i1 - 1) + 10).t(" CD ", wnum(i1))
+        w.p()
         for i1 in range(1, 8):
-            r = tab(r, 15 * (i1 - 1) + 12) + C9S[i1 - 1][:11]
-        w.p(r)
+            w.tab(15 * (i1 - 1) + 12).t(C9S[i1 - 1].ljust(16)[:11])
+        w.p()
         w.p(L02 + L02)
         reeksen = [("BEDR AFSC", T)] + ([] if j9 == 2 else [("TOT AFGES", T1)]) + [("AFSC LOP", T3)]
-        for nr, (kop, arr) in enumerate(reeksen):
-            r = kop
+        for kop, arr in reeksen:
+            w.t(kop)
             for i1 in range(1, 8):
-                r = tab(r, 15 * (i1 - 1) + 10) + pu(P_, _g(arr[i1]))
-            w.p(r + ("" if kop == "AFSC LOP" else "\n"))
-        w.p("\n")
+                w.tab(15 * (i1 - 1) + 10).t(pu(P_, _g(arr[i1])))
+            if kop == "AFSC LOP":
+                w.p()
+            w.hx("\n")
         w.p(L01 + L01)
-        w.ff()
-        w.stukken.append("\r\n")
+        w.hx("\f")
         # 2420 bijboeken onkostenrekeningen
         if j9 == 2 or j8 == 3:
             self.bijboeken(T, T1, T3, 8 if j9 == 2 else 0)
@@ -288,16 +285,26 @@ def start(t, d):
         vergeet_cache()
 
 
-def automatisch(t, d1, keuze=4):
-    """AUTOMATISCHE PRINTOUT (2660, QJ<>0): alle lijsten tot en met vorig jaar en de lijst lopend jaar.
-    Het opslaan van de afdruk in de afsluitmap (I:\\platters\\<jaar>) gebeurt niet (enkel PDF)."""
+def automatisch(t, d1, map_):
+    """AUTOMATISCHE PRINTOUT & OPSLAAN BESTANDEN (2660, QJ<>0, vanuit PREAFSL): alle lijsten tot en met
+    vorig jaar en de lijst lopend jaar (met het bijboeken van de onkostenrekeningen), zonder printout bewaard
+    als "Investeringen tem vorig jaar.txt" en "Investeringen lopend jaar.txt" in map_ (I:/platters/JJJJ)."""
+    import os
     x = Investli(t, d1)
-    x.keuze = keuze
+    x.keuze = 4
+    os.makedirs(map_, exist_ok=True)
     x.j9 = 1
     for j8 in range(1, 5):
         x.j8 = j8
         x.lijst()
-    x.afleveren("investeringen_tem_vorig_jaar")
+    _bewaar(x.w, os.path.join(map_, "Investeringen tem vorig jaar.txt"))
+    x.w = Druk()
     x.j9, x.j8 = 2, 0
     x.lijst()
-    x.afleveren("investeringen_lopend_jaar")
+    _bewaar(x.w, os.path.join(map_, "Investeringen lopend jaar.txt"))
+
+
+def _bewaar(druk, pad):
+    """STOCKEREN PRINTER.TXT: het printbestand zoals de file printer het schreef."""
+    with open(pad, "wb") as f:
+        f.write(druk.tekst().encode("latin-1", "replace"))

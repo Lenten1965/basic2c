@@ -682,8 +682,9 @@ class Verfiche:
                 continue
             return int(d)
 
-    def bkh_einde(self, fl0):
-        """AFSLUITEN PRINTFILE / CLOSE PRINT DEVICE + STOCKEREN PRINTER.TXT - 2 (20110)."""
+    def bkh_einde(self, fl0, afdruk=True):
+        """AFSLUITEN PRINTFILE / CLOSE PRINT DEVICE + STOCKEREN PRINTER.TXT - 2 (20110).
+        afdruk=False: automatisch (QJ<>0), enkel het bestand, geen printout."""
         tekst_ = self.pr.tekst()
         self.pr = Druk()
         if not tekst_:
@@ -691,6 +692,8 @@ class Verfiche:
         os.makedirs(self.i_map(), exist_ok=True)
         with open(os.path.join(self.i_map(), fl0), "wb") as f:
             f.write(tekst_.encode("latin-1", "replace"))
+        if not afdruk:
+            return
         w = WangUit()
         w.stukken = [tekst_.encode("latin-1", "replace").decode("cp1252", "replace")]
         lever_af(self.t, w.rapport(os.path.splitext(fl0)[0], formulier=0, kopies=1, liggend=True), self.keuze)
@@ -1182,3 +1185,56 @@ def _regel(pad, nr, breed):
 
 def start(t, d):
     Verfiche(t, int(d.datum.strftime("%d%m%y"))).run()
+
+
+def automatisch(t, d1, qj):
+    """AUTOMATISCH VERZAMELEN FICHES VOOR BOEKHOUDER (20720, QJ<>0, vanuit PREAFSL/INVESTLI):
+    kopie van de platters na afsluiten december, alle leveranciersfiches (inkomende facturen van het jaar)
+    en alle onkostenfiches, bewaard als Leveranciersfiches.txt / Onkostenfiches.txt in I:/platters/JJJJ
+    (hier SERVER2012/nplplatv6/platters/JJJJ), zonder printout. False = fout (terug naar het menu)."""
+    v = Verfiche(t, d1)
+    v.keuze, v.pr, v.alles = 4, Druk(), Druk()
+    v.jr, v.nd = int(qj), f"{int(qj):04d}"
+    d01 = 3112 * 100 + v.jr % 100
+    if not v.kopieer_platters():
+        return False
+    v.d1 = d01
+    # leveranciersfiches (20850)
+    v.y3 = 2
+    v.periode(_jjjj(10 ** 4 + 10 ** 2 + d01 % 100), _jjjj(10 ** 4 + d01 % 10 ** 4))
+    v.ar0, v.v, v.y1 = 0, 2, 1
+    with v._omleiding({"D19": v._bestand("plat9.bs2"), "D22": v._bestand("platbh2.bs2")}):
+        for k2 in range(20000, 21000):
+            if v.rekening(k2, 10000) is None or v.k00 != k2:
+                t.p("FOUT in INK. Fact nrs - PROGRAMMA KAN NIET VERDER (DRUK RETURN): ")
+                t.invoer(None, 4)
+                return False
+            if v.reset_lev() is None:
+                return False
+            if v.f0 == 1 or v.p2 == 0:
+                continue
+            if v.r["P"][1] != 0:
+                v.lev()
+    v.y1 = v.y3 = 0
+    if v.k01:
+        v.bkh_einde("Leveranciersfiches.txt", afdruk=False)
+    v.pr = Druk()
+    v.k01 = 0
+    # onkostenfiches (21240)
+    v.ar0, v.v, v.y1 = 0, 3, 1
+    with v._omleiding({"D19": v._bestand("plat9.bs2"), "D18": v._bestand("plat8.bs2")}):
+        for k2 in range(1, 251):
+            if k2 == 26:
+                continue
+            if v.rekening(k2, 31000) is None:
+                continue
+            r = v.r
+            r["C"][1] = 1
+            r["P"][2] = r["P"][1]
+            if r["P"][1] == 0:
+                schrijf_relatie(r, f"VERFICHE BOEKHOUDER ONK {v.k00}")
+                continue
+            v.onk()
+    v.y1 = v.v = 0
+    v.bkh_einde("Onkostenfiches.txt", afdruk=False)
+    return True

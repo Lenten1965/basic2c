@@ -594,6 +594,17 @@ class Levinwi:
                 if self.ingeven(j0) == "780":
                     break
 
+    def uit_levbank(self):
+        """0980/5990 ... REM GOTO 960: TEL=K00-20000+1: T1$=IBAN1$(TEL): T2$=IBAN2$(TEL): B1$=BIC1$(TEL):
+        B2$=BIC2$(TEL) - een REM loopt maar tot de dubbelpunt, dus IBAN/BIC komen uit LEVBANK."""
+        tel = self.K00 - 20000 + 1
+        if not 1 <= tel <= 1000:
+            return
+        self.t1s = _s(self.lb[1000 + tel - 1], 34)
+        self.t2s = _s(self.lb[3000 + tel - 1], 34)
+        self.b1 = _s(self.lb[2000 + tel - 1], 11)
+        self.b2 = _s(self.lb[4000 + tel - 1], 11)
+
     def ingeven(self, j0):
         """Ophalen, tonen en ingeven (980-3610). Geeft '780' of '890' terug."""
         t = self.t
@@ -601,6 +612,7 @@ class Levinwi:
         if j0 == 3:
             self.c = .1
         self.t1s, self.t2s = _s(self.T[:16], 34), _s(self.T[16:32], 34)
+        self.uit_levbank()
         n4, n5 = self.N[1], self.N[2]
         self.n6 = self.N[3]
         n7 = (self.n6[:4] + n5.rstrip(" "))[:30].ljust(30)
@@ -1130,6 +1142,7 @@ class Levinwi:
             n7 = (n6[:4] + n5.rstrip(" "))[:30].ljust(30)
             self.c = round(self.K % 1, 4)
             self.t1s, self.t2s = _s(self.T[:16], 34), _s(self.T[16:32], 34)
+            self.uit_levbank()
             self.n6 = self.N[3]
             c06 = int(self.C[6] / 10)
             self.s01 = c06 * 10 ** 9 + self.S[1]

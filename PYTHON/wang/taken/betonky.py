@@ -208,7 +208,10 @@ class Betonky:
                 if d09 is None:
                     break
                 self.d2 = d09
-                b = self.bedrag()
+                while True:
+                    b = self.bedrag()
+                    if b == 0 or n == 0 or n00 == 0 or not self.annulatie_fout(b):
+                        break
                 if b == 0:
                     continue
                 return self.boeken(n, n00, b)
@@ -235,6 +238,15 @@ class Betonky:
             v = t.getal("BETAALD BEDRAG(ANNULATIE OMGEKEERD TEKEN): ", 14, leeg=b)
             if isinstance(v, (int, float)):
                 return v
+
+    def annulatie_fout(self, b):
+        """1770 REM "vr annulatie betaling" : IF ABS(B)<>ABS(F1(11)) AND ABS(B)<>ABS(F1(11)-F1(6)) THEN 1720:
+        IF SGN(B)=SGN(F1(11)) THEN 1720 (een REM loopt maar tot de dubbelpunt: de controle wordt uitgevoerd)."""
+        f1 = self.f1
+        if abs(b) != abs(f1[11]) and abs(b) != abs(round(f1[11] - f1[6], 10)):
+            return True
+        sgn = lambda v: (v > 0) - (v < 0)
+        return sgn(b) == sgn(f1[11])
 
     def boeken(self, n, n00, b):
         t = self.t
