@@ -245,6 +245,8 @@ def _start(pad, nr, formulier, kopies, breed, uitvoeren, archief=None):
         if pdf is None:
             os.makedirs(PDF_MAP, exist_ok=True)
             pdf = os.path.join(PDF_MAP, os.path.splitext(os.path.basename(pad))[0] + ".pdf")
+            if os.path.exists(pdf):  # gedeelde PDF-map: twee stations in dezelfde seconde
+                pdf = pdf[:-4] + f"_{config.STATION}.pdf"
         wp = wangprint_py()
         py = sys.executable.replace("pythonw.exe", "python.exe")
         cmd = [py, wp] + [c for c in cmd[len(wangprint_prefix()):] if c != "?"] + [f"/pdf={pdf}"]

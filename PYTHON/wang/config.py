@@ -13,7 +13,18 @@ Instellingen (allemaal optioneel):
     of omgevingsvariabele WANG_DATA (wint).
   * <data_map>\\stations\\<PCNAAM>.json  {"terminal": 1, "printer": 6, "uitvoer_map": "..."}
     = de tegenhanger van #TERM en de standaardprinter PN01 per terminal in de BASIC-programma's.
-    Het bestand wordt bij de eerste start aangemaakt. Stationnaam = %COMPUTERNAME% of WANG_STATION.
+    Het bestand wordt bij de eerste start aangemaakt.
+  * <data_map>\\terminals.json  (GEDEELD, zoals het programma TERMINAL "INGEVEN TERMINALS" in MENU.MN)
+    {"1": {"menu": "MENU.MN", "printer": 1}, "2": {"menu": "MENU.TZA", "printer": 3}, ...}
+    = per terminalnummer het startmenu en de standaardprinter.
+
+Volgorde voor een instelling van dit station: stations\\<PC>.json  >  terminals.json[terminal]  >  standaard.
+Zo volstaat het om per PC enkel het terminalnummer te zetten; menu en printer volgen dan uit de
+terminaltabel (net als global5: terminal 2 -> MENU.TZA en zijn PN01).
+
+Stationnaam: WANG_STATION, anders (in een Extern bureaublad-sessie) %CLIENTNAME% = de naam van de PC
+waarvan aangemeld wordt, anders %COMPUTERNAME%. Terminalnummer: WANG_TERMINAL wint van het stationsbestand
+(handig voor twee vensters op één PC: `set WANG_STATION=PC1-B` of `set WANG_TERMINAL=3`).
 """
 import json
 import os
@@ -46,7 +57,18 @@ def _pad(waarde, basis):
 
 
 INSTELLINGEN = _lees(LOKAAL)
-STATION = (os.environ.get("WANG_STATION") or os.environ.get("COMPUTERNAME") or socket.gethostname()).upper()
+
+
+def _stationnaam():
+    if os.environ.get("WANG_STATION"):
+        return os.environ["WANG_STATION"]
+    # Extern bureaublad / terminalserver: alle sessies delen %COMPUTERNAME%, CLIENTNAME onderscheidt ze
+    if os.environ.get("SESSIONNAME", "").upper().startswith("RDP") and os.environ.get("CLIENTNAME"):
+        return os.environ["CLIENTNAME"]
+    return os.environ.get("COMPUTERNAME") or socket.gethostname()
+
+
+STATION = _stationnaam().upper()
 DATA_MAP = _pad(os.environ.get("WANG_DATA") or INSTELLINGEN.get("data_map") or PROGMAP, PROGMAP)
 BRON_MAP = _pad(INSTELLINGEN.get("bron_map") or os.path.dirname(PROGMAP), PROGMAP)
 # Kopie van de Windows Server 2012-share (in global5 de schijf J:, bv. J:\UITGFACT, J:\WRKBON).
@@ -70,8 +92,9 @@ WERK = os.path.join(DATA_MAP, "werkkopie")
 CACHE = os.path.join(DATA_MAP, "cache")
 STATIONS = os.path.join(DATA_MAP, "stations")
 PRINTERS = os.path.join(DATA_MAP, "printers.json")
+TERMINALS = os.path.join(DATA_MAP, "terminals.json")
 
-STATION_STANDAARD = {"terminal": 1, "printer": 6}  # 6 = WINDOWS (Preview): veilig, niets gaat zomaar op papier
+STATION_STANDAARD = {"terminal": 1, "printer": 6, "menu": "MENU.TZA"}  # 6 = WINDOWS (Preview): veilig, niets gaat zomaar op papier
 # Voorlopig (Alain, 9-12-2026): op elk systeem gaat elke afdruk als PDF naar BASIC2C/PDF en wordt meteen
 # geopend met de standaard pdf-lezer. Terug naar echt afdrukken: "pdf_test": false in stations/<PC>.json.
 STATION_STANDAARD["pdf_test"] = True
@@ -81,22 +104,64 @@ STATION_STANDAARD["pdf_test"] = True
 STATION_STANDAARD["mail_test"] = True
 STATION_STANDAARD["peppol_test"] = True
 
+# Wat in een NIEUW stationsbestand komt: printer en menu niet, die volgen uit terminals.json.
+NIEUW_STATION = {"terminal": 1, "pdf_test": True}
 
-def station():
-    """Instellingen van deze PC (aangemaakt met standaardwaarden als ze nog niet bestaan)."""
+def _station_bestand():
     p = os.path.join(STATIONS, STATION + ".json")
-    st = _lees(p)
+    st = _lees_veilig(p)
     if not st:
-        st = dict(STATION_STANDAARD)
+        st = dict(NIEUW_STATION)
         try:
             schrijf_json(p, st)
         except OSError:
             pass
-    return {**STATION_STANDAARD, **st}
+    return st
+
+
+def _lees_veilig(p):
+    try:
+        return _lees(p)
+    except (OSError, ValueError):
+        return {}
+
+
+def terminals():
+    """De terminaltabel {nr: {"menu": ..., "printer": ...}} (gedeeld)."""
+    return {int(k): v for k, v in _lees_veilig(TERMINALS).items() if str(k).isdigit()}
+
+
+def bewaar_terminals(tabel):
+    schrijf_json(TERMINALS, {str(k): v for k, v in sorted(tabel.items())})
+
+
+def station():
+    """Instellingen van deze PC: stationsbestand > terminaltabel > standaard.
+    Het stationsbestand wordt met standaardwaarden aangemaakt als het nog niet bestaat."""
+    st = _station_bestand()
+    term = st.get("terminal", STATION_STANDAARD["terminal"])
+    if os.environ.get("WANG_TERMINAL", "").isdigit():
+        term = int(os.environ["WANG_TERMINAL"])
+    uit = {**STATION_STANDAARD, **terminals().get(int(term), {}), **st, "terminal": int(term)}
+    return uit
+
+
+def startmenu():
+    """Het menu waarmee dit station start (zoals global5: terminal -> menu)."""
+    m = str(station().get("menu") or "MENU.TZA").upper()
+    if not m.startswith("MENU."):
+        m = "MENU." + m
+    return m
 
 
 def bewaar_station(st):
+    """Alleen de eigen instellingen van het station bewaren (niet wat uit de terminaltabel komt)."""
     schrijf_json(os.path.join(STATIONS, STATION + ".json"), st)
+
+
+def station_bestand():
+    """Het stationsbestand zoals het op schijf staat (zonder terminaltabel en standaardwaarden)."""
+    return dict(_station_bestand())
 
 
 def uitvoer_map():

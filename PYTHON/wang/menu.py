@@ -134,7 +134,8 @@ def hoofd(t):
     d.datum = dt.date.today()
     from . import artindex
     artindex.op_achtergrond()  # zoekindex voor taak 6 alvast laden/opbouwen
-    code = "TZA"
+    # startmenu per terminal (global5: elke terminal start in zijn eigen menu, bv. terminal 2 -> MENU.TZA)
+    code = MENU_CODE.get(config.startmenu()) or "MN"
     while code is not None:
         code = menu(t, d, MENUS[code])
 
@@ -203,10 +204,15 @@ def _start(t, d, item):
     if naam == "CL-B2C":
         druk_return(t, "DATA-BACKUP NAAR BASIC2C WERKT ENKEL IN GLOBAL5", 22, 0)
         return False
+    if naam in ("FREEPRNT", "TERMINAL"):  # multi user: printers en terminals (startmenu, printer) - taken/terminal.py
+        from .taken import terminal
+        f = terminal.printers if naam == "FREEPRNT" else terminal.terminals
+    else:
+        f = None
     if naam in NIET_GEBRUIKT:
         druk_return(t, f"{naam} WORDT NIET MEER GEBRUIKT - NIET OMGEZET", 22, 0)
         return False
-    f = _taak(naam)
+    f = f or _taak(naam)
     if f is None:
         druk_return(t, f"{naam} IS NOG NIET OMGEZET NAAR PYTHON", 22, 0)
         return False

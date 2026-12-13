@@ -9,7 +9,7 @@ Hier:
   PYTHON\\werkkopie\\bons\\<STUUR>_<bonnr>.json  de volledige bon (hoofd, lijnen, betalingen, levering)
   PYTHON\\werkkopie\\bons\\klanten.json         {klantnr: laatste bonnr} (P(7) van de klant)
   stockwijzigingen gaan via Data.bewaar_lijst naar PYTHON\\werkkopie\\lijsten\\.
-Alles onder het schrijfslot van de werkkopie, met een regel in wijzigingen.log.
+Alles onder het slot van de afdeling (bons_<STUUR>, multi user), met een regel in wijzigingen.log.
 """
 import datetime as dt
 import glob
@@ -51,32 +51,62 @@ def bons(naam=None):
     return sorted([b for b in uit if b], key=lambda b: b.get("gemaakt", ""), reverse=True)
 
 
-def bewaar_bon(data, naam, bon, a2):
-    """Bon + tellers + klantverwijzing in één keer wegschrijven (onder het schrijfslot)."""
+def bewaar_bon(data, naam, bon, a2, begin=None):
+    """Bon + tellers + klantverwijzing in één keer wegschrijven (onder het slot van deze afdeling).
+
+    Multi user: `begin` = de tellers A2() zoals ze waren toen de bon begon. Heeft een ander station
+    intussen een bon van dezelfde afdeling bewaard, dan krijgt deze bon het volgende vrije nummer
+    (net als op de Wang, waar het nummer pas bij het wegschrijven uit A2(3) komt) en worden de tellers
+    opnieuw berekend op de huidige stand. Zonder `begin` (oude oproep) blijft de vroegere controle."""
     os.makedirs(MAP, exist_ok=True)
-    with data.lock, data.schrijfslot():
+    with data.lock, data.schrijfslot(f"bons_{naam}"):
         huidig = stuur(naam)
-        if huidig[3] != bon["nr"] and not bon.get("kasverkoop"):
+        if begin is not None and any(huidig.get(i) != begin.get(i) for i in TELLERS):
+            a2 = _herbereken(huidig, begin, a2)
+            if not bon.get("kasverkoop"):
+                bon["nr"] = huidig[3]
+        elif huidig[3] != bon["nr"] and not bon.get("kasverkoop"):
             raise RuntimeError(f"BONNR {bon['nr']} INTUSSEN GEBRUIKT (NU {huidig[3]})")
         bon["station"] = STATION
         bon["gemaakt"] = f"{dt.datetime.now():%Y-%m-%d %H:%M:%S}"
         sleutel = bon["nr"] if not bon.get("kasverkoop") else f"K{a2[34]}"
-        schrijf_json(os.path.join(MAP, f"{naam}_{sleutel}.json"), bon)
+        p_bon = os.path.join(MAP, f"{naam}_{sleutel}.json")
+        if os.path.exists(p_bon):  # mag nooit gebeuren: niets overschrijven
+            raise RuntimeError(f"BON {naam} {sleutel} BESTAAT AL IN DE WERKKOPIE")
+        schrijf_json(p_bon, bon)
         schrijf_json(os.path.join(MAP, f"{naam}.json"),
                      {"A2": {str(k): v for k, v in a2.items()}, "station": STATION, "op": bon["gemaakt"]})
         if bon.get("klantnr"):
-            p = os.path.join(MAP, "klanten.json")
-            kl = _lees(p, {})
-            kl[str(bon["klantnr"])] = bon["nr"]
-            schrijf_json(p, kl)
+            # klanten.json is gedeeld door alle afdelingen: eigen slot
+            with data.schrijfslot("bons_klanten"):
+                p = os.path.join(MAP, "klanten.json")
+                kl = _lees(p, {})
+                kl[str(bon["klantnr"])] = bon["nr"]
+                schrijf_json(p, kl)
         data.log(f"BON {naam} {sleutel}: klant {bon.get('klantnr')} {bon.get('naam', '')[:20]} "
                  f"totaal {bon.get('totaal', 0):.2f} ({len(bon.get('lijnen', []))} lijnen)")
+    return bon["nr"]
+
+
+def _herbereken(huidig, begin, a2):
+    """Tellers = huidige stand + wat deze bon erbij telt. A2(3) springt terug naar A2(1) aan het einde
+    van de reeks (zoals BNLEVC5 regel 3770)."""
+    uit = dict(huidig)
+    for i in TELLERS:
+        if i == 3:
+            continue
+        uit[i] = huidig[i] + (a2.get(i, begin[i]) - begin[i])
+    if a2.get(3) != begin.get(3):
+        uit[3] = huidig[3] + 1
+        if uit[3] >= uit[2] - 10:
+            uit[3] = uit[1]
+    return uit
 
 
 def herbewaar_bon(data, naam, bon):
     """Een bestaande bon (bv. gewijzigde offerte) opnieuw wegschrijven onder hetzelfde nummer; tellers blijven."""
     os.makedirs(MAP, exist_ok=True)
-    with data.lock, data.schrijfslot():
+    with data.lock, data.schrijfslot(f"bons_{naam}"):
         bon["station"] = STATION
         bon["gemaakt"] = f"{dt.datetime.now():%Y-%m-%d %H:%M:%S}"
         schrijf_json(os.path.join(MAP, f"{naam}_{bon['nr']}.json"), bon)
