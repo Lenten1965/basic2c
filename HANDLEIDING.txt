@@ -38,11 +38,35 @@ STAP 2 - Eenmalig: INSTALLEER.bat
        * "OK: de meegeleverde Python werkt"  -> er wordt niets geïnstalleerd.
        * Werkt die niet, dan installeert het script Python 3.13 en de nodige
          onderdelen (PySide6, pywin32). Daarvoor is WEL internet nodig.
-  3. Het script zet een snelkoppeling "BASIC2C" op het bureaublad.
-  4. Druk op een toets om het venster te sluiten.
+  3. Daarna vraagt het script de SOORT INSTALLATIE:
+       1 = Single user vanaf USB-stick (of een losse PC): alles in deze map.
+       2 = Server installeren: de gedeelde map voor alle terminals inrichten
+           (zie "MEERDERE PC'S (MULTI USER)" hieronder).
+       3 = Nieuwe terminal installeren: deze PC koppelen aan de gedeelde map,
+           met terminalnummer, startmenu en standaardprinter.
+     Voor een USB-stick of één PC: typ 1 en Enter.
+  4. Het script zet een snelkoppeling "BASIC2C" op het bureaublad.
+  5. Druk op een toets om het venster te sluiten.
 
   Krijg je een blauw venster "Windows heeft uw pc beveiligd"?
   Klik op "Meer informatie" en dan op "Toch uitvoeren".
+
+
+MEERDERE PC'S (MULTI USER)
+--------------------------
+  Zoals op de Wang: één server met de gegevens, elke PC is een terminal met
+  een eigen nummer, startmenu en printer.
+  1. Zet de map BASIC2C op de server, bv. \\server\wang\BASIC2C.
+  2. Op de server (of een PC die de share ziet): INSTALLEER.bat in die map,
+     keuze 2. Bevestig of wijzig de voorgestelde mappen (gedeelde datamap,
+     BACKUP/EXPORT, SERVER2012). Je kan meteen per terminalnummer het
+     startmenu en de printer invullen.
+  3. Op elke PC: INSTALLEER.bat VANUIT DE MAP OP DE SERVER, keuze 3.
+     Kies het terminalnummer; staat dat nummer nog niet in de tabel, dan
+     kies je het startmenu (TZA, MN, BH, AF, ST, PS, AL) en de printer.
+     De snelkoppeling start het programma van de server.
+     (Een kopie op de PC zelf kan ook: keuze 3 vraagt dan de map op de server.)
+  4. Later wijzigen: MENU.MN 18 = INGEVEN TERMINALS, 17 = INGEVEN PRINTERS.
 
 
 STAP 3 - Starten

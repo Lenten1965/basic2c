@@ -4,7 +4,9 @@
 #  1. Werkt de meegeleverde Python (RUNTIME\python)?  -> klaar, niets te installeren.
 #  2. Anders: Python 3.13 installeren (winget, of het installatieprogramma van python.org)
 #     en de pakketten uit PYTHON\requirements.txt (PySide6-Essentials, pywin32).
-#  3. Snelkoppeling "BASIC2C" op het bureaublad.
+#  3. Soort installatie (PYTHON\installatie.py): 1 single user vanaf USB-stick, 2 server inrichten
+#     (gedeelde map), 3 nieuwe terminal (terminalnummer, startmenu, printer).
+#  4. Snelkoppeling "BASIC2C" op het bureaublad.
 # ===========================================================================
 $ErrorActionPreference = "Stop"
 $Basis = Split-Path -Parent $PSScriptRoot
@@ -23,11 +25,13 @@ Write-Host " BASIC2C installatie - map: $Basis" -ForegroundColor Cyan
 Write-Host ""
 
 $ok = $false
+$PyExe = $null
 if (Test-Path $Runtime) {
     Write-Host " Meegeleverde Python testen ($Runtime) ..."
     if (Test-Python $Runtime) {
         Write-Host " OK: de meegeleverde Python werkt. Er moet niets geinstalleerd worden." -ForegroundColor Green
         $ok = $true
+        $PyExe = $Runtime
     } else {
         Write-Host " De meegeleverde Python werkt niet op deze PC." -ForegroundColor Yellow
     }
@@ -62,10 +66,14 @@ if (-not $ok) {
     if (Test-Python $py) {
         Write-Host " OK: Python en PySide6 werken." -ForegroundColor Green
         $ok = $true
+        $PyExe = $py
     } else {
         throw "PySide6 werkt nog niet. Kijk de meldingen hierboven na."
     }
 }
+
+# Soort installatie: single user (USB), server, nieuwe terminal
+& $PyExe -s (Join-Path $Basis "PYTHON\installatie.py")
 
 # Snelkoppeling op het bureaublad
 try {

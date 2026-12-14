@@ -198,7 +198,7 @@ class Fctmail1:
             a = t.invoer("EIGEN E-MAILADRES VAN DEZE PC (TEST): ", 50).strip()
             if "@" in a:
                 break
-        st = config.station()
+        st = config.station_bestand()  # alleen het eigen stationsbestand (niet de terminaltabel)
         st["mail_eigen_adres"] = a
         config.bewaar_station(st)
         t.at(22, 0, 80)
