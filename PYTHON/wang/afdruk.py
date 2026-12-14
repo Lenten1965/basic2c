@@ -10,7 +10,10 @@ Op de Wang/Niakwa (zie projectgeheugen wangprint.md):
 Hier:
   * printertabel = <data_map>\\printers.json (GEDEELD door alle stations); bij de eerste start gevuld uit
     PRINTERS van de D11-kopie (BACKUP\\PLAT1_D11_*.BS2).
-  * standaardprinter = "printer" in <data_map>\\stations\\<PC>.json (PER STATION).
+  * standaardprinter = "printer" in <data_map>\\terminals.json (PER TERMINAL), of een eigen "printer" in
+    <data_map>\\stations\\<PC>.json (PER STATION, wint).
+  * PDF of echt afdrukken: "pdf_test" op dezelfde plaatsen (zie wang/config.py). PDF = met wangprint.py naar
+    BASIC2C\\PDF en meteen tonen; echt = WANGprint.exe (of wangprint.py) naar de Windows-printer.
   * het tekstbestand komt in de uitvoermap van het station (nooit gedeeld: twee PC's overschrijven
     elkaars PRINTER.TXT dus niet).
 """
@@ -20,6 +23,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 
 from . import config
 from .config import schrijf_json
@@ -263,5 +267,20 @@ def _start(pad, nr, formulier, kopies, breed, uitvoeren, archief=None):
                 open_pdf(pdf)
         return pdf, cmd
     if uitvoeren:
-        subprocess.Popen(cmd, cwd=os.path.dirname(pad))
+        # Echt afdrukken (pdf_test false voor deze terminal): WANGprint op de achtergrond. Het menu wacht niet,
+        # maar een fout (printer niet gevonden = code 1, afdrukfout = 3, ...) komt in fouten.log.
+        p = subprocess.Popen(cmd, cwd=os.path.dirname(pad), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        threading.Thread(target=_bewaak, args=(p, cmd, config.uitvoer_map()), daemon=True).start()
     return pad, cmd
+
+
+def _bewaak(p, cmd, map_):
+    uit = p.communicate()[0] or b""
+    if p.returncode:
+        try:
+            with open(os.path.join(map_, "fouten.log"), "a", encoding="utf-8") as f:
+                f.write(f"--- {dt.datetime.now():%Y-%m-%d %H:%M:%S} WANGprint (afsluitcode {p.returncode})\n"
+                        f"{' '.join(cmd)}\n{uit.decode(errors='replace')}\n")
+        except OSError:
+            pass

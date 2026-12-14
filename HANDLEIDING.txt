@@ -43,7 +43,8 @@ STAP 2 - Eenmalig: INSTALLEER.bat
        2 = Server installeren: de gedeelde map voor alle terminals inrichten
            (zie "MEERDERE PC'S (MULTI USER)" hieronder).
        3 = Nieuwe terminal installeren: deze PC koppelen aan de gedeelde map,
-           met terminalnummer, startmenu en standaardprinter.
+           met terminalnummer, startmenu, standaardprinter en of die
+           terminal echt afdrukt of elke afdruk als PDF toont.
      Voor een USB-stick of één PC: typ 1 en Enter.
   4. Het script zet een snelkoppeling "BASIC2C" op het bureaublad.
   5. Druk op een toets om het venster te sluiten.
@@ -60,13 +61,16 @@ MEERDERE PC'S (MULTI USER)
   2. Op de server (of een PC die de share ziet): INSTALLEER.bat in die map,
      keuze 2. Bevestig of wijzig de voorgestelde mappen (gedeelde datamap,
      BACKUP/EXPORT, SERVER2012). Je kan meteen per terminalnummer het
-     startmenu en de printer invullen.
+     startmenu, de printer en PDF of echt afdrukken invullen.
   3. Op elke PC: INSTALLEER.bat VANUIT DE MAP OP DE SERVER, keuze 3.
      Kies het terminalnummer; staat dat nummer nog niet in de tabel, dan
-     kies je het startmenu (TZA, MN, BH, AF, ST, PS, AL) en de printer.
+     kies je het startmenu (TZA, MN, BH, AF, ST, PS, AL), de printer en
+     of deze terminal echt afdrukt (J) of elke afdruk als PDF toont (N).
      De snelkoppeling start het programma van de server.
      (Een kopie op de PC zelf kan ook: keuze 3 vraagt dan de map op de server.)
   4. Later wijzigen: MENU.MN 18 = INGEVEN TERMINALS, 17 = INGEVEN PRINTERS.
+     In 18 staat per terminal AFDRUK = PDF of ECHT (keuze 2); keuze 4 geeft
+     een PC een eigen instelling die voorgaat op die van de terminal.
 
 
 STAP 3 - Starten

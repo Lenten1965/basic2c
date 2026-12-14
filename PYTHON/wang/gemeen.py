@@ -321,7 +321,7 @@ def kies_printer(t, rij, kol):
         if nr == afdruk.EMAIL:
             t.at(22, 0, 80).p("E-MAIL IS NOG NIET OMGEZET")
             continue
-        if not afdruk.beschikbaar(nr):
+        if not config.station().get("pdf_test") and not afdruk.beschikbaar(nr):  # PDF: printer niet nodig
             t.at(22, 0, 80).p(f"{tabel[nr - 1]['windowsnaam']} NIET GEVONDEN OP {config.STATION}"[:79])
             continue
         t.at(22, 0, 80)
@@ -347,6 +347,9 @@ def lever_af(t, rapport, keuze, ext="txt", inhoud=None):
             druk_return(t, f"PDF: {os.path.basename(pad)}"[:60])
             return
         oms = afdruk.printers()[nr - 1]["omschrijving"] or f"PRINTER {nr}"
+        if config.station().get("pdf_test") or nr == afdruk.PREVIEW:
+            druk_return(t, f"PDF: {os.path.basename(pad)}"[:60])
+            return
         druk_return(t, f"NAAR {oms}: {os.path.basename(pad)}"[:60])
     elif keuze in (2, 3):
         pad = rapport.bewaar(ext, inhoud)

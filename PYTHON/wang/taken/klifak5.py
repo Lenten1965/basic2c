@@ -1106,6 +1106,7 @@ class Klifak5:
         """PRINTEN FACTUREN OP WINDOWS PRINTER (7780): F0-1 tot F00."""
         if self.f0 == self.f00 or self.f00 == 0:
             return
+        nr = config.station().get("printer", afdruk.PREVIEW)  # PN01: printer van deze terminal
         for f in range(int(self.f0) - 1, int(self.f00) - 1, -1):
             try:
                 _, _, _, fu1, _ = self.lees_ufact(f)
@@ -1119,7 +1120,7 @@ class Klifak5:
             if not os.path.exists(pad):
                 continue
             try:
-                afdruk.druk_bestand(pad, afdruk.PREVIEW, formulier=PN5, kopies=PN4)
+                afdruk.druk_bestand(pad, nr, formulier=PN5, kopies=PN4)
             except (OSError, ValueError) as e:
                 druk_return(self.t, f"AFDRUKKEN MISLUKT: {e}"[:60])
 

@@ -5,8 +5,8 @@ nadat Python werkt). Kan ook los gestart worden: python installatie.py [1|2|3]
   1 = SINGLE USER (USB-stick of een losse PC): alle gegevens in deze map, niets gedeeld.
   2 = SERVER INRICHTEN: de gedeelde map (data_map) maken op het netwerk en PYTHON\\instellingen.json
       laten wijzen naar de gedeelde map, de platter-kopieen (bron_map) en de SERVER2012-kopie.
-  3 = NIEUWE TERMINAL: deze PC aan de gedeelde map koppelen, met terminalnummer, startmenu en
-      standaardprinter (terminals.json + stations\\<PC>.json, zie wang/config.py).
+  3 = NIEUWE TERMINAL: deze PC aan de gedeelde map koppelen, met terminalnummer, startmenu,
+      standaardprinter en PDF of echt afdrukken (terminals.json + stations\\<PC>.json, zie wang/config.py).
 
 Er worden nooit gegevens verwijderd of overschreven zonder het te vragen: een bestaande instellingen.json
 wordt bewaard als instellingen.<tijd>.json, een werkkopie wordt alleen GEKOPIEERD (nooit verplaatst).
@@ -122,7 +122,14 @@ def single_user():
             os.remove(INSTELLINGEN)
     print(f"   Gegevens: {BASIS} (BACKUP, EXPORT, SERVER2012)")
     print(f"   Werkkopie en instellingen: {PROGMAP}")
-    print("   Afdrukken: PDF in BASIC2C\\PDF (teststand). Klaar.")
+    st_pad = os.path.join(PROGMAP, "stations", stationnaam() + ".json")
+    st = lees_json(st_pad)
+    echt = ja("Echt afdrukken op de printer? (N = elke afdruk wordt een PDF in BASIC2C\\PDF)",
+              st.get("pdf_test") is False)
+    st.setdefault("terminal", 1)
+    st["pdf_test"] = not echt
+    schrijf_json(st_pad, st)
+    print(f"   Afdrukken: {'op de printer' if echt else 'PDF in BASIC2C' + os.sep + 'PDF'}. Klaar.")
 
 
 # ------------------------------------------------------------------ 2 server
@@ -184,7 +191,7 @@ def server():
 
 # ------------------------------------------------------------------ 3 terminal
 def vraag_terminal(nr, huidig, data_map):
-    """Startmenu en standaardprinter voor terminal nr: {"menu": ..., "printer": ...}."""
+    """Startmenu, standaardprinter en PDF/echt voor terminal nr: {"menu": ..., "printer": ..., "pdf_test": ...}."""
     print(f"   Startmenu voor terminal {nr}:")
     for i, m in enumerate(MENUS, 1):
         print(f"     {i} = {m:<9} {MENU_UITLEG[m]}")
@@ -192,7 +199,13 @@ def vraag_terminal(nr, huidig, data_map):
     menu = MENUS[getal("Keuze", std, 1, len(MENUS)) - 1]
     toon_printers(data_map)
     printer = getal(f"Standaardprinter (1-20, {PREVIEW} = voorbeeld op het scherm)", huidig.get("printer", PREVIEW), 1, 20)
-    return {"menu": menu, "printer": printer}
+    echt = ja(f"Terminal {nr} echt laten afdrukken op de printer? (N = elke afdruk wordt een PDF)",
+              huidig.get("pdf_test") is False)
+    return {"menu": menu, "printer": printer, "pdf_test": not echt}
+
+
+def afdruk_tekst(e):
+    return "echt" if e.get("pdf_test") is False else "PDF"
 
 
 def toon_printers(data_map):
@@ -270,7 +283,7 @@ def terminal():
         e = tab.get(str(n))
         if e or n in bezet:
             e = e or {}
-            print(f"     {n:>2} {e.get('menu', '-'):<9} printer {e.get('printer', '-'):<3} "
+            print(f"     {n:>2} {e.get('menu', '-'):<9} printer {e.get('printer', '-'):<3} {afdruk_tekst(e) if e else '':<4} "
                   f"{('PC: ' + ', '.join(bezet[n])) if n in bezet else ''}")
     vrij = next((n for n in range(1, 21) if n not in bezet and str(n) not in tab), 1)
     nr = getal("Terminalnummer voor deze PC (1-20)", st.get("terminal", vrij), 1, 20)
@@ -278,11 +291,12 @@ def terminal():
         print("   Gestopt: niets gewijzigd.")
         return
     huidig = tab.get(str(nr), {})
-    if huidig and not ja(f"Terminal {nr}: {huidig.get('menu')} en printer {huidig.get('printer')} aanpassen?", False):
+    if huidig and not ja(f"Terminal {nr}: {huidig.get('menu')}, printer {huidig.get('printer')}, "
+                         f"{afdruk_tekst(huidig)} aanpassen?", False):
         instel = huidig
     else:
         instel = vraag_terminal(nr, huidig, data_map)
-    echt = ja("Echt afdrukken? (N = teststand: elke afdruk wordt een PDF)", not st.get("pdf_test", True))
+    echt = instel.get("pdf_test") is False
 
     # wegschrijven: terminaltabel (gedeeld) en stationsbestand
     os.environ["WANG_DATA"] = data_map
@@ -294,13 +308,14 @@ def terminal():
         schrijf_json(terminals, dict(sorted(tab.items(), key=lambda x: int(x[0]))))
     with sloten.slot("stations"):
         st = lees_json(st_pad)
-        st.update({"terminal": nr, "pdf_test": not echt})
-        st.pop("menu", None)      # menu en printer komen uit de terminaltabel
+        st["terminal"] = nr
+        st.pop("menu", None)      # menu, printer en PDF/echt komen uit de terminaltabel
         st.pop("printer", None)
+        st.pop("pdf_test", None)
         schrijf_json(st_pad, st)
     print("")
     print(f"   Klaar: {station} = terminal {nr}, start in {instel['menu']}, printer {instel['printer']}, "
-          f"{'echt afdrukken' if echt else 'PDF-teststand'}.")
+          f"{'echt afdrukken' if echt else 'elke afdruk als PDF'}.")
     print("   Later wijzigen: MENU.MN 18 = INGEVEN TERMINALS.")
 
 
@@ -311,7 +326,7 @@ def main():
         kop("BASIC2C - SOORT INSTALLATIE")
         print("   1 = Single user vanaf USB-stick (of een losse PC)")
         print("   2 = Server installeren (gedeelde map inrichten)")
-        print("   3 = Nieuwe terminal installeren (startmenu en printer)")
+        print("   3 = Nieuwe terminal installeren (startmenu, printer, PDF of echt afdrukken)")
         ins = lees_json(INSTELLINGEN)
         keuze = str(getal("Keuze", 3 if ins.get("data_map") else 1, 1, 3))
     {"1": single_user, "2": server, "3": terminal}[keuze]()
