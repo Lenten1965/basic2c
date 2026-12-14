@@ -1,7 +1,7 @@
 """
 menu.py - de menu's van global5 in Python: MENU.TZA (startmenu), hoofdmenu MENU.MN en de submenu's
 MENU.BH (boekhouding), MENU.AF (hulpmenu boekhouding), MENU.ST (stockbeheer), MENU.PS (personeel),
-MENU.AL (Alain), MENU.DP (depagas).
+MENU.AL (Alain), MENU.DP (depagas), MENU.JO (Johan).
 
 Elk menu = zelfde scherm als in de BASIC-bron (D52): kader rond de kopregel, 2 x 20 items uit PROGR.xx,
 "GEWENSTE JOB?" op rij 22. n.m = item m uit het menu op plaats n van PROGR.MN (zoals regel 490-570).
@@ -14,7 +14,7 @@ import traceback
 from . import config
 from .data import Gelijktijdig, data
 from .gemeen import bron_balk, druk_return
-from .menulijsten import PROGR_AF, PROGR_AL, PROGR_BH, PROGR_DP, PROGR_PS, PROGR_ST
+from .menulijsten import PROGR_AF, PROGR_AL, PROGR_BH, PROGR_DP, PROGR_JO, PROGR_PS, PROGR_ST
 from .scherm import Afgebroken
 
 # PROG.TZA op D52 (CAT\MENUINHOUD2.TXT, menunummer 24)
@@ -84,6 +84,7 @@ MENUS = {
     "PS": Menu("PS", " M E N U    ----  P E R S O N E E L   D52", PROGR_PS, "MN", "MN", datum_als_getal=True),
     "AL": Menu("AL", "      M E N U   - ALAIN -   D52  ", PROGR_AL, "MN", "MN"),
     "DP": Menu("DP", " M E N U   D E P A G A S    D52", PROGR_DP, None, "MN"),
+    "JO": Menu("JO", " P R O G R A M M A -----  M E N U  D52 ", PROGR_JO, "MN", "MN"),
 }
 # MENU.xx-programma -> menucode
 MENU_CODE = {f"MENU.{c}": c for c in MENUS} | {"MENUS": None}
