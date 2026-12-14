@@ -61,7 +61,9 @@ PROG_MODULE = {
 
 # Niet meer in gebruik volgens Alain: niet omgezet (werkbons, verhuur, onderhoud, herstellingen, cheques, contracten)
 NIET_GEBRUIKT = {"WERKBN05", "LSTWRKB2", "CORWRKB0", "FACTWRK3", "FAKTHR", "FAKCONT1", "WIJCHEQ0",
-                 "WISSELS0", "CONSTUK0", "WRKSTAT0", "WERKST2", "WERKST3", "WERKST4"}
+                 "WISSELS0", "CONSTUK0", "WRKSTAT0", "WERKST2", "WERKST3", "WERKST4",
+                 # Alain 13-12-2026: voorlopig niet gebruikt (facturen wissen/hernummeren, verwarming)
+                 "UITINK", "PRIJSOF", "PRINTOFF", "PRVLAKK", "PRIJSAKK", "DEFDEVN7"}
 
 
 class Menu:
