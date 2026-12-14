@@ -2,14 +2,7 @@
 rem ======================================================================
 rem  backup.bat - BASIC2C kopieren naar de USB-stick (label BASIC2C) en
 rem  naar de webversie op de Raspberry Pi (B:\).
-rem  Schrijft NOOIT naar J: of naar de Wang-platters: alleen lezen van
-rem  deze map, schrijven op de stick en op B:.
-rem
-rem  USB-stick : exacte kopie (/MIR: wat op de PC weg is, gaat ook weg op
-rem              de stick), behalve cache, uitvoer, stations, __pycache__;
-rem              daarna nplplat_historiek apart (alleen bijkopieren).
-rem  Pi (B:)   : alleen bijkopieren (/E, nooit wissen); PYTHON-code en
-rem              SERVER2012, zonder werkkopie/cache/uitvoer/stations.
+rem  Schrijft NOOIT naar J: of naar de Wang-platters.
 rem ======================================================================
 setlocal
 cd /d "%~dp0"
@@ -23,7 +16,7 @@ echo  BACKUP BASIC2C  -  %DATE% %TIME%
 echo  Bron: %BRON%
 echo.
 
-rem --- loopt er al een kopie? ---------------------------------------------
+rem --- loopt er al een kopie? ---
 tasklist /FI "IMAGENAME eq robocopy.exe" 2>nul | find /I "robocopy.exe" >nul
 if not errorlevel 1 (
   echo  LET OP: er loopt al een kopie ^(robocopy^). Wacht tot die klaar is,
@@ -33,10 +26,10 @@ if not errorlevel 1 (
   goto :eind
 )
 
-rem --- USB-stick zoeken op label BASIC2C ----------------------------------
+rem --- USB-stick zoeken op label BASIC2C ---
 set USB=
 for %%D in (D E F G H K L M N O P Q R S T U V W X Y Z) do (
-  if not defined USB if exist %%D:\BASIC2C\ (
+  if not defined USB if exist %%D:\ (
     vol %%D: 2>nul | find /I "BASIC2C" >nul && set USB=%%D:
   )
 )
@@ -53,7 +46,7 @@ if "%USB%"=="" (
 )
 echo.
 
-rem --- Raspberry Pi (B:) --------------------------------------------------
+rem --- Raspberry Pi (B:) ---
 if not exist B:\PYTHON (
   echo  B:\ ^(Raspberry Pi^) niet bereikbaar - Pi wordt overgeslagen.
 ) else (
