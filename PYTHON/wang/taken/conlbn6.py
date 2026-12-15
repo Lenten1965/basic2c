@@ -161,7 +161,7 @@ def vraag_betaling(t, rest, referentie, code=1, bedrag=None, rij=21):
     rest = nog te betalen (voorstel; contant afgerond op 5 cent). Geeft (code, bedrag) of None (0 = einde)."""
     while True:
         t.at(rij, 0, 80)
-        c = t.getal("BETAALCODE (0=EINDE) : ", 2, str(code), leeg=code)
+        c = t.getal(f"{code} BETAALCODE (0=EINDE) : ", 2, "", leeg=code)  # RETURN = {code}
         if c in (0, "ESC"):
             return None
         if c not in [x for x, _ in BETAAL_CDS]:
@@ -227,7 +227,7 @@ def verbeteren(t, d, b):
         _kader_codes(t)
         try:
             t.at(21, 0, 80)
-            c0 = t.getal("BETAALCD : ", 2, str(c), leeg=c)
+            c0 = t.getal(f"{c} BETAALCD : ", 2, "", leeg=c)  # RETURN = huidige code
             if c0 == 0 or c0 not in [y for y, _ in BETAAL_CDS] + [4]:
                 continue
             t.at(22, 0, 80)
@@ -406,7 +406,7 @@ def start(t, d):
         t.at(6, 10).p("VERBETEREN BONBETALINGEN = 3")
         t.at(7, 10).p("BON GROEPSBETALING       = 4")
         t.at(8, 10).p("ANDERE KASVERRICHTINGEN  = 5")
-        t.at(11, 10).kleur("grijs").p("(BETALINGEN GAAN NAAR DE WERKKOPIE, NIET NAAR DE WANG)").kleur(None)
+        t.at(11, 10).kleur("grijs").p("(BETALINGEN NAAR DE WERKKOPIE)").kleur(None)
         t.at(10, 10, 69)
         v = t.invoer("EINDE = 0 : ", 2).strip()
         if v in ("0", "", "END", "ESC"):
