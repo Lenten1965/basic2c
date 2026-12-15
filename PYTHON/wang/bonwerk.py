@@ -111,3 +111,59 @@ def herbewaar_bon(data, naam, bon):
         bon["gemaakt"] = f"{dt.datetime.now():%Y-%m-%d %H:%M:%S}"
         schrijf_json(os.path.join(MAP, f"{naam}_{bon['nr']}.json"), bon)
         data.log(f"BON {naam} {bon['nr']} GEWIJZIGD: klant {bon.get('klantnr')} totaal {bon.get('totaal', 0):.2f}")
+
+
+# ------------------------------------------------------------------ bonbetalingen (CONLBN6 nr 2)
+def _p_betalingen():
+    return os.path.join(MAP, "betalingen.json")
+
+
+def extra_betalingen(nr):
+    """Betalingen die in BASIC2C bij een bestaande bon ingebracht werden (CONLBN6 nr 2).
+    [{"datum": "YYYY-MM-DD", "bedrag": .., "code": ..}]; op de Wang komen die in het kasboek D1F."""
+    return _lees(_p_betalingen(), {}).get(str(int(nr)), [])
+
+
+def voeg_betaling(data, nr, bedrag, code, referentie=""):
+    """Betaling bij bon nr wegschrijven in PYTHON\\werkkopie\\bons\\betalingen.json (nooit in D1F)."""
+    os.makedirs(MAP, exist_ok=True)
+    with data.lock, data.schrijfslot("bons_betalingen"):
+        p = _p_betalingen()
+        alle = _lees(p, {})
+        alle.setdefault(str(int(nr)), []).append(
+            {"datum": f"{dt.date.today():%Y-%m-%d}", "bedrag": round(bedrag, 2), "code": code,
+             "referentie": referentie, "station": STATION, "op": f"{dt.datetime.now():%Y-%m-%d %H:%M:%S}"})
+        schrijf_json(p, alle)
+        data.log(f"BONBETALING bon {nr}: {bedrag:.2f} EUR betaalcode {code}")
+
+
+def verbeter_betaling(data, nr, i, bedrag, code):
+    """VERBETEREN BONBETALINGEN (CONLBN6 nr 3): betaling i (0 = eerste) van bon nr verbeteren.
+    Bewaard als correctie in betalingen.json ("_verbeterd"); het kasboek D1F blijft ongewijzigd."""
+    os.makedirs(MAP, exist_ok=True)
+    with data.lock, data.schrijfslot("bons_betalingen"):
+        p = _p_betalingen()
+        alle = _lees(p, {})
+        alle.setdefault("_verbeterd", {})[f"{int(nr)}:{i}"] = {
+            "bedrag": round(bedrag, 2), "code": code, "datum": f"{dt.date.today():%Y-%m-%d}",
+            "station": STATION, "op": f"{dt.datetime.now():%Y-%m-%d %H:%M:%S}"}
+        schrijf_json(p, alle)
+        data.log(f"BONBETALING VERBETERD bon {nr} betaling {i + 1}: {bedrag:.2f} EUR betaalcode {code}")
+
+
+def verbeteringen(nr):
+    v = _lees(_p_betalingen(), {}).get("_verbeterd", {})
+    return {int(k.split(":")[1]): x for k, x in v.items() if k.split(":")[0] == str(int(nr))}
+
+
+def kasverrichting(data, verrichting, code, bedrag):
+    """ANDERE KASVERRICHTINGEN (CONLBN6 nr 5): verrichting 5-9, betaalcode, bedrag -> betalingen.json "_kas"."""
+    os.makedirs(MAP, exist_ok=True)
+    with data.lock, data.schrijfslot("bons_betalingen"):
+        p = _p_betalingen()
+        alle = _lees(p, {})
+        alle.setdefault("_kas", []).append(
+            {"datum": f"{dt.date.today():%Y-%m-%d}", "verrichting": verrichting, "code": code,
+             "bedrag": round(bedrag, 2), "station": STATION, "op": f"{dt.datetime.now():%Y-%m-%d %H:%M:%S}"})
+        schrijf_json(p, alle)
+        data.log(f"KASVERRICHTING {verrichting}: {bedrag:.2f} EUR betaalcode {code}")

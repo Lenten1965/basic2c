@@ -74,6 +74,10 @@ class TerminalSessie:
                 self.bestanden[sleutel] = m["pad"]
                 await self._naar_allen(json.dumps({"soort": "open", "url": f"bestand/{sleutel}",
                                                    "naam": os.path.basename(m["pad"])}))
+            elif m.get("soort") == "kassa":
+                # QR-betaling: de browser opent bckassa:<bedrag>/<referentie> (zie QR-Betaling\\installeer.bat)
+                await self._naar_allen(json.dumps({"soort": "kassa", "bedrag": str(m.get("bedrag", "")),
+                                                   "referentie": str(m.get("referentie", ""))}))
             elif m.get("soort") == "einde":
                 break
         await self.proc.wait()

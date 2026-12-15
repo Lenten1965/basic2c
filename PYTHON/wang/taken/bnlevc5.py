@@ -18,7 +18,7 @@ VFU/Epson, extra kopies (BONCOPY0), afsluiten kasverkopen (KASVERK0), depannagek
 """
 import datetime as dt
 
-from .. import artindex, bonwerk, config
+from .. import qrbetaling, artindex, bonwerk, config
 from ..data import Gelijktijdig, sleutel
 from ..gemeen import Rapport, druk_return, kies_uitvoer, lever_af, pu
 from ..prijzen import Rekenaar, artikel_codes, wround
@@ -27,7 +27,7 @@ from . import zoekkl5 as Z5
 from .zkart4 import _verkoopfile
 
 AFDELINGEN = {2: "T2AFILE", 3: "T3AFILE", 4: "WEKLIENT", 5: "KLIENTD", 6: "T1GFILE"}
-BETAAL = ["CONTANT", "CHEQUE", "BET.CHEQ", ".", "Betaalkrt", "Sum Up"]
+BETAAL = ["CONTANT", "CHEQUE", "BET.CHEQ", ".", "Betaalkrt", "Sum Up", "QR CODE"]  # 7 = QR CODE (Alain, 15-12-2026)
 FACT = ["Wachten", "Te factureren", "Project", "Waarborg", "-", "Foutief", "Wordt afgeh.",
         "Bon znd fact", "Spec. factuur", "Gefactureerd"]
 AFHAAL = ["    ", "Wordt Nu afgehaald", "Klaar zetten", "Te leveren", "Opbellen indien binnen",
@@ -502,11 +502,11 @@ def _afsluiten(t, d, bon):
     bet = []
     t7 = t3
     if not f6:
-        _codes(t, "BETAAL CD'S", [(0, "NIET")] + [(i, BETAAL[i - 1]) for i in range(1, 7)])
+        _codes(t, "BETAAL CD'S", [(0, "NIET")] + [(i, BETAAL[i - 1]) for i in range(1, 8)])
         while len(bet) < 4:
             t.at(21, 0, 80)
             c7 = t.getal(f"0 BETAALCODE {len(bet) + 1} : ", 2, "", leeg=0)
-            if not isinstance(c7, int) or not 0 <= c7 <= 6:
+            if not isinstance(c7, int) or not 0 <= c7 <= 7:
                 continue
             if c7 == 0:
                 if bon.kas and not bet:
@@ -518,6 +518,14 @@ def _afsluiten(t, d, bon):
                 c8 = t.getal(" Betaald bedrag : ", 10, f"{voorstel:.2f}", leeg=voorstel)
                 if isinstance(c8, (int, float)) and c8 > 0 and not (c8 - round(t3 / 5, 2) * 5 > .05 and c7 != 3):
                     break
+            if c7 == qrbetaling.CODE:  # QR CODE: BancontactKassa toont de QR-code en wacht op de betaling
+                t.at(22, 0, 80).p(f"QR-BETALING {c8:.2f} EUR - WACHTEN OP DE KASSA ...")
+                ok, melding = qrbetaling.betaal(c8, f"BON{bon.nr}", t)
+                t.at(22, 0, 80)
+                if not ok:
+                    t.invoer(f"{melding} (DRUK RETURN) : ", 2)
+                    t.at(22, 0, 80)
+                    continue
             b = {"code": c7, "bedrag": round(c8, 2), "rek": "", "cheque": "", "emittent": ""}
             if c7 == 2:
                 while True:

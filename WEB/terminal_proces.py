@@ -11,6 +11,7 @@ Verkeer met de webserver: JSON, een bericht per regel.
                                 {"soort": "stop"}
   stdout (terminal -> server):  {"soort": "scherm", ...}   het hele 80x24-scherm (enkel bij wijziging)
                                 {"soort": "open", "pad": ...}   bestand/PDF om in de browser te openen
+                                {"soort": "kassa", "bedrag": "12,50", "referentie": "BON1"}  QR-kassa op de pc
                                 {"soort": "einde"}            het menu werd verlaten (job 0)
 Alles wat de taken zelf naar stdout zouden printen, gaat naar stderr (het logboek van de server).
 """
@@ -41,7 +42,7 @@ def stuur(bericht):
             os._exit(0)  # server is weg
 
 
-from wang import afdruk  # noqa: E402
+from wang import afdruk, qrbetaling  # noqa: E402
 from wang.menu import hoofd  # noqa: E402
 from wang.scherm import KOLOMMEN, RIJEN, Afgebroken, Terminal  # noqa: E402
 
@@ -53,6 +54,14 @@ def _open_in_browser(pad):
 
 
 afdruk.open_bestand = _open_in_browser
+
+
+def _kassa_in_browser(bedrag, referentie):
+    """QR-betaling: de browser start BancontactKassa.exe op de pc van de gebruiker (link bckassa:)."""
+    stuur({"soort": "kassa", "bedrag": bedrag, "referentie": referentie})
+
+
+qrbetaling.WEB = _kassa_in_browser
 
 
 def beeld(t):

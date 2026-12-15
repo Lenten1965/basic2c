@@ -147,6 +147,13 @@
         if (nieuweAfm) schaal(); else teken();
       } else if (m.soort === "open") {
         bestandKlaar(m);
+      } else if (m.soort === "kassa") {
+        // QR-betaling: BancontactKassa.exe op DEZE pc starten via de link bckassa: (QR-Betaling\installeer.bat)
+        var a = document.createElement("a");
+        a.href = "bckassa:" + encodeURIComponent(m.bedrag) + "/" + encodeURIComponent(m.referentie);
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
       } else if (m.soort === "einde") {
         gesloten = true;
         zetStatus("TERMINAL AFGESLOTEN (JOB 0)");

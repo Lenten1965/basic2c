@@ -128,7 +128,8 @@ def lijnen(b):
 def bonregel(i, b):
     nr = ("P" if b["offerte"] else " ") + f"{b['nr']:5d}"
     return pu(IMG_BONS, i, nr, b["B"][2], b["oms"], "P" if b["offerte"] else str(b["fcd"]), b["incl"],
-              b["betaald"] if b.get("werk") else betaald(b["B"][10]))
+              (b["betaald"] if b.get("werk") else betaald(b["B"][10]))
+              + sum(x["bedrag"] for x in bonwerk.extra_betalingen(b["nr"]) if x["code"] != 4))
 
 
 def detail_regels(b):
