@@ -228,12 +228,16 @@ def verbeteren(t, d, b):
         try:
             t.at(21, 0, 80)
             c0 = t.getal(f"{c} BETAALCD : ", 2, "", leeg=c)  # RETURN = huidige code
-            if c0 == 0 or c0 not in [y for y, _ in BETAAL_CDS] + [4]:
+            if c0 in (0, "ESC"):
+                return
+            if c0 not in [y for y, _ in BETAAL_CDS] + [4]:
                 continue
             t.at(22, 0, 80)
             g6 = t.getal("BETAALD BEDRAG (EUR): ", 10, f"{x:.2f}", leeg=x)
-            if not isinstance(g6, (int, float)) or g6 < 0 or (c0 == c and abs(g6 - x) < .005):
+            if not isinstance(g6, (int, float)) or g6 < 0:
                 continue
+            if c0 == c and abs(g6 - x) < .005:
+                return  # niets gewijzigd: terug naar BONNR (3210 -> 2860)
             if g6 > b["incl"] + .05:
                 continue
         finally:
