@@ -269,6 +269,8 @@ def _toon_betalingen(t, b, vraag=True):
         return False
     if b["fcd"] == 9:
         t.at(22, 0).p(f"BON : {b['nr']} REEDS GEFACTUREERD")
+    elif abs(b["incl"]) < .005 and not bet:
+        t.at(22, 0).p(f"BON : {b['nr']} BON ZONDER BEDRAG (TOTAAL 0.00)")
     elif abs(tot - b["incl"]) <= .05:
         t.at(22, 0).p(f"BON : {b['nr']} VOLLEDIG BETAALD")
     elif len(bet) >= 4:
