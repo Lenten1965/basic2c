@@ -269,6 +269,13 @@ def maak_app(inactief=240):
     app.router.add_get("/bestand/{sleutel}", bestand)
     app.router.add_static("/static/", STATIC)
 
+    async def geen_oude_versie(request, response):
+        # na bijwerken.sh meteen de nieuwe terminal.js/stijl.css gebruiken (de browser vraagt telkens na)
+        if request.path.startswith("/static/") or request.path == "/":
+            response.headers["Cache-Control"] = "no-cache"
+
+    app.on_response_prepare.append(geen_oude_versie)
+
     async def bij_start(app):
         app["opruimer"] = asyncio.create_task(opruimen(app, inactief))
 
