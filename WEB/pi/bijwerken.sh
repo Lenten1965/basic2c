@@ -6,8 +6,14 @@
 # Werden programmabestanden met de hand gewijzigd of gekopieerd (stick, Samba), dan worden die eerst
 # bewaard in RESERVE/bijwerken_<tijd>.tgz en daarna door de versie uit git vervangen.
 set -euo pipefail
+if [ "$(id -u)" -ne 0 ]; then
+    echo "Start dit script met sudo:  sudo /opt/basic2c/WEB/pi/bijwerken.sh"
+    exit 1
+fi
 cd /opt/basic2c
-chown -R wang:wang /opt/basic2c
+# enkel git en de programmabestanden: de gegevens (SERVER2012, BACKUP, ...) niet elke keer overlopen
+chown -R wang:wang .git
+git -c safe.directory=/opt/basic2c ls-files -z | xargs -0 -r chown wang:wang 2>/dev/null || true
 G="sudo -u wang git"
 $G fetch --quiet origin
 TAK=$($G rev-parse --abbrev-ref HEAD)
