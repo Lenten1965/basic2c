@@ -217,6 +217,16 @@ Nieuwe versie uit git (de gegevens blijven onaangeroerd):
 sudo /opt/basic2c/WEB/pi/bijwerken.sh
 ```
 Bij het herstarten sluiten alle terminals; de gebruikers melden zich daarna opnieuw aan.
+Altijd met `sudo` (zonder sudo stopt het script meteen). Een open browserpagina herlaadt zichzelf na de update.
+
+**Automatisch bijwerken (aanbevolen, eenmalig instellen):** de Pi kijkt elke 5 minuten of er een nieuwe
+versie op GitHub staat en werkt zichzelf bij zodra niemand een terminal open heeft.
+```bash
+sudo cp /opt/basic2c/WEB/pi/basic2c-bijwerken.service /opt/basic2c/WEB/pi/basic2c-bijwerken.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now basic2c-bijwerken.timer
+```
+Nakijken wat het deed: `journalctl -u basic2c-bijwerken --since today`.
 Kopieer programma's niet met Samba of filebrowser: dan weet git niet meer welke versie er draait.
 
 ## 10. Reservekopie van de werkkopie
