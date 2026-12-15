@@ -222,7 +222,6 @@ def kies(t, treffers):
 def startscherm(t):
     t.cls()
     t.at(1, 20).hl().p(TITEL).hl(False)
-    functies(t)
 
 
 def functies(t):
