@@ -201,6 +201,9 @@ async def websocket(request):
         TERMINALS[s["naam"]] = term
         await term.start()
     term.klanten.add(ws)
+    # versie van de browserbestanden: na een update herlaadt de pagina zichzelf (terminal.js)
+    v = max(os.path.getmtime(os.path.join(STATIC, f)) for f in ("terminal.js", "stijl.css", "terminal.html"))
+    await ws.send_str(json.dumps({"soort": "versie", "v": int(v)}))
     if term.laatste_scherm:
         await ws.send_str(term.laatste_scherm)
     try:

@@ -145,6 +145,8 @@
     a.focus();
   }
 
+  var versie = null;
+
   function verbind() {
     gesloten = false;
     // relatief adres: werkt ook onder een subpad achter nginx (bv. http://pi:8000/BASIC2C/)
@@ -161,6 +163,10 @@
         if (nieuweAfm) schaal(); else teken();
       } else if (m.soort === "open") {
         bestandKlaar(m);
+      } else if (m.soort === "versie") {
+        // nieuwe versie op de server (bijwerken.sh): pagina herladen, anders blijft de oude terminal.js draaien
+        if (versie !== null && versie !== m.v) { location.reload(); return; }
+        versie = m.v;
       } else if (m.soort === "kassa") {
         kassaStarten(m);
       } else if (m.soort === "einde") {
