@@ -38,3 +38,5 @@ canvas { display: block; cursor: text; }
 .melding a { color: #60b040; }
 nav#ftoetsen { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 6px; background: #0a0a0a; }
 nav#ftoetsen button { padding: 3px 8px; font-size: .85rem; }
+.melding a.kassaknop { display: inline-block; margin: 0 8px; padding: 4px 12px; background: #60b040; color: #000;
+  font-weight: bold; text-decoration: none; border-radius: 3px; }

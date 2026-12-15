@@ -131,6 +131,20 @@
     window.open(m.url, "_blank", "noopener");  // kan door een pop-upblokker tegengehouden worden: dan de link
   }
 
+  // QR-betaling: BancontactKassa.exe op DEZE pc starten via de link bckassa: (QR-Betaling\installeer.bat).
+  // Een browser start een ander programma enkel na een klik: daarom de knop KASSA STARTEN.
+  function kassaStarten(m) {
+    var a = document.createElement("a");
+    a.href = "bckassa:" + encodeURIComponent(m.bedrag) + "/" + encodeURIComponent(m.referentie);
+    a.textContent = "KASSA STARTEN";
+    a.className = "kassaknop";
+    a.addEventListener("click", function () { setTimeout(function () { melding.hidden = true; focus(); }, 500); });
+    var s = document.createElement("span");
+    s.textContent = "QR-BETALING " + m.bedrag + " EUR (" + m.referentie + "):";
+    toonMelding([s, a, knop("X", function () { melding.hidden = true; focus(); })]);
+    a.focus();
+  }
+
   function verbind() {
     gesloten = false;
     // relatief adres: werkt ook onder een subpad achter nginx (bv. http://pi:8000/BASIC2C/)
@@ -148,12 +162,7 @@
       } else if (m.soort === "open") {
         bestandKlaar(m);
       } else if (m.soort === "kassa") {
-        // QR-betaling: BancontactKassa.exe op DEZE pc starten via de link bckassa: (QR-Betaling\installeer.bat)
-        var a = document.createElement("a");
-        a.href = "bckassa:" + encodeURIComponent(m.bedrag) + "/" + encodeURIComponent(m.referentie);
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
+        kassaStarten(m);
       } else if (m.soort === "einde") {
         gesloten = true;
         zetStatus("TERMINAL AFGESLOTEN (JOB 0)");
