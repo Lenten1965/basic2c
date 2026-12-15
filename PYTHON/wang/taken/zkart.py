@@ -222,7 +222,8 @@ def kies(t, treffers):
 def startscherm(t):
     t.cls()
     t.at(1, 20).hl().p(TITEL).hl(False)
-    functies(t)
+    # Het kader met de functietoetsen verschijnt pas bij F9 (Alain, 15-12-2026)
+    # functies(t)
 
 
 def functies(t):
