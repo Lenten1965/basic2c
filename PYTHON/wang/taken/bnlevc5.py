@@ -19,7 +19,7 @@ VFU/Epson, extra kopies (BONCOPY0), afsluiten kasverkopen (KASVERK0), depannagek
 import datetime as dt
 
 from .. import qrbetaling, artindex, bonwerk, config
-from ..data import Gelijktijdig, sleutel
+from ..data import Gelijktijdig, s4_plus, sleutel
 from ..gemeen import Rapport, druk_return, kies_uitvoer, lever_af, pu
 from ..prijzen import Rekenaar, artikel_codes, wround
 from . import zkart as ZK
@@ -736,12 +736,12 @@ def _stock(d, bon):
             p6 = a["P6"]
             ink = p6[4] if p6[4] else p6[0] * a["C6"][6] / 10 ** 5
             s4 = h["S4"]
-            s4[1] -= round(a0 * ink)
+            s4_plus(s4, 1, -round(a0 * ink))
             if s4[1] < 0 and a5 == 0:
                 s4[1] = 0
             p = ln["prijs"] * 100 if lijst.euro else round(ln["prijs"] * bonwerk_E0)
-            s4[2] += round(a0 * p)
-            s4[4] += round(a0 * (p - ink))
+            s4_plus(s4, 2, round(a0 * p))
+            s4_plus(s4, 4, round(a0 * (p - ink)))
             s6[0] = max(-99999, min(99999, s6[0]))
             s6[2] = max(-99999, min(99999, s6[2]))
             for i in (1, 2, 4):

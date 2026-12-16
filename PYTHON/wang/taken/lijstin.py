@@ -12,7 +12,7 @@ PYTHON\\werkkopie\\platters\\D91.json (+ wijzigingen.log).
 import datetime as dt
 
 from .. import platters
-from ..data import Lijst, is_leeg
+from ..data import Lijst, is_leeg, s4_plus
 from ..gemeen import Rapport, druk_return, kies_uitvoer, lever_af, normaliseer_lijst, pu
 from ..prijzen import E0, wround
 from ..wangbestand import tekst
@@ -357,8 +357,8 @@ def _tussen_lijnen(t, d, oud, nieuw):
         so, sn = oud.hoofd["S4"], nieuw.hoofd["S4"]
         for st in range(3):  # 20210 / 20430 (W=2: ook omzet en winst)
             b = 6 * st
-            so[b + 1] -= w[st]
-            sn[b + 1] += w[st]
+            s4_plus(so, b + 1, -w[st])  # w in centen, S4 in tienden
+            s4_plus(sn, b + 1, w[st])
             for k in range(4):
                 x = round(o1[st][k])
                 so[b + 2 + k] -= x
@@ -603,7 +603,7 @@ def siemens_verwerken(t, d):
                     delta = round(s6[k] * (nieuw - p6[4]))
                 else:
                     delta = round(s6[k] * c7 * (nieuw - p6[0]))
-                lijst.hoofd["S4"][1 + 6 * x] += delta
+                s4_plus(lijst.hoofd["S4"], 1 + 6 * x, delta)
             if p6[0] != nieuw or h8 != a["C7"][1]:
                 aantal += 1
             p6[0] = nieuw

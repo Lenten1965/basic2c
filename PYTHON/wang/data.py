@@ -69,6 +69,14 @@ def _artikel(v):
             "S6": unpack(S6, 5, True), "S7": unpack(S7, 6), "C7": unpack(C7, 4)}
 
 
+def s4_plus(s4, i, delta):
+    """S4(i) = S4(i) + delta, met delta in de eenheid van P6 (centen; BEF bij een BEF-lijst).
+    S4 staat op de platter in tienden van die eenheid: de Wang-programma's doen S4*10/100 ("EURO KOMMA",
+    euro) of S4*10 (BEF) bij het lezen en ROUND(S4*100/10) / ROUND(S4/10) bij het wegschrijven."""
+    v = s4[i] + delta / 10
+    s4[i] = int(v + 0.5 + 1e-9) if v >= 0 else -int(-v + 0.5 + 1e-9)
+
+
 def leeg_artikel():
     return {"B7": "", "A6": ".", "A7": ".", "B6": "", "P6": [0] * 6, "P7": 0, "H6": ".",
             "C6": [0] * 8, "S6": [0] * 18, "S7": [0] * 6, "C7": [0] * 7}

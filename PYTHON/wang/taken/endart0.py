@@ -20,7 +20,7 @@ krijgen de hoofding (omschrijving, codes) van de oude lijst. Alles schrijft alle
 import copy
 import datetime as dt
 
-from ..data import Gelijktijdig, Lijst, is_leeg
+from ..data import Gelijktijdig, Lijst, is_leeg, s4_plus
 from ..gemeen import Rapport, druk_return, kies_uitvoer, lever_af, pu
 
 R10040 = " #### ## #################### ################################################## ######"
@@ -141,8 +141,9 @@ def _hevel(oud_h, nieuw_h, w, o1):
     so, sn = oud_h["S4"], nieuw_h["S4"]
     for st in range(3):
         b = 6 * st
-        so[b + 1] = max(0, so[b + 1] - w[st])
-        sn[b + 1] += w[st]
+        s4_plus(so, b + 1, -w[st])  # w in centen, S4 in tienden
+        so[b + 1] = max(0, so[b + 1])
+        s4_plus(sn, b + 1, w[st])
         for k in range(1, 5):
             x = round(o1.get((st, k), 0))
             so[b + 1 + k] = max(0, so[b + 1 + k] - x)
