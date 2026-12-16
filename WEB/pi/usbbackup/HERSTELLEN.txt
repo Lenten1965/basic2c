@@ -86,6 +86,7 @@ Een nieuwe, lege stick eerst voorbereiden (WIST de stick):
     sudo basic2c-usbbackup --voorbereiden
 Daarna in de webterminal (als beheerder) op BACKUP klikken: daar zie je of de stick gevonden is, stel
 je de dagen en het uur in, en kan je met NU BACKUP MAKEN meteen een kopie maken.
+In de terminal van de Pi kan het ook:  sudo basic2c-usbbackup --instellen
 
 
 ALS IETS NIET WERKT

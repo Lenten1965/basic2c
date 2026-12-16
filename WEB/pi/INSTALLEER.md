@@ -253,7 +253,8 @@ sudo /opt/basic2c/WEB/pi/usbbackup_activeren.sh
 sudo -u wang /opt/basic2c/venv/bin/python /opt/basic2c/WEB/gebruikers.py beheerder ALAIN
 ```
 Instellen (dagen, uur, wachten op open terminals, SERVER2012 mee of niet, aantal oude werkkopieën) en de toestand
-bekijken: knop **BACKUP** bovenaan de terminal (enkel voor beheerders), of `/BASIC2C/backup`.
+bekijken: knop **BACKUP** bovenaan de webterminal (enkel voor beheerders, nu enkel ALAIN), of in de terminal van de Pi:
+`sudo basic2c-usbbackup --instellen`.
 De timer kijkt elke 5 minuten of het tijd is; staat er nog een terminal open, dan wacht hij tot ze dicht zijn,
 maar ten laatste tot het uur bij *uiterlijk* (standaard 23:30). Stond de Pi uit, dan volgt de backup zodra hij weer aan is.
 

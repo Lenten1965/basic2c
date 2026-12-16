@@ -18,6 +18,8 @@ BACKUP schrijft ze in /opt/basic2c/PYTHON/usb_backup.json) of er een backup moet
     basic2c-usbbackup --nu               meteen een backup
     basic2c-usbbackup --voorbereiden     een stick klaarmaken (ext4, label BASIC2C-USB) - WIST de stick
     basic2c-usbbackup --status           toon de toestand
+    basic2c-usbbackup --instellen        dagen, uur en opties instellen in de terminal van de Pi
+                                         (hetzelfde als de knop BACKUP in de webversie)
 
 De stick wordt herkend aan zijn label BASIC2C-USB. Na de backup wordt hij afgekoppeld (veilig uittrekken),
 behalve als iemand anders hem aankoppelde.
@@ -503,6 +505,53 @@ def voorbereiden(schijf=None):
     return 0
 
 
+# ---------------------------------------------------------------- instellen in de terminal
+
+def instellen():
+    c = lees_instellingen()
+    print("USB-backup instellen. Enter = huidige waarde behouden.\n")
+
+    def ja_nee(tekst, waarde):
+        a = input(f"{tekst} (J/N) [{'J' if waarde else 'N'}]: ").strip().upper()
+        return waarde if not a else a.startswith(("J", "Y"))
+
+    c["aan"] = ja_nee("Automatische backup aan", c["aan"])
+    print("Dagen: 1=ma 2=di 3=wo 4=do 5=vr 6=za 7=zo")
+    while True:
+        a = input(f"Op welke dagen [{''.join(str(d + 1) for d in c['dagen'])}]: ").strip()
+        if not a:
+            break
+        dagen = sorted({int(x) - 1 for x in a if x in "1234567"})
+        if dagen:
+            c["dagen"] = dagen
+            break
+    for sleutel, tekst in (("uur", "Vanaf welk uur (UU:MM)"), ("uiterlijk", "Wachten op open terminals tot uiterlijk")):
+        a = input(f"{tekst} [{c[sleutel]}]: ").strip()
+        if a:
+            c[sleutel] = _uur(a, c[sleutel])
+    c["wachten_op_terminals"] = ja_nee("Wachten tot alle terminals gesloten zijn", c["wachten_op_terminals"])
+    c["server2012"] = ja_nee("SERVER2012 mee (groot)", c["server2012"])
+    c["pdf"] = ja_nee("PDF's mee", c["pdf"])
+    c["wielen"] = ja_nee("Python-pakketten mee", c["wielen"])
+    c["tailscale"] = ja_nee("Tailscale-identiteit mee", c["tailscale"])
+    a = input(f"Aantal oude kopieën van de werkkopie [{c['historiek']}]: ").strip()
+    if a.isdigit():
+        c["historiek"] = min(60, int(a))
+    if ja_nee("Nu meteen een backup (start binnen 5 minuten)", False):
+        c["nu"] = time.time()
+    c = geldig(c)
+    tmp = INSTELLINGEN + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(c, f, ensure_ascii=False, indent=1)
+    if os.geteuid() == 0:
+        st = os.stat(os.path.dirname(INSTELLINGEN))
+        os.chown(tmp, st.st_uid, st.st_gid)      # blijft van wang, zodat de webpagina hem kan wijzigen
+    os.replace(tmp, INSTELLINGEN)
+    v = volgend_moment(c)
+    print(f"\nBewaard. Volgende backup: {DAGNAMEN[v.weekday()]} {v:%d-%m %H:%M}" if v else "\nBewaard. Automatische backup staat uit.")
+    return 0
+
+
 # ---------------------------------------------------------------- main
 
 def main(argv=None):
@@ -512,11 +561,14 @@ def main(argv=None):
     g.add_argument("--nu", action="store_true", help="meteen een backup")
     g.add_argument("--voorbereiden", nargs="?", const="", metavar="SCHIJF", help="stick klaarmaken (wist alles)")
     g.add_argument("--status", action="store_true")
+    g.add_argument("--instellen", action="store_true", help="dagen, uur en opties instellen")
     a = ap.parse_args(argv)
     if a.status:
         print(json.dumps({"instellingen": lees_instellingen(), "status": lees_status(), "sticks": sticks()},
                          indent=1, ensure_ascii=False))
         return 0
+    if a.instellen:
+        return instellen()
     if os.geteuid() != 0:
         print("Start dit met sudo, bv.:  sudo basic2c-usbbackup --nu")
         return 1
