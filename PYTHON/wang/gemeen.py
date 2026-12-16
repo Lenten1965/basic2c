@@ -361,7 +361,7 @@ def lever_af(t, rapport, keuze, ext="txt", inhoud=None):
         druk_return(t, f"NAAR {oms}: {os.path.basename(pad)}"[:60])
     elif keuze in (2, 3):
         pad = rapport.bewaar(ext, inhoud)
-        if keuze == 3:
+        if keuze == 3 or (afdruk.WEB and ext == "csv"):  # Alain 16-12: CSV-export in de webversie meteen downloaden
             afdruk.open_bestand(pad)  # opent in Kladblok / Excel (in de webterminal: in de browser)
         druk_return(t, "BEWAARD: " + pad[-52:])
     else:

@@ -54,6 +54,7 @@ def _open_in_browser(pad):
 
 
 afdruk.open_bestand = _open_in_browser
+afdruk.WEB = True
 
 
 def _kassa_in_browser(bedrag, referentie):

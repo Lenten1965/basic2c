@@ -32,6 +32,7 @@ PREVIEW, EMAIL = 6, 4
 # Alain 10-12-2026: voorlopig geen keuze scherm/bestand/printer en geen printernummer meer: elke afdruk gaat
 # met wangprint.py naar een PDF, die meteen opent in de standaard pdf-lezer en bewaard wordt in de map
 # Documenten van het toestel (plus de kopie in SERVER2012). Terug naar de keuzes: ALLES_PDF = False.
+WEB = False  # True in de webterminal (WEB/terminal_proces.py): bestanden gaan naar de browser
 ALLES_PDF = False  # Alain 11-12-2026: keuzes 1-4 terug (RETURN = 4), printer 6 = PDF via wangprint.py
 
 

@@ -128,7 +128,17 @@
     var s = document.createElement("span");
     s.textContent = "KLAAR: " + m.naam;
     toonMelding([s, a, knop("X", function () { melding.hidden = true; focus(); })]);
-    window.open(m.url, "_blank", "noopener");  // kan door een pop-upblokker tegengehouden worden: dan de link
+    if (/\.(pdf|txt)$/i.test(m.naam)) {
+      window.open(m.url, "_blank", "noopener");  // kan door een pop-upblokker tegengehouden worden: dan de link
+    } else {
+      // CSV e.d.: meteen downloaden (naar Downloads), zonder nieuw tabblad
+      var d = document.createElement("a");
+      d.href = m.url;
+      d.download = m.naam;
+      document.body.appendChild(d);
+      d.click();
+      d.remove();
+    }
   }
 
   // QR-betaling: BancontactKassa.exe op DEZE pc starten via de link bckassa: (QR-Betaling\installeer.bat).
