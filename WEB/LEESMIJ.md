@@ -73,6 +73,14 @@ systemd-dienst staan in `WEB/pi/`). Alle links zijn relatief, dus elk subpad wer
 * Alles loopt onder de gebruiker die de server start: geef die enkel de rechten die de PC-versie nodig heeft
   (lezen op BACKUP/EXPORT/SERVER2012, schrijven op werkkopie/uitvoer/PDF). Nooit naar J: of de live platters.
 
+## Backup naar een USB-stick en herstel op een nieuwe Pi
+
+Op de Pi zet `pi/usbbackup.py` (als root, `basic2c-usbbackup.timer`) een volledige kopie op een stick met label
+`BASIC2C-USB`: standaard woensdag en vrijdag vanaf 20:00. Instellen: knop **BACKUP** in de terminal (enkel voor
+beheerders: `python gebruikers.py beheerder NAAM`) of `sudo basic2c-usbbackup --instellen`. Herstel op een verse
+Pi: `INSTALLEER.sh` op de stick, uitleg in [`pi/usbbackup/HERSTELLEN.txt`](pi/usbbackup/HERSTELLEN.txt).
+Inschakelen en details: [`pi/INSTALLEER.md`](pi/INSTALLEER.md), stap 11.
+
 ## Bestanden
 
 | bestand | wat |
@@ -80,7 +88,9 @@ systemd-dienst staan in `WEB/pi/`). Alle links zijn relatief, dus elk subpad wer
 | `wang_web.py` | webserver (aiohttp): aanmelden, sessies, websocket, bestanden |
 | `terminal_proces.py` | een Wang-terminal zonder venster (Terminal uit `wang/scherm.py` + `menu.hoofd`) |
 | `gebruikers.py` | gebruikersbeheer (opdrachtregel) en wachtwoordcontrole |
-| `static/` | aanmeldpagina en de browserterminal (`terminal.js` tekent het scherm zoals `WangScherm`) |
+| `static/` | aanmeldpagina, de browserterminal (`terminal.js` tekent het scherm zoals `WangScherm`) en de pagina BACKUP |
+| `pi/usbbackup.py` | backup naar de USB-stick (root-timer), stick voorbereiden, instellen in de terminal |
+| `pi/usbbackup/` | `INSTALLEER.sh` en `HERSTELLEN.txt`: gaan bij elke backup mee op de stick |
 
 ## Nog niet
 

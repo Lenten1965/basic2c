@@ -178,4 +178,40 @@ De gegevens actualiseren
   kopieert de platters, maakt de export opnieuw, werkt SERVER2012 bij en zet
   de werkkopie opzij (BASIC2C\OUD). Daarna de map opnieuw overzetten.
   Verslag: BASIC2C\ACTUALISEREN.LOG.
+
+
+Webversie op de Pi: backup naar een USB-stick
+---------------------------------------------
+  De webversie (https://hs-adcom.giradns.com/BASIC2C/) draait op de Raspberry
+  Pi DHOLLANDER. In die Pi zit een USB-stick met de naam BASIC2C-USB. Daarop
+  zet de Pi een volledige kopie: programma's, alle gegevens, de gebruikers en
+  wachtwoorden, de instellingen en de instellingen van de Pi zelf.
+
+  Wanneer: standaard woensdag en vrijdag vanaf 20:00. Werkt er dan nog
+  iemand, dan wacht de Pi tot alle terminals gesloten zijn, maar ten laatste
+  tot 23:30. Stond de Pi uit, dan volgt de backup zodra hij weer aan is.
+
+  Instellen en nakijken (enkel ALAIN, als beheerder):
+    * in de webterminal: knop BACKUP bovenaan. Daar staan de dagen, het uur,
+      wat mee moet (SERVER2012, PDF's, ...), of de stick gevonden is, wanneer
+      de laatste backup lukte, en de knop NU BACKUP MAKEN.
+    * of in de terminal van de Pi:   sudo basic2c-usbbackup --instellen
+    * met de hand een backup:        sudo basic2c-usbbackup --nu
+
+  Een nieuwe of andere stick (minstens 64 GB): steek hem in de Pi en typ
+      sudo basic2c-usbbackup --voorbereiden
+  Kies de stick en typ WISSEN. ALLES op die stick wordt gewist, en Windows
+  kan hem daarna niet meer lezen (dat is normaal). Twee sticks om beurten
+  gebruiken kan: bereid ze allebei voor, de Pi schrijft naar de stick die
+  erin zit.
+
+  De stick bevat klantgegevens en sleutels: bewaar hem veilig.
+
+  Als de Pi stuk is: neem een nieuwe Pi met Raspberry Pi OS (Trixie, 64-bit)
+  en je gebruiker alain, steek de stick erin en typ
+      sudo mount LABEL=BASIC2C-USB /mnt
+      sudo bash /mnt/INSTALLEER.sh
+  Alles wordt naar de nieuwe Pi gekopieerd (de site draait niet van de
+  stick), daarna werkt de webversie meteen. De volledige uitleg staat op de
+  stick in HERSTELLEN.txt, en in BASIC2C\WEB\pi\usbbackup\HERSTELLEN.txt.
 ===============================================================================
