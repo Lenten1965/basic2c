@@ -19,6 +19,7 @@ import glob
 import json
 import os
 import threading
+import time
 
 from .wangbestand import Platter, tekst, unpack, wang_getal
 
@@ -142,9 +143,10 @@ class Data:
         cat = self.platter.catalogus()
         velden, _ = self.platter.record(cat["LIJSTEN"][0])
         self._lijsten_orig = [n if n.strip() and n[0] not in ".ÿ" else "." for n in (tekst(v) for v in velden)][:1000]
-        self.toeslag = [wang_getal(v) for v in self.platter.record(cat["TOESLAG"][0])[0]][:55]
-        rec = self.platter.getallen("RECUPEL8")[:200]
-        self.recupel = rec  # R00(i,j) = rec[(i-1)*2 + j-1]
+        # TOESLAG, RECUPEL8 en SIECODE kunnen in de werkkopie gewijzigd zijn (LIJSTIN0 jobs 5-8): die komen uit
+        # de overlay werkkopie\\platters\\D91.json (platters.schrijf_da), de D91-kopie zelf blijft ongewijzigd.
+        from . import platters
+        platters._omleiding.setdefault("D91", (self.pad_d91, "D91"))
         btw = self.platter.getallen("NBTWCD")
         self.btw = [x for x in btw if isinstance(x, float)][:50]
         self.btw_tekst = [tekst(x) for x in btw if not isinstance(x, float)][:50]
@@ -296,7 +298,63 @@ class Data:
             if l is not None:
                 yield l
 
-    # ---------- prijsgegevens
+    # ---------- prijsgegevens (D91 + overlay in de werkkopie)
+    def d91(self):
+        """De D91-kopie met de wijzigingen uit de werkkopie (overlay) erover."""
+        from . import platters
+        with self.lock:
+            pad = platters.overlay_pad("D91")  # werkkopie\\platters\\D91.json
+            try:
+                st = os.stat(pad)
+                st = (st.st_mtime_ns, st.st_size)
+            except OSError:
+                st = None
+            if st != getattr(self, "_d91_stempel", "?"):
+                ov = {}
+                if st is not None:
+                    with open(pad, encoding="utf-8") as f:
+                        ov = {int(k): bytes.fromhex(v) for k, v in json.load(f).items()}
+                self.platter.overlay = ov  # in één keer: andere threads lezen ondertussen gewoon verder
+                self.platter._cat = None
+                self._d91_stempel = st
+                self._prijs_cache = {}
+            return self.platter
+
+    def _gecached(self, sleutel_, f):
+        nu = time.monotonic()
+        if nu - getattr(self, "_d91_gezien", 0) > 2:  # de overlay hoogstens om de 2 s opnieuw nakijken
+            self._d91_gezien = nu
+            self.d91()
+        if sleutel_ not in self._prijs_cache:
+            self._prijs_cache[sleutel_] = f()
+        return self._prijs_cache[sleutel_]
+
+    @property
+    def toeslag(self):
+        """T2(1..55) uit TOESLAG: 1-7 = toeslagcoeff., 8 = referentie koperkoers, 9 = koperfactor, 10-15 = zilver."""
+        p = self.platter
+        return self._gecached("TOESLAG", lambda: [wang_getal(v) for v in p.record(p.catalogus()["TOESLAG"][0])[0]][:55])
+
+    @property
+    def recupel(self):
+        """R00(i,j) = recupel[(i-1)*2 + j-1] uit RECUPEL8 (euro)."""
+        return self._gecached("RECUPEL8", lambda: self.platter.getallen("RECUPEL8")[:200])
+
+    def recupel_bestand(self, naam="RECUPEL8"):
+        """RECUPEL8/RECUPEL6: (R00 100x2 als lijst van 200, R01(100), R00$(100) tekst)."""
+        p = self.d91()
+        v, _ = p.ruwe_velden(p.catalogus()[naam][0])
+        return [float(x) for x in v[:200]], [float(x) for x in v[200:300]], [tekst(x) for x in v[300:400]]
+
+    def siecode(self):
+        """SIECODE: 10 records van 100 prijzen (Siemens/BSH-prijscode 1..1000 -> T1)."""
+        p = self.d91()
+        b, e = p.catalogus()["SIECODE"]
+        uit = []
+        for k in range(10):
+            uit += [float(x) for x in p.ruwe_velden(b + 4 * k)[0]][:100]
+        return uit
+
     def recupel_bedrag(self, code, kolom):
         if not 1 <= code <= 100:
             return 0.0
