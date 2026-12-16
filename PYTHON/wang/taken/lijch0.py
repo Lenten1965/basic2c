@@ -8,7 +8,7 @@ en de vlaggen:  R/G = winstmarge kleiner/groter dan het lijsthoofd,  E = einde r
 NIET overgenomen (schrijft): het "bezet" zetten van lijst/artikel en het terugzetten van de
 wijzigingsvlag na het laatste exemplaar (regels 1590-1640 en 1910-1940). Deze versie leest alleen.
 """
-from ..gemeen import Rapport, druk_return, kies_uitvoer, lever_af, pu, titel, vraag_lijsten
+from ..gemeen import COND_AAN, COND_UIT, SO, Rapport, druk_return, kies_uitvoer, lever_af, pu, titel, vraag_lijsten
 from ..prijzen import Rekenaar, artikel_codes
 
 P1 = " #####!##!####################!#################################################!###,###,###.##!### !###!###!##"
@@ -26,7 +26,7 @@ def _x2(lijst):
 
 def maak(d, namen):
     rek = Rekenaar(d, d.datum)
-    rap = Rapport("lijstwijzigingen")
+    rap = Rapport("lijstwijzigingen", liggend=False)  # LIJCH0 0900: LS01$=" " = staand A4, 1740 condensed
     datum = int(d.datum.strftime("%d%m%y"))
     aantal = 0
     for naam in namen:
@@ -41,11 +41,11 @@ def maak(d, namen):
             if h in (0, 2):
                 continue
             if not rap.regels:
-                rap.p(f"LIJST ARTIKELWIJZIGINGEN - DAT :{datum}")
+                rap.p(f"{SO}LIJST ARTIKELWIJZIGINGEN - DAT :{datum}")
                 rap.p("")
                 rap.p("RECUPELBIJDRAGE INBEGREPEN")
                 rap.p("")
-                rap.p(pu(P1, "LIJST", "NR.", "TYPE", "OMSCHRIJVING", "PRIJS INCL  E", "ST1", "ST2", "ST3"))
+                rap.p(COND_AAN + pu(P1, "LIJST", "NR.", "TYPE", "OMSCHRIJVING", "PRIJS INCL  E", "ST1", "ST2", "ST3"))
                 rap.p(STREEP)
             c = artikel_codes(a)
             vlag = [" ", " "]
@@ -61,7 +61,7 @@ def maak(d, namen):
                      a["S6"][0], a["S6"][6], a["S6"][12], "".join(vlag)))
             aantal += 1
     if rap.regels:
-        rap.p(STREEP)
+        rap.p(STREEP + COND_UIT)
         rap.blad()
     return rap, aantal
 
