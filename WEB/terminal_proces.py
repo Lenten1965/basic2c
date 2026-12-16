@@ -79,7 +79,7 @@ def beeld(t):
             rijen.append([tekst, reeksen])
         cursor = None
         if t.invoer_actief:
-            cursor = [t.inv_r, t.inv_k + len(t.inv_tekst)]
+            cursor = list(t.inv_cursor)
         return {"soort": "scherm", "rijen": rijen, "dozen": [list(d) for d in t.dozen], "cursor": cursor,
                 "afm": [RIJEN, KOLOMMEN]}
 

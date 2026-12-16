@@ -9,7 +9,7 @@ Jobs zoals op de Wang:
 De prijsberekening volgt regels 4800-5480 (zie wang/prijzen.py).
 """
 from ..data import NAMEN_PRIJSCD
-from ..gemeen import (LIJN, Rapport, druk_return, kies_uitvoer, lever_af, pu, vraag_lijsten, wdatum)
+from ..gemeen import (COND_AAN, COND_UIT, LIJN, SO, Rapport, druk_return, kies_uitvoer, lever_af, pu, vraag_lijsten, wdatum)
 from ..prijzen import Rekenaar, artikel_codes
 
 P1 = "##!#####################!##################################################!##,###.##!##,###.##!# ###"
@@ -68,7 +68,9 @@ def start(t, d):
 
 def maak(t, d, a3, a03, c0, namen, keuze, einddatum):
     rek = Rekenaar(d, d.datum)
-    rap = Rapport({1: "prijslijst", 2: "promotielijst", 3: "einde_reeks", 5: "netto_lijst", 7: "prijslijst_excel"}[a3])
+    # global5 drukt op staand A4 (LC$=" ", geen /LC): kop in expanded print, de tabel condensed
+    rap = Rapport({1: "prijslijst", 2: "promotielijst", 3: "einde_reeks", 5: "netto_lijst", 7: "prijslijst_excel"}[a3],
+                  liggend=False)
     csv_regels = []
     t.at(20, 10, 69).p("UITPRINTEN VAN LIJST : ")
     for naam in namen:
@@ -124,14 +126,14 @@ def maak(t, d, a3, a03, c0, namen, keuze, einddatum):
                 rap.blad()
                 continue
             # 1 = prijslijst, 5 = netto lijst
-            rap.p(f"{lijst.hoofd['A4']}  {lijst.hoofd['B4']}")
+            rap.p(f"{SO}{lijst.hoofd['A4']}  {lijst.hoofd['B4']}")
             if a3 == 5:
                 rap.p("")
                 rap.p(f"{'NETTO- & LIJSTPRIJS ZIJN EXCLUSIEF BTW':<65}{wdatum(d.datum)}")
                 rap.p("VERKOOPPRIJS IS INCLUSIEF BTW & RECUPEL")
                 rap.p("")
                 rap.p("C * = VASTE PRIJS")
-                rap.p(LIJN[:109])
+                rap.p(COND_AAN + LIJN[:109])
                 rap.p(pu(P3, "NR", "TYPE", "OMSCHRIJVING", "NETTO PRS", "C", "LIJST PRS", "VERKOOP PRS", "C"))
             else:
                 code = (d.datum.year % 100) * 10000 + int(round(lijst.coef(x1) * 1000)) + k
@@ -144,7 +146,7 @@ def maak(t, d, a3, a03, c0, namen, keuze, einddatum):
                     rap.p("VERMELDE PRIJZEN ZIJN INCLUSIEF RECUPELBIJDRAGE")
                 rap.p("")
                 breed = 101 if lijst.met_toeslag == 1 else 97
-                rap.p(LIJN[:breed])
+                rap.p(COND_AAN + LIJN[:breed])
                 if lijst.met_toeslag == 1:
                     rap.p(pu(P2, "NR", "TYPE", "OMSCHRIJVING", "EXCL BTW", "INCL BTW", "TOESL"))
                 else:
@@ -182,7 +184,7 @@ def maak(t, d, a3, a03, c0, namen, keuze, einddatum):
                 n += 1
                 if n % 5 == 0:
                     rap.p(" " * (109 if a3 == 5 else 97))
-            rap.p(LIJN[:109 if a3 == 5 else 97])
+            rap.p(LIJN[:109 if a3 == 5 else 97] + COND_UIT)
             rap.blad()
     if a3 == 7:
         if not csv_regels:

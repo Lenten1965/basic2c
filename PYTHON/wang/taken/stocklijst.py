@@ -6,7 +6,7 @@ Te bestellen (regels 2050-2100): stock 1 + in bestelling < minimumstock ->
   B = min - stock - in bestelling (negatieve stock telt mee), minstens de verpakking S6(18).
 Inkoopprijs P = nettoprijs P6(5) of lijstprijs x inkoopcode C6(7) (regel 2330).
 """
-from ..gemeen import LIJN, Rapport, ddmmjj_naar_tekst, kies_uitvoer, lever_af, pu, vraag_lijsten, wdatum
+from ..gemeen import COND_AAN, COND_UIT, LIJN, SO, Rapport, ddmmjj_naar_tekst, kies_uitvoer, lever_af, pu, vraag_lijsten, wdatum
 from ..prijzen import artikel_codes, wround
 
 IMG = "##!####################!##################################################!##,###.##!#!-####!####!####!######!########!######!-#####!-#####!##,###.##!#"
@@ -50,11 +50,11 @@ def maak(t, d, a_job, namen, keuze):
     t.at(18, 10, 60).p("LIJST : ")
     tot_stock = tot_inb = tot_best = 0.0
     if a_job != 1:
-        rap.p("LIJST VAN ARTIKELS IN BESTELLING OP " + wdatum(d.datum) if a_job == 2
-              else "LIJST VAN TE BESTELLEN ARTIKELEN OP " + wdatum(d.datum))
+        rap.p(SO + ("LIJST VAN ARTIKELS IN BESTELLING OP " + wdatum(d.datum) if a_job == 2
+                    else "LIJST VAN TE BESTELLEN ARTIKELEN OP " + wdatum(d.datum)))
         rap.p(f" VAN LIJST NR {namen[0]} TOT {namen[-1]}")
         rap.p("")
-        rap.p(LIJN[:len(pu(IMG, *KOP))])
+        rap.p(COND_AAN + LIJN[:len(pu(IMG, *KOP))])
         rap.p(pu(IMG, *KOP))
         rap.p(LIJN[:len(pu(IMG, *KOP))])
     for naam in namen:
@@ -63,11 +63,12 @@ def maak(t, d, a_job, namen, keuze):
         if lijst is None:
             continue
         if a_job == 1:
-            rap.p(f"  STOCKLIJST OPGEMAAKT OP {wdatum(d.datum)}")
+            # 1840-1950: expanded print (SO geldt tot het einde van de regel), daarna condensed
+            rap.p(f"{SO}  STOCKLIJST OPGEMAAKT OP {wdatum(d.datum)}")
             rap.p("")
-            rap.p(f"  LIJSTNR:{lijst.hoofd['A4']}  {lijst.hoofd['B4']}")
+            rap.p(f"{SO}  LIJSTNR:{lijst.hoofd['A4']}  {lijst.hoofd['B4']}")
             rap.p("")
-            rap.p(LIJN[:len(pu(IMG, *KOP))])
+            rap.p(COND_AAN + LIJN[:len(pu(IMG, *KOP))])
             rap.p(pu(IMG, *KOP))
             rap.p(LIJN[:len(pu(IMG, *KOP))])
         sw = iw = bw = 0.0
@@ -97,7 +98,7 @@ def maak(t, d, a_job, namen, keuze):
             rap.p(LIJN[:len(pu(IMG, *KOP))])
             rap.p(f"  REELE STOCK (INKOOPWAARDE, NEG. STOCK AFGETROKKEN) : {sw:14,.2f} EUR")
             rap.p(f"  IN BESTELLING                                     : {iw:14,.2f} EUR")
-            rap.p(f"  TE BESTELLEN (* = ONDER MINIMUMSTOCK)              : {bw:14,.2f} EUR")
+            rap.p(f"  TE BESTELLEN (* = ONDER MINIMUMSTOCK)              : {bw:14,.2f} EUR" + COND_UIT)
             rap.blad()
         tot_stock += sw
         tot_inb += iw
@@ -108,4 +109,5 @@ def maak(t, d, a_job, namen, keuze):
             rap.p(f"  TOTAAL BEDRAG IN BESTELLING : {tot_inb:14,.2f} EUR")
         else:
             rap.p(f"  TOTAAL BEDRAG TE BESTELLEN  : {tot_best:14,.2f} EUR")
+        rap.p(COND_UIT)
     lever_af(t, rap, keuze)

@@ -176,6 +176,17 @@ def bron_balk(t, data, rij=23):
 
 
 # ------------------------------------------------------------------ uitvoer ("printer")
+SO = "\x0e"             # EXPANDED PRINT (WANGprint: dubbel groot en vet tot het einde van de regel)
+COND_AAN = "\x1b!\x04"  # EPSON CONDENSED ON zoals global5 met WANGprint (ESC ! 4 = 3 pt kleiner)
+COND_UIT = "\x1b!\x00"  # EPSON CONDENSED OFF
+_STUURCODES = re.compile(r"\x1b[!C].|\x1b[GH@]|[\x0e\x0f]", re.S)
+
+
+def zonder_stuurcodes(r):
+    """Printerstuurcodes (SO, ESC ! n, ...) weg voor het scherm of een tekstbestand."""
+    return _STUURCODES.sub("", r)
+
+
 class Rapport:
     """Vangt de 'printer'-uitvoer op; wordt een tekstbestand in PYTHON\\uitvoer en/of op het scherm getoond."""
 
@@ -202,7 +213,7 @@ class Rapport:
             if inhoud is not None:
                 f.write(inhoud)
             else:
-                f.write("\n".join(r if r != "\f" else "\f" for r in self.regels) + "\n")
+                f.write("\n".join(zonder_stuurcodes(r) for r in self.regels) + "\n")
         return pad
 
 
@@ -359,7 +370,7 @@ def lever_af(t, rapport, keuze, ext="txt", inhoud=None):
 
 def toon_tekst(t, kop, regels, per_blad=20):
     """Schermpager: ^ = vorige pag / RETURN = volgende / > en < = opzij schuiven / 0 = einde."""
-    regels = [r for r in regels if r != "\f"]
+    regels = [zonder_stuurcodes(r) for r in regels if r != "\f"]
     blad, opzij = 0, 0
     n = max(1, (len(regels) + per_blad - 1) // per_blad)
     while True:
