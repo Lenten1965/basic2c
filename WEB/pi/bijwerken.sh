@@ -44,6 +44,10 @@ fi
 
 $G merge --quiet --ff-only "origin/$TAK"
 sudo -u wang /opt/basic2c/venv/bin/pip install -q -r WEB/requirements.txt -r WANGPRINT/requirements.txt
+# USB-backup (usbbackup_activeren.sh): de vaste kopie van root mee bijwerken
+if [ -f /usr/local/sbin/basic2c-usbbackup ]; then
+    install -m 755 -o root -g root WEB/pi/usbbackup.py /usr/local/sbin/basic2c-usbbackup
+fi
 systemctl restart basic2c-web
 systemctl --no-pager --lines=0 status basic2c-web
 echo "Bijgewerkt naar: $($G log -1 --format='%h %s')"

@@ -10,6 +10,7 @@ in <data_map>/stations/<STATION>.json (terminal, printer, uitvoer_map, pdf_test)
     python gebruikers.py toevoegen NAAM [--terminal 2] [--printer 6] [--station WEB-NAAM]
     python gebruikers.py wachtwoord NAAM
     python gebruikers.py uitschakelen NAAM / inschakelen NAAM
+    python gebruikers.py beheerder NAAM / geenbeheerder NAAM     (beheerder: mag de pagina BACKUP gebruiken)
     python gebruikers.py verwijderen NAAM
 """
 import argparse
@@ -84,6 +85,10 @@ def controleer(naam, wachtwoord):
     return {**g, "naam": normaal(naam)}
 
 
+def is_beheerder(naam):
+    return bool(lees().get(normaal(naam), {}).get("beheerder"))
+
+
 def station_van(g):
     return g.get("station") or f"WEB-{g['naam']}"
 
@@ -120,7 +125,7 @@ def main(argv=None):
     t.add_argument("--station")
     t.add_argument("--terminal", type=int)
     t.add_argument("--printer", type=int)
-    for o in ("wachtwoord", "verwijderen", "uitschakelen", "inschakelen"):
+    for o in ("wachtwoord", "verwijderen", "uitschakelen", "inschakelen", "beheerder", "geenbeheerder"):
         sub.add_parser(o).add_argument("naam")
     a = ap.parse_args(argv)
     tabel = lees()
@@ -130,7 +135,7 @@ def main(argv=None):
         for naam, g in sorted(tabel.items()):
             st = config._lees(os.path.join(config.STATIONS, station_van({**g, "naam": naam}) + ".json"))
             print(f"  {naam:15} station {station_van({**g, 'naam': naam}):20} terminal {st.get('terminal', '?'):>3}"
-                  f"  {'' if g.get('actief', True) else '(uitgeschakeld)'}")
+                  f"  {'' if g.get('actief', True) else '(uitgeschakeld)'}{' beheerder' if g.get('beheerder') else ''}")
         return 0
 
     naam = normaal(a.naam)
@@ -156,6 +161,8 @@ def main(argv=None):
         tabel[naam]["hash"] = maak_hash(_vraag_wachtwoord())
     elif a.opdracht == "verwijderen":
         del tabel[naam]
+    elif a.opdracht in ("beheerder", "geenbeheerder"):
+        tabel[naam]["beheerder"] = a.opdracht == "beheerder"
     else:
         tabel[naam]["actief"] = a.opdracht == "inschakelen"
     bewaar(tabel)

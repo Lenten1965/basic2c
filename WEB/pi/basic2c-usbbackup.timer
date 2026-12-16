@@ -1,0 +1,10 @@
+# Elke 5 minuten nakijken of er een USB-backup moet gebeuren (dagen en uur: webpagina BACKUP).
+[Unit]
+Description=BASIC2C USB-backup nakijken
+
+[Timer]
+OnBootSec=3min
+OnCalendar=*:0/5
+
+[Install]
+WantedBy=timers.target

@@ -232,6 +232,7 @@
   }).then(function (w) {
     if (!w) return;
     document.getElementById("wie").textContent = "WANG BASIC-2C · " + w.naam + " · " + w.station;
+    if (w.beheerder) document.getElementById("backuplink").hidden = false;
     document.title = "BASIC2C - " + w.naam;
     schaal();
     verbind();

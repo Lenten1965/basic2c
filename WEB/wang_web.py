@@ -28,6 +28,9 @@ from aiohttp import WSMsgType, web
 
 import gebruikers
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "pi"))
+import usbbackup  # noqa: E402  (planning en instellingen van de USB-backup; de backup zelf draait als root)
+
 HIER = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(HIER, "static")
 KOEKJE = "wang_sessie"
@@ -183,7 +186,68 @@ async def wie(request):
     s = ingelogd(request)
     if not s:
         raise web.HTTPUnauthorized()
-    return web.json_response({"naam": s["naam"], "station": s["station"]})
+    return web.json_response({"naam": s["naam"], "station": s["station"],
+                              "beheerder": gebruikers.is_beheerder(s["naam"])})
+
+
+# ---- pagina BACKUP (enkel beheerders): instellingen van de USB-backup, toestand, NU BACKUP MAKEN ----
+
+BACKUP_INSTELLINGEN = os.path.join(gebruikers.config.DATA_MAP, "usb_backup.json")
+
+
+def beheerder(request, post=False):
+    s = ingelogd(request)
+    if not s:
+        raise web.HTTPUnauthorized()
+    if not gebruikers.is_beheerder(s["naam"]):
+        raise web.HTTPForbidden(text="Enkel voor beheerders (python gebruikers.py beheerder NAAM).")
+    if post:   # geen verzoeken van een andere site
+        herkomst = request.headers.get("Origin")
+        if herkomst and herkomst.split("://", 1)[-1] not in (request.host, request.headers.get("X-Forwarded-Host")):
+            raise web.HTTPForbidden()
+    return s
+
+
+async def backup_pagina(request):
+    if not ingelogd(request):
+        raise web.HTTPFound("login")
+    beheerder(request)
+    return web.FileResponse(os.path.join(STATIC, "backup.html"))
+
+
+def _backup_gegevens():
+    c = usbbackup.lees_instellingen(BACKUP_INSTELLINGEN)
+    volgend = usbbackup.volgend_moment(c)
+    try:
+        with open(usbbackup.LOGBOEK, encoding="utf-8") as f:
+            logboek = f.readlines()[-40:]
+    except OSError:
+        logboek = []
+    return {"instellingen": c, "status": usbbackup.lees_status(), "sticks": usbbackup.sticks(),
+            "label": usbbackup.LABEL, "terminals_open": sum(1 for t in TERMINALS.values() if not t.klaar),
+            "volgend": volgend.isoformat(timespec="minutes") if volgend else None,
+            "timer": os.path.exists("/etc/systemd/system/basic2c-usbbackup.timer"),
+            "logboek": "".join(logboek)}
+
+
+async def backup_gegevens(request):
+    beheerder(request)
+    return web.json_response(await asyncio.get_running_loop().run_in_executor(None, _backup_gegevens))
+
+
+async def backup_bewaren(request):
+    s = beheerder(request, post=True)
+    try:
+        nieuw = await request.json()
+    except ValueError:
+        raise web.HTTPBadRequest()
+    oud = usbbackup.lees_instellingen(BACKUP_INSTELLINGEN)
+    c = usbbackup.geldig({**nieuw, "nu": oud["nu"]})
+    if nieuw.get("nu_backup"):
+        c["nu"] = time.time()
+    gebruikers.config.schrijf_json(BACKUP_INSTELLINGEN, c)
+    log.info("USB-backup: instellingen bewaard door %s%s", s["naam"], " (NU BACKUP MAKEN)" if nieuw.get("nu_backup") else "")
+    return web.json_response(await asyncio.get_running_loop().run_in_executor(None, _backup_gegevens))
 
 
 async def websocket(request):
@@ -270,11 +334,14 @@ def maak_app(inactief=240):
     app.router.add_get("/wie", wie)
     app.router.add_get("/ws", websocket)
     app.router.add_get("/bestand/{sleutel}", bestand)
+    app.router.add_get("/backup", backup_pagina)
+    app.router.add_get("/backup/gegevens", backup_gegevens)
+    app.router.add_post("/backup/bewaren", backup_bewaren)
     app.router.add_static("/static/", STATIC)
 
     async def geen_oude_versie(request, response):
         # na bijwerken.sh meteen de nieuwe terminal.js/stijl.css gebruiken (de browser vraagt telkens na)
-        if request.path.startswith("/static/") or request.path == "/":
+        if request.path.startswith("/static/") or request.path in ("/", "/backup"):
             response.headers["Cache-Control"] = "no-cache"
 
     app.on_response_prepare.append(geen_oude_versie)

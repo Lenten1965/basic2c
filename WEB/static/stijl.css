@@ -40,3 +40,32 @@ nav#ftoetsen { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 6px; backg
 nav#ftoetsen button { padding: 3px 8px; font-size: .85rem; }
 .melding a.kassaknop { display: inline-block; margin: 0 8px; padding: 4px 12px; background: #60b040; color: #000;
   font-weight: bold; text-decoration: none; border-radius: 3px; }
+
+/* kop: link naar de pagina BACKUP (enkel beheerders) */
+a.kopknop { color: #fafafa; border: 1px solid #8080ff; padding: 2px 8px; text-decoration: none; }
+a.kopknop:hover, a.kopknop:focus-visible { border-color: #60b040; outline: none; }
+
+/* pagina BACKUP */
+body.beheer { min-height: 100%; height: auto; border: 6px solid #0000a0; }
+.beheer main { display: block; border: 0; padding: 16px 20px 40px; max-width: 900px; margin: 0 auto; }
+.beheer h1 { color: #fafafa; font-size: 1.4rem; letter-spacing: .1em; margin: 0 0 4px; }
+.beheer h2 { color: #60b040; font-size: 1.05rem; margin: 26px 0 8px; border-bottom: 1px solid #333; padding-bottom: 4px; }
+.beheer .uitleg { color: #9a9a9a; margin: 4px 0; }
+.beheer fieldset { border: 0; padding: 0; margin: 10px 0; }
+.beheer legend { color: #60b040; padding: 0; margin-bottom: 6px; }
+.beheer label { display: inline-flex; align-items: center; gap: 6px; margin: 4px 14px 4px 0; }
+.beheer input[type=time], .beheer input[type=number] { font: inherit; background: #000; color: #fafafa;
+  border: 1px solid #555; padding: 3px 6px; }
+.beheer input[type=number] { width: 5em; }
+.beheer input:focus-visible { border-color: #60b040; outline: none; }
+.beheer .knoppen { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.beheer button.hoofd { background: #60b040; color: #000; border-color: #60b040; font-weight: bold; }
+.beheer table { border-collapse: collapse; width: 100%; }
+.beheer td { padding: 4px 8px 4px 0; vertical-align: top; }
+.beheer td:first-child { color: #9a9a9a; width: 13em; }
+.beheer .goed { color: #60b040; }
+.beheer .slecht { color: #fff; background: #aa1414; padding: 0 4px; }
+.beheer .wacht { color: #ffdd55; }
+.beheer pre { background: #0a0a0a; border: 1px solid #333; padding: 8px; overflow-x: auto; font-size: .85rem;
+  max-height: 320px; overflow-y: auto; white-space: pre-wrap; }
+.beheer #bericht { min-height: 1.4em; margin-top: 10px; }
