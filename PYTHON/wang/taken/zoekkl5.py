@@ -467,12 +467,14 @@ def _masker_klant(t, k):
         t.at(4, 1).p("ADR OPST:")
     if g1 != 2 and k["K2"] != 7 and k["K7"] != 4499:
         t.at(4, 49).p("CUM vor jr:")
+    # 11530: IF ... THEN geldt in BASIC-2C enkel voor het eerste statement (DOMICIL.:); de rest loopt altijd
     if c[3] == 1 and k["T2"][1] != 0:
-        t.at(5, 1).p("DOMICIL.:").at(5, 28).p("ATTEST DAT.:")
-        if k["K2"] == 7:
-            t.at(5, 49).p("CUM Huur  :")
-        elif g1 != 2 and k["K7"] != 4499:
-            t.at(5, 49).p("CUM lop jr:")
+        t.at(5, 1).p("DOMICIL.:")
+    t.at(5, 28).p("ATTEST DAT.:")
+    if k["K2"] == 7:
+        t.at(5, 49).p("CUM Huur  :")
+    elif g1 != 2 and k["K7"] != 4499:
+        t.at(5, 49).p("CUM lop jr:")
     t.at(6, 1).p("E-MAIL  :").at(6, 49).p("Ll LEV/DEP:")
     if g1 == 2:
         t.at(7, 1).p("CD EIGENAAR : ").at(7, 49).p("MAATSCH.  : ")
