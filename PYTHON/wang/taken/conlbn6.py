@@ -1,13 +1,14 @@
 """
 Taak 17 - CONSULTEREN LEV.BON (CONLBN6, D52, "CONSULTEREN/VERBETEREN BONS EURO").
 
-Alleen het consulteren is omgezet:
-  1 = BONS            bonhoofd + klant + alle bonlijnen (scherm 1095-1240), totalen per BTW-code
+Eerst de kassa (FILE SELECTIE 7715; sommige terminals hebben een vaste kassa, zie conlbn6w.py).
+  1 = BONS            wijzigen van klant, bonlijnen, kortingen, factuurcode en levering (conlbn6w.py),
+                      in de werkkopie (PYTHON\\werkkopie\\bons), zoals global5
   2 = BONBETALINGEN   alle betalingen uit het kasboek (DISPLAY ALLE BETALINGEN 2685-2775)
 Bij 2 kan een betaling ingebracht worden (BIJVOEGEN KASLN 2785-3000): die gaat naar de werkkopie
 (PYTHON\\werkkopie\\bons\\betalingen.json), nooit naar D1F. Betaalcode 7 = QR CODE (BancontactKassa).
 3 = verbeteren (correctie in betalingen.json "_verbeterd"), 4 = groepsbetaling (verdeeld over de bons),
-5 = andere kasverrichtingen ("_kas"): allemaal in de werkkopie. Wijzigen van bonlijnen/klant (1) zit er niet in. Leest de kopieën D1D (bonhoofd), D1E (bonlijnen), D1F (kasboek).
+5 = andere kasverrichtingen ("_kas"): allemaal in de werkkopie. Leest de kopieën D1D (bonhoofd), D1E (bonlijnen), D1F (kasboek).
 """
 from .. import bonwerk, qrbetaling
 from ..gemeen import pu
@@ -39,7 +40,8 @@ def _betalingen(b):
     extra = [(_ddmmjj(x["datum"]), x["bedrag"], x["code"]) for x in bonwerk.extra_betalingen(b["nr"])]
     if b.get("werk"):
         d = _ddmmjj(b["werk"]["datum"])
-        return [(d, x["bedrag"], x["code"]) for x in b["werk"]["betalingen"]] + extra
+        return [(_ddmmjj(x["datum"]) if x.get("datum") else d, x["bedrag"], x["code"])
+                for x in b["werk"]["betalingen"]] + extra
     r, w0 = [], b["B"][10]
     while w0 and len(r) < 20:
         try:
@@ -403,16 +405,22 @@ def groepsbetaling(t, d):
         t.invoer("GROEPSBETALING BEWAARD IN DE WERKKOPIE (DRUK RETURN) : ", 2)
 
 def start(t, d):
+    from . import conlbn6w
+    naam = conlbn6w.kies_kassa(t)  # FILE SELECTIE (7715): kassa kiezen, of vast volgens het terminalnummer
+    if naam is None:
+        return
     while True:
+        m01 = conlbn6w.laatste_bon(naam)
         t.cls()
-        t.at(1, 10).p("CONSULTEREN VAN Y2K BONS - KASBOEKINGEN  - ALAIN -")
+        t.at(1, 10).p("CONSULTEREN EN VERBETEREN VAN Y2K BONS - KASBOEKINGEN  - ALAIN -")
+        t.at(3, 62).p(f"Lst BONNR: {m01}")
         t.box(8, 40, 3, 7)
         t.at(4, 10).p("BONS                     = 1")
         t.at(5, 10).p("BONBETALINGEN            = 2")
         t.at(6, 10).p("VERBETEREN BONBETALINGEN = 3")
         t.at(7, 10).p("BON GROEPSBETALING       = 4")
         t.at(8, 10).p("ANDERE KASVERRICHTINGEN  = 5")
-        t.at(11, 10).kleur("grijs").p("(BETALINGEN NAAR DE WERKKOPIE)").kleur(None)
+        t.at(23, 0).kleur("grijs").p(f"WERKKOPIE ({naam}) - wijzigingen gaan naar PYTHON\\werkkopie, NIET naar de Wang"[:79]).kleur(None)
         t.at(10, 10, 69)
         v = t.invoer("EINDE = 0 : ", 2).strip()
         if v in ("0", "", "END", "ESC"):
@@ -423,7 +431,10 @@ def start(t, d):
         if v == "5":
             kasverrichtingen(t, d)
             continue
-        if v not in ("1", "2", "3"):
+        if v == "1":
+            conlbn6w.wijzigen(t, d, naam, m01)
+            continue
+        if v not in ("2", "3"):
             continue
         while True:
             t.at(12, 0, 79)
@@ -433,11 +444,7 @@ def start(t, d):
             b = _bon(t, int(m0))
             if b is None:
                 continue
-            if v == "1":
-                toon_bon(t, b)
-                t.cls()
-                t.at(1, 10).p("CONSULTEREN VAN Y2K BONS - KASBOEKINGEN  - ALAIN -")
-            elif v == "3":
+            if v == "3":
                 verbeteren(t, d, b)
             else:
                 toon_betalingen(t, b, d)
