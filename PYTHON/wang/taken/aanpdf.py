@@ -67,6 +67,7 @@ class Aanpdf:
             t.at(20, 0, 79).p("Fout bij aanmaken pdf bestand vr  klant:", wnum(k), " (DRUK RETURN): ")
             t.invoer(None, 4)
             return
+        afdruk.open_bestand(doel)  # Alain 17-12: elke PDF meteen openen (webversie: openen en downloaden)
         t.at(16, 10).p("AANMANING VR KL. : ", wnum(k), " is afgewerkt")
 
 
