@@ -20,6 +20,18 @@ from .config import STATION, WERK, schrijf_json
 from .relaties import dc
 
 MAP = os.path.join(WERK, "bons")
+# Naam van de betaalvorm achter elke betaalcode van het kasboek (Alain 17-12-2026; global5 toont alleen het cijfer).
+BETAALVORM = {1: "Cash", 2: "Cheque", 3: "Bet.cheque", 4: "Te factureren", 5: "Betaalkaart", 6: "Sum Up",
+              7: "QR Code"}
+
+
+def betaalvorm(code):
+    """'1 Cash', '7 QR Code', ... (onbekende code: alleen het cijfer)."""
+    try:
+        c = int(code)
+    except (TypeError, ValueError):
+        return str(code)
+    return f"{c} {BETAALVORM[c]}" if c in BETAALVORM else str(c)
 TELLERS = (1, 2, 3, 5, 6, 7, 11, 12, 34, 35, 47)
 
 

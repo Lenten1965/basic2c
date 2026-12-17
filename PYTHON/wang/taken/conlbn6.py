@@ -140,8 +140,7 @@ def toon_betalingen(t, b, d=None):
         pass
 
 
-BETAAL_CDS = [(1, "CONTANT"), (2, "CHEQUE"), (3, "BET.CHEQ"), (5, "Betaalkrt"), (6, "Sum Up"),
-              (qrbetaling.CODE, qrbetaling.NAAM)]
+BETAAL_CDS = [(c, bonwerk.BETAALVORM[c]) for c in (1, 2, 3, 5, 6, qrbetaling.CODE)]
 
 
 def _kader_codes(t, r=3, k=52):
@@ -229,7 +228,7 @@ def verbeteren(t, d, b):
         _kader_codes(t)
         try:
             t.at(21, 0, 80)
-            c0 = t.getal(f"{c} BETAALCD : ", 2, "", leeg=c)  # RETURN = huidige code
+            c0 = t.getal(f"{bonwerk.betaalvorm(c)} BETAALCD : ", 2, "", leeg=c)  # RETURN = huidige code
             if c0 in (0, "ESC"):
                 return
             if c0 not in [y for y, _ in BETAAL_CDS] + [4]:
@@ -265,8 +264,8 @@ def _toon_betalingen(t, b, vraag=True):
         t.at(19, 10).p(f" NOG GEEN BETALINGEN BIJ BON {b['nr']}")
     for i, (d, x, c) in enumerate(bet[:6]):
         r = 16 + i
-        t.at(r, 0).p(f"BETALING {i + 1}:").at(r, 15).p("dat : ", pu("##,##,##", d) if d else "0")
-        t.at(r, 35).p(f"bet bedr : {x:.2f} €").at(r, 60).p(f"bet code : {c}")
+        t.at(r, 0).p(f"BETALING {i + 1}:").at(r, 13).p("dat : ", pu("##,##,##", d) if d else "0")
+        t.at(r, 30).p(f"bet bedr : {x:.2f} €").at(r, 53).p(f"bet code : {bonwerk.betaalvorm(c)}")
     if not vraag:
         return False
     if b["fcd"] == 9:

@@ -12,7 +12,7 @@ Factuur 0 = voorschot, een negatief nummer = annulatie van een betaling.
 Faithful zoals global5: B3, V en E9 blijven staan van de vorige factuur (bij een voorschot wordt B3 geboekt).
 Het bezet zetten van het dagboek (W(39)) en van de leverancier wordt niet nagebootst.
 """
-from ..gemeen import druk_return, pu, wnum
+from ..gemeen import druk_return, pu, fin_betaalcd, wnum
 from ..platters import open_platter, schrijf_da, schrijf_dc
 from ..prijzen import wround
 from ..relaties import dc
@@ -226,7 +226,7 @@ class Infabety:
             t.at(r, 63).p(pu(P_S, tot))
         t.at(14, 63).p(pu(P_S, self.k02))
         t.at(15, 14).p(wnum(fi1[4]))
-        t.at(15, 42).p(wnum(int(fi1[8] // 100) % 10))
+        t.at(15, 42).p(fin_betaalcd(int(fi1[8] // 100) % 10))
         t.at(15, 63).p(pu(P_S, fi3[10]))
 
     def codes(self):
@@ -306,7 +306,7 @@ class Infabety:
         while True:  # 1660
             self.codes()
             while True:
-                t.at(17, 0, 50).p(wnum(self.c))
+                t.at(17, 0, 50).p(fin_betaalcd(self.c))
                 t.at(17, 16)
                 c = t.getal("BETAALCODE (0=REEDS GEB) :", 2, leeg=self.c)
                 if isinstance(c, (int, float)):

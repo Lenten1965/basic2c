@@ -502,7 +502,7 @@ def _afsluiten(t, d, bon):
     bet = []
     t7 = t3
     if not f6:
-        _codes(t, "BETAAL CD'S", [(0, "NIET")] + [(i, BETAAL[i - 1]) for i in range(1, 8)])
+        _codes(t, "BETAAL CD'S", [(0, "NIET")] + [(i, bonwerk.BETAALVORM[i]) for i in range(1, 8)])
         while len(bet) < 4:
             t.at(21, 0, 80)
             c7 = t.getal(f"0 BETAALCODE {len(bet) + 1} : ", 2, "", leeg=0)

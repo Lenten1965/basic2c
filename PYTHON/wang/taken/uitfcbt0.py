@@ -13,7 +13,7 @@ Faithful zoals global5: "K<bedrag>" geeft -bedrag (B01 wordt in dit programma no
 voorschot wordt F1(4) van de vorige factuur voorgesteld. Het bezet zetten van het dagboek (B(39)) en van de
 klant wordt niet nagebootst.
 """
-from ..gemeen import druk_return, pu, wnum
+from ..gemeen import druk_return, pu, fin_betaalcd, wnum
 from ..platters import open_platter, schrijf_da, schrijf_dc
 from ..prijzen import wround
 from ..relaties import dc
@@ -227,7 +227,7 @@ class Uitfcbt0:
         t.at(12, 64).p(pu(P_S, self.b0))
         t.at(13, 64).p(pu(P_S, self.t1))
         t.at(15, 15).p(_dmj(self.f05))
-        t.at(15, 41).p(wnum(self.b1))
+        t.at(15, 41).p(fin_betaalcd(self.b1))
         t.at(15, 64).p(pu(P_S, self.f1[4]))
         t.at(16, 0)
 
@@ -326,7 +326,7 @@ class Uitfcbt0:
         while True:  # 2000
             self.codes()
             while True:
-                t.at(17, 0, 50).p(wnum(self.c))
+                t.at(17, 0, 50).p(fin_betaalcd(self.c))
                 t.at(17, 12)
                 c = t.getal("Betaalcode : ", 2, leeg=self.c)
                 if isinstance(c, (int, float)):

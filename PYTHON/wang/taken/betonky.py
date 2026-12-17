@@ -13,7 +13,7 @@ Na "E" de keuze van het volgende programma (LEVFICH / INFABETY) zoals in global5
 Alles in de werkkopie; het bezet zetten van het dagboek (W(39)) en van de onkostenrekening wordt niet
 nagebootst.
 """
-from ..gemeen import pu, wnum
+from ..gemeen import pu, fin_betaalcd, wnum
 from ..platters import open_platter, schrijf_da, schrijf_dc
 from ..prijzen import wround
 from ..relaties import dc
@@ -138,7 +138,7 @@ class Betonky:
         t.at(11, 64).p(pu(P_S, f1[11]))
         t.at(12, 14).p(pu(P_S, f1[10]))
         t.at(15, 14).p(wnum(f[5]))
-        t.at(15, 42).p(wnum(int(f[9] / 100) % 100))
+        t.at(15, 42).p(fin_betaalcd(int(f[9] / 100) % 100))
         t.at(15, 63).p(pu(P_S, f1[6]))
 
     # ------------------------------------------------------------------ verloop
@@ -192,7 +192,7 @@ class Betonky:
         while True:  # 1580 ingeven betaling
             self.codes()
             while True:
-                t.at(17, 0, 50).p(wnum(self.c))
+                t.at(17, 0, 50).p(fin_betaalcd(self.c))
                 t.at(17, 16)
                 c = t.getal("BETAALCODE (0=REEDS GEB) : ", 2, leeg=self.c)
                 if isinstance(c, (int, float)):

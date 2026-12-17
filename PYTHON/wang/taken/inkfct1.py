@@ -23,7 +23,7 @@ Alles in de werkkopie (overlay). Niet nagebootst: het bezet zetten (dagboek, lev
 de muisklik in de lijst, de printerkeuze voor het factuurboek (alles gaat naar PDF) en de keten van INKFAKBK met
 Q=1 (LEVFICH, ...): keuze 1 start INKFAKBK zoals vanuit het menu.
 """
-from ..gemeen import cnv, pu, wnum
+from ..gemeen import FIN_BETAALVORM, cnv, pu, wnum
 from ..platters import open_platter, schrijf_da, schrijf_dc
 from ..prijzen import wround
 from ..relaties import dc, sleutels, vergeet_cache
@@ -1231,6 +1231,7 @@ class Inkfct1:
                 self.c = self.d7 = self.p0 = 0
                 return "15770"
             if self.c in (2, 9):
+                self.t.at(15, 19, 12).p(FIN_BETAALVORM[self.c])
                 return "15350"
 
     def st_15350(self):

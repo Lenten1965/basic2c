@@ -100,6 +100,19 @@ def ddmmjj_naar_tekst(x):
     return f"{s[0:2]}/{s[2:4]}/{s[4:6]}"
 
 
+FIN_BETAALVORM = {2: "Fortis", 4: "Priv", 8: "Transf", 9: "Kas"}
+
+
+def fin_betaalcd(c):
+    """Betaalcode van inkomende/uitgaande facturen en onkosten met de naam erachter: '9 Kas', '2 Fortis'
+    (Alain 17-12-2026; global5 toont alleen het cijfer)."""
+    try:
+        c = int(c)
+    except (TypeError, ValueError):
+        return str(c)
+    return f"{c} {FIN_BETAALVORM[c]}" if c in FIN_BETAALVORM else str(c)
+
+
 def wnum(v):
     """PRINT van een getal zoals BASIC-2C: tekenplaats (spatie of -), cijfers zonder overbodige nullen
     (0.5 -> .5), afsluitende spatie. Bv. wnum(20001) = ' 20001 '."""

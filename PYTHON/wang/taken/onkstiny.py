@@ -15,7 +15,7 @@ Jobs zoals global5:
 Alles in de werkkopie; het bezet zetten van het dagboek (Z(39)) en van de rekeningen wordt niet nagebootst.
 Afdrukken gaan zoals overal naar een PDF.
 """
-from ..gemeen import lever_af, pu, wnum
+from ..gemeen import lever_af, pu, fin_betaalcd, wnum
 from ..platters import open_platter, schrijf_da, schrijf_dc
 from ..prijzen import wround
 from ..relaties import dc
@@ -202,7 +202,7 @@ class Onkstiny:
                 t.pl("2=FORTIS  4=PRIV  8=TRANSF  9=KAS")
                 t.p("\n")
                 while True:
-                    t.p(wnum(t3).ljust(16))
+                    t.p(fin_betaalcd(t3).ljust(16))
                     t3 = self.inp("BETAALCODE (99=FOUT) : ", 3, t3)
                     if t3 == 99 or not (t3 > 9 or t3 in (1, 0, 5, 6, 7)):
                         break
