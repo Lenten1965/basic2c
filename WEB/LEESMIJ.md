@@ -19,8 +19,9 @@ browser (canvas 80x24)  <-- websocket -->  wang_web.py  <-- stdin/stdout -->  te
   terug in dezelfde terminal, op hetzelfde scherm. Twee vensters van dezelfde gebruiker tonen hetzelfde scherm.
   `0` in het menu sluit de terminal; een klik op *NIEUWE TERMINAL* start een nieuwe.
   Een terminal zonder browser stopt na 240 minuten (`--inactief`).
-* **Afdrukken / openen.** Wat op de PC met de pdf-lezer of Kladblok zou openen (teststand `pdf_test`, uitvoer
-  3 = BESTAND + OPENEN), verschijnt in de browser (nieuw tabblad, of de knop *OPENEN* onderaan).
+* **Afdrukken / bestanden.** Uitvoer 1=SCHERM 2=TXT 3=EXCEL 4=PRINTER. Elk gemaakt bestand (PDF van de
+  printer WINDOWS (Preview), TXT, CSV voor Excel) wordt meteen gedownload; onderaan staat 30 seconden
+  *GEDOWNLOAD*. In Chrome/Edge: in de downloads "Bestanden van dit type altijd openen" opent ze voortaan meteen.
   Een gebruiker kan alleen de bestanden van zijn eigen terminal openen.
 * **Toetsen.** Zoals in het venster: tekens, Return, Backspace, Delete, Esc, F1-F12, PgUp/PgDn.
   Omdat de browser zelf sommige F-toetsen gebruikt, staat onderaan ook een rij knoppen (ESC, F1-F12, PG, RETURN).

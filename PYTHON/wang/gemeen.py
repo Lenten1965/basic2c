@@ -289,13 +289,16 @@ class WangUit:
             f.write(self.tekst())
 
 def kies_uitvoer(t, rij=2, kol=30):
-    """Vervangt 'KEUZE PRINTER'. 1 = scherm, 2 = bestand, 3 = bestand + openen, 4 = printer, 0 = einde.
+    """Vervangt 'KEUZE PRINTER': 1=SCHERM 2=TXT 3=EXCEL 4=PRINTER, 0 = einde (Alain 17-12-2026, alle
+    programma's; vroeger 2=BESTAND 3=OPENEN). Het TXT- of CSV-bestand wordt meteen geopend (webversie: gedownload).
+    Bij 3 maakt lever_af de CSV uit rapport.csv (rijen) als het programma die vult, anders uit de afgedrukte
+    regels (csv_uit_regels).
     RETURN = 4 (Alain, 11-12-2026). Bij 4 wordt het printernummer onthouden in t.printer_nr (standaard: de
     printer van dit station, normaal 6 = WINDOWS (Preview): PDF met wangprint.py, meteen getoond)."""
     if afdruk.ALLES_PDF:
         t.printer_nr = afdruk.PREVIEW
         return 4
-    t.at(rij, kol, 50).p("UITVOER : 1=SCHERM 2=BESTAND 3=OPENEN 4=PRINTER")
+    t.at(rij, kol, 50).p("UITVOER : 1=SCHERM 2=TXT 3=EXCEL 4=PRINTER")
     while True:
         t.at(rij + 1, kol, 50)
         v = t.getal("KEUZE (0=EINDE) : ", 2, "4")
@@ -309,7 +312,8 @@ def kies_uitvoer(t, rij=2, kol=30):
             t.at(rij + 1, kol, 50)
             return v
         if v in (0, 1, 2, 3):
-            t.at(rij, kol, 50).p("UITVOER : " + ["", "SCHERM", "BESTAND", "BESTAND + OPENEN"][v] if v else "")
+            namen = ["", "SCHERM", "TXT", "EXCEL"]
+            t.at(rij, kol, 50).p("UITVOER : " + namen[v] if v else "")
             t.at(rij + 1, kol, 50)
             return v
 
@@ -360,12 +364,79 @@ def lever_af(t, rapport, keuze, ext="txt", inhoud=None):
         oms = afdruk.printers()[nr - 1]["omschrijving"] or f"PRINTER {nr}"
         druk_return(t, f"NAAR {oms}: {os.path.basename(pad)}"[:60])
     elif keuze in (2, 3):
+        if keuze == 3 and inhoud is None:  # 3=EXCEL: CSV met ; en decimale komma
+            rijen = getattr(rapport, "csv", None)
+            ext, inhoud = "csv", csv_tekst(rijen if rijen is not None else csv_uit_regels(rapport.regels))
         pad = rapport.bewaar(ext, inhoud)
-        if keuze == 3 or (afdruk.WEB and ext == "csv"):  # Alain 16-12: CSV-export in de webversie meteen downloaden
-            afdruk.open_bestand(pad)  # opent in Kladblok / Excel (in de webterminal: in de browser)
+        afdruk.open_bestand(pad)  # Alain 17-12: meteen openen in Kladblok / Excel (webversie: meteen downloaden)
         druk_return(t, "BEWAARD: " + pad[-52:])
     else:
         toon_tekst(t, rapport.naam.upper(), rapport.regels)
+
+
+def csv_tekst(rijen):
+    """Rijen -> CSV voor Excel (BE): ; als scheiding, getallen met decimale komma."""
+    import csv
+    import io
+    buf = io.StringIO()
+    w = csv.writer(buf, delimiter=";", lineterminator="\n")
+    for r in rijen:
+        w.writerow([f"{x:.2f}".replace(".", ",") if isinstance(x, float) else x for x in r])
+    return buf.getvalue()
+
+
+_GETAL = re.compile(r"^-?[\d,]*\d(\.\d+)?-?$")
+
+
+def csv_uit_regels(regels):
+    """Afgedrukte regels -> rijen voor Excel. De kolommen worden gezocht zoals in een lijst met vaste breedte:
+    een positie die (bijna) in alle regels leeg of ! is, scheidt twee kolommen. Bedragen als 1,234.56 worden
+    getallen. Lege regels, stuurcodes en streepjeslijnen vallen weg."""
+    lijnen = []
+    for r in regels:
+        r = zonder_stuurcodes(r).replace("\f", "").rstrip()
+        if r.strip() and not set(r.strip()) <= set("-=_*! "):
+            lijnen.append(r)
+    if not lijnen:
+        return []
+    breed = max(len(r) for r in lijnen)
+    vol = [0] * breed
+    data = [r for r in lijnen if sum(ch.isdigit() for ch in r) >= 3] or lijnen  # de regels met cijfers
+    for r in data:
+        for c, ch in enumerate(r):
+            if ch not in " !":
+                vol[c] += 1
+    grens = max(1, len(data) // 20)  # een enkele afwijkende regel mag een scheiding niet breken
+    stukken, begin = [], None
+    for c in range(breed + 1):
+        leeg = c == breed or vol[c] < grens
+        if not leeg and begin is None:
+            begin = c
+        elif leeg and begin is not None:
+            stukken.append((begin, c))
+            begin = None
+    rijen = []
+    for r in lijnen:
+        rij = []
+        for a, b in stukken:
+            for v in re.split(r"!|\s{2,}", r[a:b].strip(" !")):
+                rij.append(_als_getal(v.strip()))
+        while rij and rij[-1] == "":
+            rij.pop()
+        rijen.append(rij)
+    return rijen
+
+
+def _als_getal(v):
+    if _GETAL.match(v) and any(c.isdigit() for c in v):
+        neg = v.startswith("-") or v.endswith("-")
+        w = v.strip("-").replace(",", "")
+        try:
+            x = float(w) if "." in w else int(w)
+            return -x if neg else x
+        except ValueError:
+            pass
+    return v
 
 
 def toon_tekst(t, kop, regels, per_blad=20):

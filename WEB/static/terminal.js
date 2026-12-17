@@ -122,30 +122,18 @@
   var meldingTimer = null;
 
   function bestandKlaar(m) {
+    // Alain 17-12: elk gemaakt bestand (PDF, CSV, TXT) meteen downloaden, zonder nieuw tabblad. Openen gebeurt
+    // vanuit de downloads van de browser ("Bestanden van dit type altijd openen" opent ze voortaan meteen).
     var sluit = knop("X", function () { melding.hidden = true; focus(); });
     var s = document.createElement("span");
-    if (/\.(pdf|txt)$/i.test(m.naam)) {
-      var a = document.createElement("a");
-      a.href = m.url;
-      a.target = "_blank";
-      a.rel = "noopener";
-      a.textContent = "OPENEN";
-      s.textContent = "KLAAR: " + m.naam;
-      toonMelding([s, a, sluit]);
-      window.open(m.url, "_blank", "noopener");  // kan door een pop-upblokker tegengehouden worden: dan de link
-    } else {
-      // CSV e.d.: meteen downloaden (naar Downloads), zonder nieuw tabblad. Openen gebeurt vanuit de
-      // downloads van de browser (in Chrome/Edge: "Bestanden van dit type altijd openen" opent ze voortaan
-      // meteen met het standaardprogramma, bv. Excel). Geen OPENEN-link: die zou opnieuw downloaden.
-      s.textContent = "GEDOWNLOAD: " + m.naam + " (zie Downloads van de browser)";
-      toonMelding([s, sluit]);
-      var d = document.createElement("a");
-      d.href = m.url;
-      d.download = m.naam;
-      document.body.appendChild(d);
-      d.click();
-      d.remove();
-    }
+    s.textContent = "GEDOWNLOAD: " + m.naam + " (zie Downloads van de browser)";
+    toonMelding([s, sluit]);
+    var d = document.createElement("a");
+    d.href = m.url;
+    d.download = m.naam;
+    document.body.appendChild(d);
+    d.click();
+    d.remove();
     // Alain 16-12: de melding verdwijnt na 30 seconden vanzelf
     if (meldingTimer) clearTimeout(meldingTimer);
     var deze = melding.firstChild;

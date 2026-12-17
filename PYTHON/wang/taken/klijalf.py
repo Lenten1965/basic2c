@@ -182,7 +182,11 @@ class Blad:
 
     def __init__(self, naam, bln01=55):
         self.rap = Rapport(naam, liggend=True)  # LS01$=" /LC"
+        self.rap.csv = []  # dezelfde lijst voor 3=EXCEL (Alain 17-12-2026)
         self.bln01, self.bln02 = bln01, 0
+
+    def rij(self, *waarden):
+        self.rap.csv.append(list(waarden))
 
     def p(self, s=""):
         self.rap.p(s)
@@ -325,8 +329,10 @@ def lijst_druk(t, naam, p, c, b0, art, rij):
         return
     b = Blad(naam)
     kop(b, p, c, b0, art)
+    b.rij(*["KLIENTNR", "NAAM", "ADRES", "GEMEENTE", "TEL NR", "OMZ VR JR", "OMZ LP JR", "SALDO"])
     for k in rij:
         b.p(regel(k))
+        b.rij(int(k.K), k.n1, " ".join(k.n2.split()), k.n3, k.s2, k.omz_vr, k.omz_lp, k.saldo)
         b.controle()
     b.rap.blad()  # 2460 PRINT HEX(0C)
     lever_af(t, b.rap, keuze)
@@ -371,6 +377,7 @@ def per_klantnr(t, d):
     if keuze == 0:
         return
     b = Blad("klanten_per_nr", 57)
+    b.rij("KLIENTNR", "NAAM", "ADRES", "GEMEENTE", "BTW NR", "TEL NR", "OMZET LJ")
     kl, cij, ext = d.klanten(), _tsv("KLANTCIJ.TSV"), _tsv("KLANTEXT.TSV")
     while True:
         t.at(20, 10, 60)
@@ -387,6 +394,7 @@ def per_klantnr(t, d):
         b.p(tab(zone("") + k.n2, 50) + "TEL NR:" + wnum(k.s2))
         b.p(zone(tab(zone("") + k.n3, 50) + "OMZET LJ:") + pu("-###.###.##", k.omz_lp))
         b.p("")
+        b.rij(int(k.K), k.n1, " ".join(k.n2.split()), k.n3, k.btw(), k.s2, k.omz_lp)
         b.bln02 += 4
         if b.bln02 >= b.bln01:
             b.rap.blad()
@@ -406,20 +414,35 @@ def slechte_betalers(t, d):
     keuze = kies_uitvoer(t, 0, 40)
     if keuze == 0:
         return
-    rap = Rapport("slechte_betalers", liggend=True)
+    # global5 drukt elke groep zonder bladcontrole af (enkel een FF per groep). Een groep van meer dan een
+    # blad werd daardoor in WANGprint kleiner afgedrukt: hier na 55 regels een nieuw blad met de kop opnieuw
+    # (afwijking, vraag Alain 17-12-2026).
+    b = Blad("slechte_betalers")
+    b.rij("GROEP", "KLIENTNR", "NAAM", "ADRES", "STAD", "CD", "SALDO", "LST FA")
+
+    def hoofding():  # 4520
+        b.p("KLANTEN - ALAIN ")
+        b.p("")
+        b.p("")
+        b.p("6=DOSSIER BIJ ADVOCAAT - 7=ADRES VERKEERD - 8=KL BESTAAT NIET - 9=FALING - 16=ALLEEN KONTANT - "
+            "17=MOELIJKE KL - 18=WEIGERT BETALING - 19=AFBETALINGSPLAN")
+        b.p("")
+        b.p(pu(IMG_SB, "KLIENTNR", "NAAM", "ADRES", "STAD", "CD", "SALDO", "LST FA"))
+        b.p("")
+        b.bln01, b.bln02 = 55, 7
+
     for g, rij in enumerate(groepen):
-        rap.p("KLANTEN - ALAIN ")  # 4520
-        rap.p("")
-        rap.p("")
-        rap.p("6=DOSSIER BIJ ADVOCAAT - 7=ADRES VERKEERD - 8=KL BESTAAT NIET - 9=FALING - 16=ALLEEN KONTANT - "
-              "17=MOELIJKE KL - 18=WEIGERT BETALING - 19=AFBETALINGSPLAN")
-        rap.p("")
-        rap.p(pu(IMG_SB, "KLIENTNR", "NAAM", "ADRES", "STAD", "CD", "SALDO", "LST FA"))
-        rap.p("")
+        hoofding()
         for k in rij:
-            rap.p(pu(IMG_SB, k.K, k.n1, k.n2, k.n3, k.C[3], k.saldo, k.p3))
-        rap.blad()
-    lever_af(t, rap, keuze)
+            if b.bln02 >= b.bln01:
+                b.rap.blad()
+                hoofding()
+            b.p(pu(IMG_SB, k.K, k.n1, k.n2, k.n3, k.C[3], k.saldo, k.p3))
+            b.rij(("KL SIEM", "KL DEPAGAS", "ANDERE")[g], int(k.K), k.n1, " ".join(k.n2.split()), k.n3, k.C[3],
+                  k.saldo, k.p3)
+            b.bln02 += 1
+        b.rap.blad()
+    lever_af(t, b.rap, keuze)
 
 
 # ---------------------------------------------------------------------------------- job 6 (2820)
@@ -550,6 +573,8 @@ def _druk_btw_tel(t, d, s1, s2, bj, d7, d8, d4, d5):
         b.p("")
         b.p(pus(IMG_BT, "KLNR", "NAAM", "ADRES", "GEMEENTE", "TEL NR", "BTW NR"))
     b.p(L0 + L0 + L0[:25])
+    b.rij("KLNR", "NAAM", "ADRES", "GEMEENTE", "TEL NR", "BTW NR", "OMZ VOR JR", "OMZ LOP JR", "SALDO", "DATUM",
+          "FACTNR", "GOED 1", "C", "GOED 2", "C", "GOED 3", "C", "BTW", "TOT FACT", "C", "FACT SALDO", "BET DAT", "C")
     tot = {"T11": 0.0, "T12": 0.0, "T13": 0.0, "T14": 0.0, "T15": 0.0, "T16": 0.0, "T17": 0.0, "S": 0.0}
     t18 = t19 = t20 = 0.0
     h0 = 0
@@ -562,6 +587,7 @@ def _druk_btw_tel(t, d, s1, s2, bj, d7, d8, d4, d5):
                 b.p(pu(IMG_BT, int(k.K), k.n1, k.n2, k.n3, k.s2, k.btw(), k.omz_vr, k.omz_lp, k.saldo))
             else:
                 b.p(pus(IMG_BT, int(k.K), k.n1, k.n2, k.n3, k.s2, k.btw()))
+            b.rij(int(k.K), k.n1, " ".join(k.n2.split()), k.n3, k.s2, k.btw(), k.omz_vr, k.omz_lp, k.saldo)
             b.p("")
             t18, t19, t20 = t18 + k.omz_vr, t19 + k.omz_lp, t20 + k.saldo
             b.controle(2)
@@ -630,6 +656,8 @@ def _factuurgeg(d, b, k, d4, d5, tot):
             img = P2 if sum(basis) > 0 else P3
             b.p(pu(img, int(f["klantnr"]), f2, int(f["factuurnr"]), basis[0], cds[0], basis[1], cds[1], basis[2],
                    cds[2], x5, " ", x06, c4, saldo, _iso_ddmmjj(f["betaaldatum"]), c5, tot["S"]))
+            b.rij(int(f["klantnr"]), "", "", "", "", "", "", "", "", f["datum"], int(f["factuurnr"]), basis[0],
+                  cds[0], basis[1], cds[1], basis[2], cds[2], x5, x06, c4, saldo, f["betaaldatum"], c5)
             b.controle()
         f1 = int(f["volgende_factuur_klant"])
     b.p(pu(P2, " ", " ", " ", t1, " ", t2, " ", t3, " ", t4, 0, t6, " ", t7, " ", " ", tot["S"]))  # 7520
