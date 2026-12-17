@@ -271,7 +271,11 @@ class Terminal:
                 self.inv_vers = False
                 self.inv_tekst = ""
                 self._toon_invoer()
+            elif naam in ("OP", "NEER") and not getattr(self, "pijltoetsen", False):
+                pass  # pijltoetsen enkel in de Wang-ingaveloop (LEVINWI, KLIWIJS1)
             elif naam:
+                if naam == "END" and not getattr(self, "pijltoetsen", False):
+                    naam = "ESC"  # END = EINDE (Alain 17-12): overal hetzelfde als ESC; de ingaveloop kent END zelf
                 self.invoer_actief = False
                 self.q.put(naam)
             elif tekst and self.inv_vers:
@@ -403,8 +407,8 @@ class WangScherm(QWidget or object):
             self.t.toets(naam="PGUP")
         elif k == Qt.Key_PageDown:
             self.t.toets(naam="PGDN")
-        elif getattr(self.t, "pijltoetsen", False) and k in (Qt.Key_Up, Qt.Key_Down, Qt.Key_End):
-            # enkel voor programma's met de Wang-ingaveloop (LEVINWI ...): vorig/volgend veld en END
+        elif k in (Qt.Key_Up, Qt.Key_Down, Qt.Key_End):
+            # OP/NEER enkel in de Wang-ingaveloop (LEVINWI ...); END = EINDE overal (Terminal.toets)
             self.t.toets(naam={Qt.Key_Up: "OP", Qt.Key_Down: "NEER", Qt.Key_End: "END"}[k])
         else:
             s = e.text()

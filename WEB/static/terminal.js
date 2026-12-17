@@ -227,7 +227,8 @@
   }
 
   // ------------------------------------------------------------------ toetsenbord
-  var NAMEN = { Enter: "ENTER", Backspace: "BACK", Escape: "ESC", Delete: "WIS", PageUp: "PGUP", PageDown: "PGDN" };
+  var NAMEN = { Enter: "ENTER", Backspace: "BACK", Escape: "ESC", Delete: "WIS", PageUp: "PGUP", PageDown: "PGDN",
+               End: "END", ArrowUp: "OP", ArrowDown: "NEER" };
 
   invoer.addEventListener("keydown", function (e) {
     var naam = NAMEN[e.key];
