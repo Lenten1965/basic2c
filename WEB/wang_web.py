@@ -16,6 +16,7 @@ Een terminal zonder browser erop stopt na --inactief minuten (standaard 240).
 """
 import argparse
 import asyncio
+import hashlib
 import json
 import logging
 import os
@@ -35,6 +36,7 @@ HIER = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(HIER, "static")
 KOEKJE = "wang_sessie"
 SESSIE_DUUR = 12 * 3600          # na 12 uur opnieuw inloggen
+ONTHOUD_DUUR = 90 * 86400        # "dit toestel onthouden": 90 dagen, verlengd bij elk gebruik (Alain 17-12-2026)
 MAX_POGINGEN, BLOKKEER = 5, 300  # 5 foute pogingen per IP -> 5 minuten geblokkeerd
 
 log = logging.getLogger("wang_web")
@@ -118,14 +120,51 @@ class TerminalSessie:
 
 
 TERMINALS = {}   # gebruikersnaam -> TerminalSessie
-SESSIES = {}     # koekje -> {"naam", "tot"}
+SESSIES = {}     # sha256(koekje) -> {"naam", "station", "tot", "onthouden", "pw"}
 FOUTEN = {}      # ip -> [aantal, sinds]
+# Onthouden toestellen overleven een herstart van de server/Pi. Enkel de hash van het koekje staat in het bestand.
+TOESTELLEN = os.path.join(gebruikers.config.DATA_MAP, "toestellen.json")
+
+
+def _h(koekje):
+    return hashlib.sha256(koekje.encode("utf-8")).hexdigest()
+
+
+def sessie_sleutel(request):
+    return _h(request.cookies.get(KOEKJE, ""))
+
+
+def bewaar_toestellen():
+    nu = time.time()
+    try:
+        gebruikers.config.schrijf_json(TOESTELLEN, {k: v for k, v in SESSIES.items()
+                                                    if v.get("onthouden") and v["tot"] > nu})
+        try:
+            os.chmod(TOESTELLEN, 0o600)
+        except OSError:
+            pass
+    except OSError as e:
+        log.warning("toestellen.json niet bewaard: %s", e)
+
+
+def laad_toestellen():
+    try:
+        with open(TOESTELLEN, encoding="utf-8") as f:
+            SESSIES.update({k: v for k, v in json.load(f).items() if v.get("tot", 0) > time.time()})
+    except (OSError, ValueError):
+        pass
 
 
 def ingelogd(request):
-    s = SESSIES.get(request.cookies.get(KOEKJE, ""))
+    s = SESSIES.get(sessie_sleutel(request))
     if not s or s["tot"] < time.time():
         return None
+    if s.get("onthouden"):
+        g = gebruikers.lees().get(gebruikers.normaal(s["naam"]))
+        if not g or not g.get("actief", True) or g.get("hash", "")[-16:] != s.get("pw"):
+            SESSIES.pop(sessie_sleutel(request), None)  # uitgeschakeld of nieuw wachtwoord
+            bewaar_toestellen()
+            return None
     return s
 
 
@@ -140,9 +179,17 @@ def is_https(request):
 
 
 async def pagina(request):
-    if not ingelogd(request):
+    s = ingelogd(request)
+    if not s:
         raise web.HTTPFound("login")
-    return web.FileResponse(os.path.join(STATIC, "terminal.html"))
+    r = web.FileResponse(os.path.join(STATIC, "terminal.html"))
+    if s.get("onthouden") and s["tot"] - time.time() < ONTHOUD_DUUR - 86400:
+        # onthouden toestel: bij gebruik weer 90 dagen (hoogstens een keer per dag wegschrijven)
+        s["tot"] = time.time() + ONTHOUD_DUUR
+        r.set_cookie(KOEKJE, request.cookies[KOEKJE], httponly=True, samesite="Strict", secure=is_https(request),
+                     max_age=ONTHOUD_DUUR, path=koekje_pad(request))
+        bewaar_toestellen()
+    return r
 
 
 async def login_pagina(request):
@@ -167,16 +214,24 @@ async def login(request):
         raise web.HTTPFound("login?fout=1")
     FOUTEN.pop(ip, None)
     sleutel = secrets.token_urlsafe(32)
-    SESSIES[sleutel] = {"naam": g["naam"], "station": gebruikers.station_van(g), "tot": time.time() + SESSIE_DUUR}
-    log.info("%s ingelogd vanaf %s", g["naam"], ip)
+    onthouden = bool(form.get("onthouden"))
+    duur = ONTHOUD_DUUR if onthouden else SESSIE_DUUR
+    SESSIES[_h(sleutel)] = {"naam": g["naam"], "station": gebruikers.station_van(g), "tot": time.time() + duur,
+                            "onthouden": onthouden, "pw": g.get("hash", "")[-16:], "ip": ip,
+                            "sinds": time.strftime("%Y-%m-%d %H:%M")}
+    if onthouden:
+        bewaar_toestellen()
+    log.info("%s ingelogd vanaf %s%s", g["naam"], ip, " (toestel onthouden)" if onthouden else "")
     r = web.HTTPFound("./")
-    r.set_cookie(KOEKJE, sleutel, httponly=True, samesite="Strict", secure=is_https(request), max_age=SESSIE_DUUR,
+    r.set_cookie(KOEKJE, sleutel, httponly=True, samesite="Strict", secure=is_https(request), max_age=duur,
                  path=koekje_pad(request))
     raise r
 
 
 async def afmelden(request):
-    SESSIES.pop(request.cookies.get(KOEKJE, ""), None)
+    s = SESSIES.pop(sessie_sleutel(request), None)
+    if s and s.get("onthouden"):
+        bewaar_toestellen()  # afmelden = dit toestel vergeten: de volgende keer opnieuw het wachtwoord
     r = web.HTTPFound("login")
     r.del_cookie(KOEKJE, path=koekje_pad(request))
     raise r
@@ -274,7 +329,7 @@ async def websocket(request):
         async for msg in ws:
             if msg.type != WSMsgType.TEXT:
                 continue
-            if s["tot"] < time.time() or request.cookies.get(KOEKJE) not in SESSIES:
+            if s["tot"] < time.time() or sessie_sleutel(request) not in SESSIES:
                 break  # sessie verlopen of afgemeld
             try:
                 m = json.loads(msg.data)
@@ -317,8 +372,11 @@ async def opruimen(app, inactief):
     while True:
         await asyncio.sleep(60)
         nu = time.time()
-        for k in [k for k, v in SESSIES.items() if v["tot"] < nu]:
+        oud = [k for k, v in SESSIES.items() if v["tot"] < nu]
+        for k in oud:
             del SESSIES[k]
+        if oud:
+            bewaar_toestellen()
         for term in list(TERMINALS.values()):
             if not term.klanten and nu - term.zonder_klant_sinds > inactief * 60:
                 log.info("terminal van %s gestopt: %d minuten zonder browser", term.naam, inactief)
@@ -347,6 +405,7 @@ def maak_app(inactief=240):
     app.on_response_prepare.append(geen_oude_versie)
 
     async def bij_start(app):
+        laad_toestellen()
         app["opruimer"] = asyncio.create_task(opruimen(app, inactief))
 
     async def bij_stop(app):

@@ -67,7 +67,10 @@ systemd-dienst staan in `WEB/pi/`). Alle links zijn relatief, dus elk subpad wer
 
 ## Veiligheid
 
-* Sessiekoekje `HttpOnly`, `SameSite=Strict` (en `Secure` onder https), geldig 12 uur.
+* Sessiekoekje `HttpOnly`, `SameSite=Strict` (en `Secure` onder https), geldig 12 uur. Met het vinkje
+  "DIT TOESTEL ONTHOUDEN" 90 dagen, verlengd bij elk gebruik (enkel de hash van het koekje staat in
+  `toestellen.json` in de datamap, zodat een herstart van de Pi niemand afmeldt). AFMELDEN vergeet het toestel;
+  een nieuw wachtwoord of een uitgeschakelde gebruiker maakt al zijn onthouden toestellen ongeldig.
 * 5 foute aanmeldingen vanaf hetzelfde adres = 5 minuten geblokkeerd. Aanmeldingen staan in het logboek.
 * De websocket weigert verbindingen van een andere site (Origin-controle). Strikte Content-Security-Policy.
 * Alles loopt onder de gebruiker die de server start: geef die enkel de rechten die de PC-versie nodig heeft

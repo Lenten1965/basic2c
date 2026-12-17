@@ -69,3 +69,5 @@ body.beheer { min-height: 100%; height: auto; border: 6px solid #0000a0; }
 .beheer pre { background: #0a0a0a; border: 1px solid #333; padding: 8px; overflow-x: auto; font-size: .85rem;
   max-height: 320px; overflow-y: auto; white-space: pre-wrap; }
 .beheer #bericht { min-height: 1.4em; margin-top: 10px; }
+.kader label.vink { display: flex; align-items: center; gap: 8px; margin-top: 14px; color: #cdcdcd; font-size: .85rem; }
+.kader label.vink input { width: auto; margin: 0; }
