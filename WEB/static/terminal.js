@@ -122,12 +122,33 @@
   var meldingTimer = null;
 
   function bestandKlaar(m) {
-    // Alain 17-12: elk gemaakt bestand (PDF, CSV, TXT) meteen downloaden, zonder nieuw tabblad. Openen gebeurt
-    // vanuit de downloads van de browser ("Bestanden van dit type altijd openen" opent ze voortaan meteen).
+    // Alain 17-12: elk gemaakt bestand (PDF, CSV, TXT) meteen downloaden; een PDF ook meteen openen in een nieuw
+    // tabblad. CSV/TXT openen vanuit de downloads van de browser.
     var sluit = knop("X", function () { melding.hidden = true; focus(); });
     var s = document.createElement("span");
-    s.textContent = "GEDOWNLOAD: " + m.naam + " (zie Downloads van de browser)";
-    toonMelding([s, sluit]);
+    var pdf = /\.pdf$/i.test(m.naam);
+    var openUrl = m.url + (m.url.indexOf("?") < 0 ? "?" : "&") + "open=1";
+    var delen = [s];
+    if (pdf) {
+      var w = window.open(openUrl, "_blank");
+      if (w) {
+        s.textContent = "GEDOWNLOAD EN GEOPEND: " + m.naam;
+      } else {
+        // pop-ups geblokkeerd: knop om zelf te openen (of pop-ups toestaan voor deze site)
+        s.textContent = "GEDOWNLOAD: " + m.naam + " (pop-ups geblokkeerd)";
+        var a = document.createElement("a");
+        a.href = openUrl;
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.textContent = "OPENEN";
+        a.className = "kassaknop";
+        delen.push(a);
+      }
+    } else {
+      s.textContent = "GEDOWNLOAD: " + m.naam + " (zie Downloads van de browser)";
+    }
+    delen.push(sluit);
+    toonMelding(delen);
     var d = document.createElement("a");
     d.href = m.url;
     d.download = m.naam;

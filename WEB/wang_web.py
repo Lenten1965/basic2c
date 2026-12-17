@@ -353,8 +353,9 @@ async def bestand(request):
     if not pad or not os.path.isfile(pad):
         raise web.HTTPNotFound()
     naam = os.path.basename(pad)
-    # Alain 17-12: alles als download (ook PDF en TXT)
-    return web.FileResponse(pad, headers={"Content-Disposition": f'attachment; filename="{naam}"'})
+    # Alain 17-12: alles als download; ?open=1 (alleen PDF) toont het bestand in een nieuw tabblad
+    wijze = "inline" if request.query.get("open") == "1" and naam.lower().endswith(".pdf") else "attachment"
+    return web.FileResponse(pad, headers={"Content-Disposition": f'{wijze}; filename="{naam}"'})
 
 
 @web.middleware
