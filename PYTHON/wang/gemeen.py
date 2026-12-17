@@ -215,7 +215,7 @@ class Rapport:
 
     def p(self, tekst=""):
         for r in str(tekst).split("\n"):
-            self.regels.append(r.rstrip())
+            self.regels.append(r.rstrip(" \t\r"))  # niet rstrip(): die wiste ook de FF van p("\f")
 
     def blad(self):
         self.regels.append("\f")
