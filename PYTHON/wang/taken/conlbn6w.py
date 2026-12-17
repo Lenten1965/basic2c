@@ -658,7 +658,9 @@ def factuurcd(t, c, t1):
                 t.at(21, 0, 79)
                 continue
             b7 = x
-        if b7 == 7 and not t1:
+        # 6710: in global5 is T1 bij job 1 altijd 0, waardoor een bon met code 7 nooit code 7 kon houden.
+        # Hier telt de echte betaling (niet de automatische kaslijn 4) en mag een bon die al 7 had 7 houden.
+        if b7 == 7 and not t1 and b07 != 7:
             t.at(21, 0, 79)
             _esc(t.invoer(f"FACTUURCD: {b7} niet mogelijk i.g.v. geen betaling ingebracht(DRUK RETURN) : ", 2))
             t.at(21, 0, 79)
