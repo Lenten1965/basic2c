@@ -67,6 +67,9 @@ def _dmj(d):
 
 
 class Uitfcbt0:
+    NAAM = "UITFCBT0"
+    C3 = C3
+
     def __init__(self, t, d1):
         self.t, self.d1, self.d2 = t, d1, d1
         self.p2 = dagnr(d1)
@@ -80,7 +83,7 @@ class Uitfcbt0:
 
     def ch(self, n5, sector, sleutel):
         if self.h.get(sleutel) != sector:
-            change(n5, sector, "UITFCBT0")
+            change(n5, sector, self.NAAM)
             self.h[sleutel] = sector
 
     # ------------------------------------------------------------------ bestanden
@@ -146,7 +149,7 @@ class Uitfcbt0:
         w[3] = n3[:29] + b"z" + n3[30:]
         w[5] = pack(s[1:7], 9, True)
         w[7] = pack(self.cc[1:9], 2)
-        schrijf_da("D19", self.L, w, f"UITFCBT0 klant {int(self.K)}")
+        schrijf_da("D19", self.L, w, f"{self.NAAM} klant {int(self.K)}")
 
     def bedragen(self):
         """1570-1650."""
@@ -213,7 +216,7 @@ class Uitfcbt0:
             z = 1
         if z1 <= 0:
             z1 = 1
-        t.at(8, 16).p(C3[z - 1] if z <= 20 else "")
+        t.at(8, 16).p(self.C3[z - 1] if z <= 20 else "")
         if z1 > 1:
             t.p("(" + (C13[z1 - 1] if z1 <= 5 else "") + ")")
         self.c03 = max(z - 1, 0)
@@ -449,7 +452,7 @@ class Uitfcbt0:
                 fu2[u] = round(fu2[u] * 100)
         velden = list(self.fu_velden)
         velden[self.l6] = pack(fu1[1:11], 6) + pack(fu2[1:7], 9, True)
-        schrijf_da("D23", self.l2, velden, f"UITFCBT0 factuur {self.fn}")
+        schrijf_da("D23", self.l2, velden, f"{self.NAAM} factuur {self.fn}")
         self.ch(23, self.l2, "fact")
         if self.e3 != self.e4:
             b2 = b if self.e3 == E1 else (_e2b(b) if self.e3 == 0 else _b2e(b))
@@ -497,9 +500,9 @@ class Uitfcbt0:
         if D9 == 1:
             d[5] = round(d[5] * 100)
         velden[l9] = pack(d[1:7], 7, True)
-        schrijf_da("D18", l7, velden, f"UITFCBT0 {self.b_naam} lijn {int(d[1])}")
+        schrijf_da("D18", l7, velden, f"{self.NAAM} {self.b_naam} lijn {int(d[1])}")
         self.ch(8, l7, "fin")
-        schrijf_dc("D18", self.b_naam, [float(x) for x in bb[1:41]], f"UITFCBT0 {self.b_naam}")
+        schrijf_dc("D18", self.b_naam, [float(x) for x in bb[1:41]], f"{self.NAAM} {self.b_naam}")
 
     def dagboek(self):
         """Boeken financieel dagbk (2840-3690)."""
@@ -538,7 +541,7 @@ class Uitfcbt0:
             for u in (4, 6, 10, 11):
                 o[u] = round(o[u] * 100)
         ov[l4] = pack(o[1:13], 7, True)
-        schrijf_da("D18", l2, ov, f"UITFCBT0 onkostlijn {n}")
+        schrijf_da("D18", l2, ov, f"{self.NAAM} onkostlijn {n}")
         self.ch(8, l2, "onk")
         l5 = 31200
         rw, _ = open_platter("D19").waarden(l5)
@@ -558,7 +561,7 @@ class Uitfcbt0:
             po = [None] + unpack(bytes(pv[l4_]), 7, True)[:12]
             po[8] = bb[2]
             pv[l4_] = pack(po[1:13], 7, True)
-            schrijf_da("D18", l2_, pv, f"UITFCBT0 onkostlijn {p}")
+            schrijf_da("D18", l2_, pv, f"{self.NAAM} onkostlijn {p}")
             self.ch(8, l2_, "onk2")
         v3 = v if e5 == E1 else _e2b(v)
         s1[4] = round(s1[4] + v3, 10)
@@ -577,7 +580,7 @@ class Uitfcbt0:
         rw[7] = pack(c1[1:9], 2)
         n3 = bytes(rw[3])
         rw[3] = n3[:29] + b"z" + n3[30:]
-        schrijf_da("D19", l5, rw, "UITFCBT0 onkostrekening 200")
+        schrijf_da("D19", l5, rw, f"{self.NAAM} onkostrekening 200")
         self.ch(9, l5, "rek")
         bb[2] += 1
         self.lijn(63, v5)
