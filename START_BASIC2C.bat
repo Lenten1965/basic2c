@@ -17,6 +17,6 @@ if %errorlevel%==0 (
 )
 echo.
 echo  Python werd niet gevonden.
-echo  Start eerst INSTALLEER.bat in deze map (zie HANDLEIDING.txt).
+echo  Start eerst INSTALLEER.bat in deze map (zie HANDLEIDING.html).
 echo.
 pause

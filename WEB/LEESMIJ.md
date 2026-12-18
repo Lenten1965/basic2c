@@ -23,6 +23,8 @@ browser (canvas 80x24)  <-- websocket -->  wang_web.py  <-- stdin/stdout -->  te
   printer WINDOWS (Preview), TXT, CSV voor Excel) wordt meteen gedownload; onderaan staat 30 seconden
   *GEDOWNLOAD*. In Chrome/Edge: in de downloads "Bestanden van dit type altijd openen" opent ze voortaan meteen.
   Een gebruiker kan alleen de bestanden van zijn eigen terminal openen.
+* **Handleiding.** Knop **HANDLEIDING** bovenaan (alle gebruikers): `/handleiding` toont `BASIC2C/HANDLEIDING.html`
+  (stijl en script ingebouwd; de CSP laat enkel die via hun sha256-hash toe).
 * **Toetsen.** Zoals in het venster: tekens, Return, Backspace, Delete, Esc, F1-F12, PgUp/PgDn.
   Omdat de browser zelf sommige F-toetsen gebruikt, staat onderaan ook een rij knoppen (ESC, F1-F12, PG, RETURN).
   Plakken (Ctrl+V) werkt; op een tablet opent een tik op het scherm het toetsenbord.

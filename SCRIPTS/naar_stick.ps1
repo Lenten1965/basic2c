@@ -29,5 +29,5 @@ robocopy "$Bron\SERVER2012" "$Doel\SERVER2012" /E /R:1 /W:1 /MT:8 /NP /NFL /NDL 
 New-Item -ItemType Directory -Force "$Doel\SCRIPTS" | Out-Null
 Get-ChildItem "$Doel\SCRIPTS" -File | Where-Object Name -notin "installeer.ps1","installeer.sh","start.sh" | Remove-Item -Force
 foreach ($f in "installeer.ps1","installeer.sh","start.sh") { Copy-Item "$Bron\SCRIPTS\$f" "$Doel\SCRIPTS\$f" -Force }
-foreach ($f in "HANDLEIDING.txt","INSTALLEER.bat","INSTALLEER.command","INSTALLEER.sh","START_BASIC2C.bat","START_BASIC2C.command","START_BASIC2C.sh") { Copy-Item "$Bron\$f" "$Doel\$f" -Force }
+foreach ($f in "HANDLEIDING.html","HANDLEIDING.txt","INSTALLEER.bat","INSTALLEER.command","INSTALLEER.sh","START_BASIC2C.bat","START_BASIC2C.command","START_BASIC2C.sh") { Copy-Item "$Bron\$f" "$Doel\$f" -Force }
 "KLAAR $(Get-Date)" | Out-File $Log -Append -Encoding utf8

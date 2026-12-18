@@ -16,10 +16,12 @@ Een terminal zonder browser erop stopt na --inactief minuten (standaard 240).
 """
 import argparse
 import asyncio
+import base64
 import hashlib
 import json
 import logging
 import os
+import re
 import secrets
 import ssl
 import sys
@@ -306,6 +308,29 @@ async def backup_bewaren(request):
     return web.json_response(await asyncio.get_running_loop().run_in_executor(None, _backup_gegevens))
 
 
+# ---- HANDLEIDING.html (alle aangemelde gebruikers); de pagina heeft haar stijl en script ingebouwd ----
+
+HANDLEIDING = os.path.join(os.path.dirname(HIER), "HANDLEIDING.html")
+
+
+async def handleiding_pagina(request):
+    if not ingelogd(request):
+        raise web.HTTPFound("login")
+    try:
+        with open(HANDLEIDING, encoding="utf-8") as f:
+            html = f.read()
+    except OSError:
+        raise web.HTTPNotFound(text="HANDLEIDING.html ontbreekt")
+    # strikte CSP houden: enkel precies deze ingebouwde <style> en <script> toelaten (via hun hash)
+    def hashes(tag):
+        return " ".join("'sha256-%s'" % base64.b64encode(hashlib.sha256(b.encode("utf-8")).digest()).decode()
+                        for b in re.findall(r"<%s>(.*?)</%s>" % (tag, tag), html, re.S))
+    csp = (f"default-src 'self'; style-src 'self' {hashes('style')}; script-src 'self' {hashes('script')}; "
+           "frame-ancestors 'none'")
+    return web.Response(text=html, content_type="text/html", charset="utf-8",
+                        headers={"Content-Security-Policy": csp, "Cache-Control": "no-cache"})
+
+
 # ---- pagina GEBRUIKERS (enkel beheerders): toevoegen, wijzigen, actief/nonactief, verwijderen ----
 
 async def gebruikers_pagina(request):
@@ -470,6 +495,7 @@ def maak_app(inactief=240):
     app.router.add_get("/backup", backup_pagina)
     app.router.add_get("/backup/gegevens", backup_gegevens)
     app.router.add_post("/backup/bewaren", backup_bewaren)
+    app.router.add_get("/handleiding", handleiding_pagina)
     app.router.add_get("/gebruikers", gebruikers_pagina)
     app.router.add_get("/gebruikers/lijst", gebruikers_gegevens)
     app.router.add_post("/gebruikers/bewaren", gebruikers_bewaren)
