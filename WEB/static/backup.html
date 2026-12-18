@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BASIC2C - backup naar USB-stick</title>
+<link rel="stylesheet" href="static/stijl.css">
+<link rel="icon" href="static/wang.ico">
+</head>
+<body class="beheer">
+<header>
+  <span id="wie">WANG BASIC-2C · BACKUP</span>
+  <span class="status"></span>
+  <a class="kopknop" href="gebruikers">GEBRUIKERS</a>
+  <a class="kopknop" href="./">TERMINAL</a>
+</header>
+<main>
+  <h1>BACKUP NAAR USB-STICK</h1>
+  <p class="uitleg">Een volledige kopie van de webversie (programma's, gegevens, gebruikers, instellingen en
+    de systeeminstellingen van de Pi) op de stick met label <b id="label">BASIC2C-USB</b>.
+    Met die stick werkt een nieuwe Raspberry Pi meteen: zie HERSTELLEN.txt op de stick.</p>
+
+  <h2>TOESTAND</h2>
+  <table>
+    <tr><td>Stick</td><td id="t-stick">...</td></tr>
+    <tr><td>Laatste geslaagde backup</td><td id="t-gelukt">...</td></tr>
+    <tr><td>Laatste poging</td><td id="t-poging">...</td></tr>
+    <tr><td>Volgende geplande backup</td><td id="t-volgend">...</td></tr>
+    <tr><td>Open terminals</td><td id="t-terminals">...</td></tr>
+  </table>
+
+  <h2>INSTELLINGEN</h2>
+  <form id="vorm">
+    <label><input type="checkbox" id="aan"> Automatische backup aan</label>
+    <fieldset>
+      <legend>Op deze dagen</legend>
+      <div id="dagen"></div>
+    </fieldset>
+    <label>Vanaf <input type="time" id="uur" required></label>
+    <fieldset>
+      <legend>Als er nog iemand werkt</legend>
+      <label><input type="checkbox" id="wachten_op_terminals"> Wachten tot alle terminals gesloten zijn,
+        maar uiterlijk tot <input type="time" id="uiterlijk" required></label>
+    </fieldset>
+    <fieldset>
+      <legend>Wat mee op de stick</legend>
+      <label><input type="checkbox" checked disabled> Programma's, werkkopie, BACKUP, EXPORT, gebruikers, instellingen</label><br>
+      <label><input type="checkbox" id="server2012"> SERVER2012 (groot)</label>
+      <label><input type="checkbox" id="pdf"> PDF's</label><br>
+      <label><input type="checkbox" id="wielen"> Python-pakketten (installeren zonder pip-internet)</label><br>
+      <label><input type="checkbox" id="tailscale"> Tailscale-identiteit (externe link blijft werken na herstel)</label><br>
+      <label>Oude kopieën van de werkkopie bewaren: <input type="number" id="historiek" min="0" max="60"></label>
+    </fieldset>
+    <div class="knoppen">
+      <button type="submit" class="hoofd">BEWAREN</button>
+      <button type="button" id="nu">NU BACKUP MAKEN</button>
+    </div>
+    <p id="bericht" role="status"></p>
+  </form>
+
+  <h2>LOGBOEK</h2>
+  <pre id="logboek"></pre>
+</main>
+<script src="static/backup.js"></script>
+</body>
+</html>

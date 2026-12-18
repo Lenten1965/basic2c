@@ -29,7 +29,7 @@ import os
 
 from ..config import WERK, schrijf_json
 
-from ..gemeen import Rapport, druk_return, kies_uitvoer, lever_af, pu
+from ..gemeen import COND_AAN, Rapport, druk_return, kies_uitvoer, lever_af, pu
 from ..relaties import dc
 from ..wangbestand import unpack
 from . import zoekkl5 as Z5
@@ -487,7 +487,7 @@ def job7(t, d):
     rap.p(f"LIJST KLIENTEN - ALAIN - MET ZAKENCIJFER(EUR) TUSSEN : {m3} EN {m4}  BASIS {basis}  JAAR"
           f"                OP DAT: {dt.date.today():%d/%m/%y}")
     rap.p("")
-    rap.p(f"{'KLNR':>5} {'KLIENTNAAM':<20}" + "".join(f" {a[g - 1][:21]:<21}" for g in gr) + f" {'LIJNTOTALEN':<21}     %")
+    rap.p(COND_AAN + f"{'KLNR':>5} {'KLIENTNAAM':<20}" + "".join(f" {a[g - 1][:21]:<21}" for g in gr) + f" {'LIJNTOTALEN':<21}     %")
     rap.p(" " * 26 + "".join("    Vor.jr   Huid.jr " for _ in range(len(gr) + 1)))
     tot = [0.0] * (2 * len(gr))
     n = 0

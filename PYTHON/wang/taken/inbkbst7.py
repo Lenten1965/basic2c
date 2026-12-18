@@ -23,7 +23,7 @@ Niet omgezet: 4 verbeteren lijst lopende bestellingen (de /BLIJST-index zelf), a
 import copy
 
 from .. import artindex, bestel
-from ..data import Gelijktijdig
+from ..data import Gelijktijdig, s4_plus
 from ..gemeen import Rapport, druk_return, kies_uitvoer, lever_af, pu
 from ..relaties import relatie
 
@@ -110,7 +110,7 @@ def boek(l, i, n8, n7):
     p6, c6, s7 = a["P6"], a["C6"], a["S7"]
     j1 = a["S6"][0] + n8
     s4 = l.hoofd["S4"]
-    s4[1] += round(n8 * p6[4]) if p6[4] else round(n8 * p6[0] * c6[6] / 10 ** 5)
+    s4_plus(s4, 1, round(n8 * p6[4]) if p6[4] else round(n8 * p6[0] * c6[6] / 10 ** 5))
     if n8 >= s7[0]:
         s7[0] = s7[1] = s7[2] = 0
     else:

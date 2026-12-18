@@ -69,6 +69,7 @@ class Terminal:
         self.invoer_actief = False
         self.inv_r = self.inv_k = self.inv_max = 0
         self.inv_tekst = ""
+        self.inv_vers = False  # voorstel nog onaangeroerd: cursor op het eerste teken, typen vervangt het
         self.gestopt = False
         self.titel = ""
         self.werkkopie = False    # rode WERKKOPIE-melding in de titelbalk van het venster
@@ -194,6 +195,7 @@ class Terminal:
             self.inv_r, self.inv_k = self.r, self.k
             self.inv_max = min(lengte, KOLOMMEN - self.k)
             self.inv_tekst = voorstel
+            self.inv_vers = bool(voorstel)
             self.inv_schaduw = schaduw or ""
             self._toon_invoer()
             self.invoer_actief = True
@@ -239,6 +241,12 @@ class Terminal:
             except ValueError:
                 self.at(r, k, len(prompt or "") + lengte)
 
+    @property
+    def inv_cursor(self):
+        """Cursorpositie (rij, kolom) in het invoerveld: op het eerste teken zolang het voorstel onaangeroerd is
+        (Alain 16-12-2026: standaard '3', gewoon '5' + RETURN typen om te wijzigen, zonder BACKSPACE)."""
+        return self.inv_r, self.inv_k + (0 if self.inv_vers else len(self.inv_tekst))
+
     def _toon_invoer(self):
         tekst = self.inv_tekst or getattr(self, "inv_schaduw", "")
         for i in range(self.inv_max):
@@ -256,14 +264,24 @@ class Terminal:
                 self.invoer_actief = False
                 self.q.put(v)
             elif naam == "BACK":
+                self.inv_vers = False  # BACKSPACE: het voorstel verder aanpassen vanaf het einde
                 self.inv_tekst = self.inv_tekst[:-1]
                 self._toon_invoer()
             elif naam == "WIS":
+                self.inv_vers = False
                 self.inv_tekst = ""
                 self._toon_invoer()
+            elif naam in ("OP", "NEER") and not getattr(self, "pijltoetsen", False):
+                pass  # pijltoetsen enkel in de Wang-ingaveloop (LEVINWI, KLIWIJS1)
             elif naam:
+                if naam == "END" and not getattr(self, "pijltoetsen", False):
+                    naam = "ESC"  # END = EINDE (Alain 17-12): overal hetzelfde als ESC; de ingaveloop kent END zelf
                 self.invoer_actief = False
                 self.q.put(naam)
+            elif tekst and self.inv_vers:
+                self.inv_vers = False  # eerste toets vervangt het voorstel
+                self.inv_tekst = tekst[:self.inv_max]
+                self._toon_invoer()
             elif tekst and len(self.inv_tekst) < self.inv_max:
                 self.inv_tekst += tekst
                 self._toon_invoer()
@@ -330,7 +348,7 @@ class WangScherm(QWidget or object):
             cellen = [list(rij) for rij in self.t.cel]
             dozen = list(self.t.dozen)
             inv = self.t.invoer_actief
-            cr, ck = self.t.inv_r, self.t.inv_k + len(self.t.inv_tekst)
+            cr, ck = self.t.inv_cursor
         for r in range(RIJEN):
             for k in range(KOLOMMEN):
                 c, a = cellen[r][k]
@@ -389,8 +407,8 @@ class WangScherm(QWidget or object):
             self.t.toets(naam="PGUP")
         elif k == Qt.Key_PageDown:
             self.t.toets(naam="PGDN")
-        elif getattr(self.t, "pijltoetsen", False) and k in (Qt.Key_Up, Qt.Key_Down, Qt.Key_End):
-            # enkel voor programma's met de Wang-ingaveloop (LEVINWI ...): vorig/volgend veld en END
+        elif k in (Qt.Key_Up, Qt.Key_Down, Qt.Key_End):
+            # OP/NEER enkel in de Wang-ingaveloop (LEVINWI ...); END = EINDE overal (Terminal.toets)
             self.t.toets(naam={Qt.Key_Up: "OP", Qt.Key_Down: "NEER", Qt.Key_End: "END"}[k])
         else:
             s = e.text()

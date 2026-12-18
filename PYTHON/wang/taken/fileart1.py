@@ -32,7 +32,7 @@ import json
 import os
 
 from .. import artindex
-from ..data import Gelijktijdig
+from ..data import Gelijktijdig, s4_plus
 from ..gemeen import Rapport, druk_return, kies_uitvoer, lever_af
 from ..config import WERK, schrijf_json
 from ..platters import open_platter
@@ -113,7 +113,7 @@ def pas_aan(a, h, g, prsgr, prsgr0, p21, p22):
         if not p6[4]:
             for k, st in ((1, 0), (7, 6), (13, 12)):
                 if s6[st]:
-                    s4[k] -= round(s6[st] * (oud - g["ink"]) * p6[0])
+                    s4_plus(s4, k, -round(s6[st] * (oud - g["ink"]) * p6[0]))
         c6[6], ch = n, True
     return ch
 
@@ -262,7 +262,7 @@ def verwerk(d, recs, f1, lev, b7, a7, bewaren, vraag=None, nf=None):
                     continue
                 oudw = st * p6[4] if p6[4] else st * p6[0] * c7
                 nieuww = st * nieuw_c[2] if nieuw_c[2] else st * nieuw_c[0] * c7
-                s4[kol] = round(s4[kol] - oudw + nieuww)
+                s4_plus(s4, kol, round(nieuww - oudw))
             p6[0] = nieuw_c[0]
         if nieuw_c[1]:
             a["P6"][3] = nieuw_c[1]

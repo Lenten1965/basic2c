@@ -36,6 +36,7 @@ PREVIEW, EMAIL = 6, 4
 # Alain 10-12-2026: voorlopig geen keuze scherm/bestand/printer en geen printernummer meer: elke afdruk gaat
 # met wangprint.py naar een PDF, die meteen opent in de standaard pdf-lezer en bewaard wordt in de map
 # Documenten van het toestel (plus de kopie in SERVER2012). Terug naar de keuzes: ALLES_PDF = False.
+WEB = False  # True in de webterminal (WEB/terminal_proces.py): bestanden gaan naar de browser
 ALLES_PDF = False  # Alain 11-12-2026: keuzes 1-4 terug (RETURN = 4), printer 6 = PDF via wangprint.py
 
 
@@ -116,8 +117,8 @@ def windows_printer(naam, lokaal=None):
 
 
 def beschikbaar(nr, lokaal=None):
-    """Kan dit station op printer nr afdrukken? (preview kan altijd)"""
-    if nr == PREVIEW:
+    """Kan dit station op printer nr afdrukken? (preview kan altijd; in de webversie wordt alles een PDF)"""
+    if nr == PREVIEW or WEB:
         return True
     tabel = printers()
     return 1 <= nr <= len(tabel) and windows_printer(tabel[nr - 1]["windowsnaam"], lokaal) is not None
@@ -235,7 +236,7 @@ def archief_pdf(map_, naam):
 def _start(pad, nr, formulier, kopies, breed, uitvoeren, archief=None):
     cmd = opdracht(pad, nr, formulier, kopies, breed=breed)
     st = config.station()
-    if st.get("pdf_test") or nr == PREVIEW:
+    if st.get("pdf_test") or nr == PREVIEW or WEB:  # webversie: elke afdruk wordt een PDF in de browser
         # Printer 6 = WINDOWS (Preview), en elke printer in de teststand ("pdf_test": true): niet afdrukken, maar
         # met WANGprint 3 (wangprint.py) dezelfde commandline (formulier, kopies, /LC) uitvoeren met /pdf=.
         # Waar het programma de afdruk bewaart in SERVER2012 (archief, bv. LEVBON/PDF/039988.pdf) komt de PDF
@@ -263,7 +264,7 @@ def _start(pad, nr, formulier, kopies, breed, uitvoeren, archief=None):
                     f.write(f"--- {dt.datetime.now():%Y-%m-%d %H:%M:%S} WANGprint (afsluitcode {r.returncode})\n"
                             f"{' '.join(cmd)}\n{r.stdout.decode(errors='replace')}{r.stderr.decode(errors='replace')}\n")
                 raise OSError(f"WANGPRINT MAAKTE GEEN PDF (code {r.returncode}, zie fouten.log)")
-            if st.get("pdf_openen", True) and os.path.exists(pdf):
+            if (WEB or st.get("pdf_openen", True)) and os.path.exists(pdf):
                 open_pdf(pdf)
         return pdf, cmd
     if uitvoeren:

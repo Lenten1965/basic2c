@@ -100,6 +100,19 @@ def ddmmjj_naar_tekst(x):
     return f"{s[0:2]}/{s[2:4]}/{s[4:6]}"
 
 
+FIN_BETAALVORM = {2: "Fortis", 4: "Priv", 8: "Transf", 9: "Kas"}
+
+
+def fin_betaalcd(c):
+    """Betaalcode van inkomende/uitgaande facturen en onkosten met de naam erachter: '9 Kas', '2 Fortis'
+    (Alain 17-12-2026; global5 toont alleen het cijfer)."""
+    try:
+        c = int(c)
+    except (TypeError, ValueError):
+        return str(c)
+    return f"{c} {FIN_BETAALVORM[c]}" if c in FIN_BETAALVORM else str(c)
+
+
 def wnum(v):
     """PRINT van een getal zoals BASIC-2C: tekenplaats (spatie of -), cijfers zonder overbodige nullen
     (0.5 -> .5), afsluitende spatie. Bv. wnum(20001) = ' 20001 '."""
@@ -176,6 +189,17 @@ def bron_balk(t, data, rij=23):
 
 
 # ------------------------------------------------------------------ uitvoer ("printer")
+SO = "\x0e"             # EXPANDED PRINT (WANGprint: dubbel groot en vet tot het einde van de regel)
+COND_AAN = "\x1b!\x04"  # EPSON CONDENSED ON zoals global5 met WANGprint (ESC ! 4 = 3 pt kleiner)
+COND_UIT = "\x1b!\x00"  # EPSON CONDENSED OFF
+_STUURCODES = re.compile(r"\x1b[!C].|\x1b[GH@]|[\x0e\x0f]", re.S)
+
+
+def zonder_stuurcodes(r):
+    """Printerstuurcodes (SO, ESC ! n, ...) weg voor het scherm of een tekstbestand."""
+    return _STUURCODES.sub("", r)
+
+
 class Rapport:
     """Vangt de 'printer'-uitvoer op; wordt een tekstbestand in PYTHON\\uitvoer en/of op het scherm getoond."""
 
@@ -191,7 +215,7 @@ class Rapport:
 
     def p(self, tekst=""):
         for r in str(tekst).split("\n"):
-            self.regels.append(r.rstrip())
+            self.regels.append(r.rstrip(" \t\r"))  # niet rstrip(): die wiste ook de FF van p("\f")
 
     def blad(self):
         self.regels.append("\f")
@@ -202,7 +226,7 @@ class Rapport:
             if inhoud is not None:
                 f.write(inhoud)
             else:
-                f.write("\n".join(r if r != "\f" else "\f" for r in self.regels) + "\n")
+                f.write("\n".join(zonder_stuurcodes(r) for r in self.regels) + "\n")
         return pad
 
 
@@ -278,13 +302,16 @@ class WangUit:
             f.write(self.tekst())
 
 def kies_uitvoer(t, rij=2, kol=30):
-    """Vervangt 'KEUZE PRINTER'. 1 = scherm, 2 = bestand, 3 = bestand + openen, 4 = printer, 0 = einde.
+    """Vervangt 'KEUZE PRINTER': 1=SCHERM 2=TXT 3=EXCEL 4=PRINTER, 0 = einde (Alain 17-12-2026, alle
+    programma's; vroeger 2=BESTAND 3=OPENEN). Het TXT- of CSV-bestand wordt meteen geopend (webversie: gedownload).
+    Bij 3 maakt lever_af de CSV uit rapport.csv (rijen) als het programma die vult, anders uit de afgedrukte
+    regels (csv_uit_regels).
     RETURN = 4 (Alain, 11-12-2026). Bij 4 wordt het printernummer onthouden in t.printer_nr (standaard: de
     printer van dit station, normaal 6 = WINDOWS (Preview): PDF met wangprint.py, meteen getoond)."""
     if afdruk.ALLES_PDF:
         t.printer_nr = afdruk.PREVIEW
         return 4
-    t.at(rij, kol, 50).p("UITVOER : 1=SCHERM 2=BESTAND 3=OPENEN 4=PRINTER")
+    t.at(rij, kol, 50).p("UITVOER : 1=SCHERM 2=TXT 3=EXCEL 4=PRINTER")
     while True:
         t.at(rij + 1, kol, 50)
         v = t.getal("KEUZE (0=EINDE) : ", 2, "4")
@@ -298,7 +325,8 @@ def kies_uitvoer(t, rij=2, kol=30):
             t.at(rij + 1, kol, 50)
             return v
         if v in (0, 1, 2, 3):
-            t.at(rij, kol, 50).p("UITVOER : " + ["", "SCHERM", "BESTAND", "BESTAND + OPENEN"][v] if v else "")
+            namen = ["", "SCHERM", "TXT", "EXCEL"]
+            t.at(rij, kol, 50).p("UITVOER : " + namen[v] if v else "")
             t.at(rij + 1, kol, 50)
             return v
 
@@ -321,7 +349,7 @@ def kies_printer(t, rij, kol):
         if nr == afdruk.EMAIL:
             t.at(22, 0, 80).p("E-MAIL IS NOG NIET OMGEZET")
             continue
-        if not config.station().get("pdf_test") and not afdruk.beschikbaar(nr):  # PDF: printer niet nodig
+        if not (config.station().get("pdf_test") or afdruk.WEB) and not afdruk.beschikbaar(nr):  # PDF: printer niet nodig
             t.at(22, 0, 80).p(f"{tabel[nr - 1]['windowsnaam']} NIET GEVONDEN OP {config.STATION}"[:79])
             continue
         t.at(22, 0, 80)
@@ -347,22 +375,89 @@ def lever_af(t, rapport, keuze, ext="txt", inhoud=None):
             druk_return(t, f"PDF: {os.path.basename(pad)}"[:60])
             return
         oms = afdruk.printers()[nr - 1]["omschrijving"] or f"PRINTER {nr}"
-        if config.station().get("pdf_test") or nr == afdruk.PREVIEW:
+        if config.station().get("pdf_test") or nr == afdruk.PREVIEW or afdruk.WEB:
             druk_return(t, f"PDF: {os.path.basename(pad)}"[:60])
             return
         druk_return(t, f"NAAR {oms}: {os.path.basename(pad)}"[:60])
     elif keuze in (2, 3):
+        if keuze == 3 and inhoud is None:  # 3=EXCEL: CSV met ; en decimale komma
+            rijen = getattr(rapport, "csv", None)
+            ext, inhoud = "csv", csv_tekst(rijen if rijen is not None else csv_uit_regels(rapport.regels))
         pad = rapport.bewaar(ext, inhoud)
-        if keuze == 3:
-            afdruk.open_bestand(pad)  # opent in Kladblok / Excel (in de webterminal: in de browser)
+        afdruk.open_bestand(pad)  # Alain 17-12: meteen openen in Kladblok / Excel (webversie: meteen downloaden)
         druk_return(t, "BEWAARD: " + pad[-52:])
     else:
         toon_tekst(t, rapport.naam.upper(), rapport.regels)
 
 
+def csv_tekst(rijen):
+    """Rijen -> CSV voor Excel (BE): ; als scheiding, getallen met decimale komma."""
+    import csv
+    import io
+    buf = io.StringIO()
+    w = csv.writer(buf, delimiter=";", lineterminator="\n")
+    for r in rijen:
+        w.writerow([f"{x:.2f}".replace(".", ",") if isinstance(x, float) else x for x in r])
+    return buf.getvalue()
+
+
+_GETAL = re.compile(r"^-?[\d,]*\d(\.\d+)?-?$")
+
+
+def csv_uit_regels(regels):
+    """Afgedrukte regels -> rijen voor Excel. De kolommen worden gezocht zoals in een lijst met vaste breedte:
+    een positie die (bijna) in alle regels leeg of ! is, scheidt twee kolommen. Bedragen als 1,234.56 worden
+    getallen. Lege regels, stuurcodes en streepjeslijnen vallen weg."""
+    lijnen = []
+    for r in regels:
+        r = zonder_stuurcodes(r).replace("\f", "").rstrip()
+        if r.strip() and not set(r.strip()) <= set("-=_*! "):
+            lijnen.append(r)
+    if not lijnen:
+        return []
+    breed = max(len(r) for r in lijnen)
+    vol = [0] * breed
+    data = [r for r in lijnen if sum(ch.isdigit() for ch in r) >= 3] or lijnen  # de regels met cijfers
+    for r in data:
+        for c, ch in enumerate(r):
+            if ch not in " !":
+                vol[c] += 1
+    grens = max(1, len(data) // 20)  # een enkele afwijkende regel mag een scheiding niet breken
+    stukken, begin = [], None
+    for c in range(breed + 1):
+        leeg = c == breed or vol[c] < grens
+        if not leeg and begin is None:
+            begin = c
+        elif leeg and begin is not None:
+            stukken.append((begin, c))
+            begin = None
+    rijen = []
+    for r in lijnen:
+        rij = []
+        for a, b in stukken:
+            for v in re.split(r"!|\s{2,}", r[a:b].strip(" !")):
+                rij.append(_als_getal(v.strip()))
+        while rij and rij[-1] == "":
+            rij.pop()
+        rijen.append(rij)
+    return rijen
+
+
+def _als_getal(v):
+    if _GETAL.match(v) and any(c.isdigit() for c in v):
+        neg = v.startswith("-") or v.endswith("-")
+        w = v.strip("-").replace(",", "")
+        try:
+            x = float(w) if "." in w else int(w)
+            return -x if neg else x
+        except ValueError:
+            pass
+    return v
+
+
 def toon_tekst(t, kop, regels, per_blad=20):
     """Schermpager: ^ = vorige pag / RETURN = volgende / > en < = opzij schuiven / 0 = einde."""
-    regels = [r for r in regels if r != "\f"]
+    regels = [zonder_stuurcodes(r) for r in regels if r != "\f"]
     blad, opzij = 0, 0
     n = max(1, (len(regels) + per_blad - 1) // per_blad)
     while True:

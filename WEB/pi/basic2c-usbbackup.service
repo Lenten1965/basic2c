@@ -1,0 +1,12 @@
+# Volledige kopie van BASIC2C op de USB-stick (zie usbbackup.py). Kopieer naar /etc/systemd/system/
+# (dat doet usbbackup_activeren.sh).
+[Unit]
+Description=BASIC2C backup naar USB-stick
+After=local-fs.target network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/basic2c-usbbackup --gepland
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=12h

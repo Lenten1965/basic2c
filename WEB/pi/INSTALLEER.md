@@ -217,6 +217,16 @@ Nieuwe versie uit git (de gegevens blijven onaangeroerd):
 sudo /opt/basic2c/WEB/pi/bijwerken.sh
 ```
 Bij het herstarten sluiten alle terminals; de gebruikers melden zich daarna opnieuw aan.
+Altijd met `sudo` (zonder sudo stopt het script meteen). Een open browserpagina herlaadt zichzelf na de update.
+
+**Automatisch bijwerken (aanbevolen, eenmalig instellen):** de Pi kijkt elke 5 minuten of er een nieuwe
+versie op GitHub staat en werkt zichzelf bij zodra niemand een terminal open heeft.
+```bash
+sudo cp /opt/basic2c/WEB/pi/basic2c-bijwerken.service /opt/basic2c/WEB/pi/basic2c-bijwerken.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now basic2c-bijwerken.timer
+```
+Nakijken wat het deed: `journalctl -u basic2c-bijwerken --since today`.
 Kopieer programma's niet met Samba of filebrowser: dan weet git niet meer welke versie er draait.
 
 ## 10. Reservekopie van de werkkopie
@@ -230,7 +240,32 @@ EOF
 ```
 Haal de map `RESERVE` geregeld op vanaf Windows (robocopy in dezelfde geplande taak, in de andere richting).
 
-## 11. Als iets niet werkt
+## 11. Volledige kopie op een USB-stick (herstel op een nieuwe Pi)
+
+Een stick in dhollander krijgt (standaard woensdag en vrijdag vanaf 20:00) een volledige kopie: programma's met git,
+alle gegevens, gebruikers, stations, de services en timers, nginx, Samba (met wachtwoord), filebrowser, de
+Python-pakketten en de Tailscale-identiteit. Met die stick werkt een verse Raspberry Pi meteen: zie
+[`usbbackup/HERSTELLEN.txt`](usbbackup/HERSTELLEN.txt), dat ook op de stick staat.
+
+Eenmalig inschakelen (zet het programma als `/usr/local/sbin/basic2c-usbbackup`, de timer, en bereidt de stick voor):
+```bash
+sudo /opt/basic2c/WEB/pi/usbbackup_activeren.sh
+sudo -u wang /opt/basic2c/venv/bin/python /opt/basic2c/WEB/gebruikers.py beheerder ALAIN
+```
+Instellen (dagen, uur, wachten op open terminals, SERVER2012 mee of niet, aantal oude werkkopieën) en de toestand
+bekijken: knop **BACKUP** bovenaan de webterminal (enkel voor beheerders, nu enkel ALAIN), of in de terminal van de Pi:
+`sudo basic2c-usbbackup --instellen`.
+De timer kijkt elke 5 minuten of het tijd is; staat er nog een terminal open, dan wacht hij tot ze dicht zijn,
+maar ten laatste tot het uur bij *uiterlijk* (standaard 23:30). Stond de Pi uit, dan volgt de backup zodra hij weer aan is.
+
+* Stick: wordt herkend aan het label `BASIC2C-USB` (ext4). Een nieuwe stick voorbereiden (wist alles):
+  `sudo basic2c-usbbackup --voorbereiden`. Windows kan de stick niet lezen.
+* Met de hand: `sudo basic2c-usbbackup --nu`. Toestand: `basic2c-usbbackup --status`.
+  Logboek: `/var/lib/basic2c-usb/backup.log` (ook op de webpagina).
+* De eerste backup kopieert alles (SERVER2012 is groot, reken op een uur of meer); daarna enkel wat veranderde.
+* De stick bevat klantgegevens en sleutels (Tailscale, Samba): bewaar hem veilig.
+
+## 12. Als iets niet werkt
 
 | wat je ziet | wat te doen |
 |---|---|

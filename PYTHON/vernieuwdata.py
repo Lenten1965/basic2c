@@ -11,7 +11,8 @@ Wordt stap per stap gestart door het Wang-programma CL-B2C (menu MENU.MN, nr 35
     python vernieuwdata.py E CSV      TSV -> EXPORT\uit (cl_lees + cl_lees_stock)
     python vernieuwdata.py S 3 8      serverbestanden, deel 3 van 8 (robocopy /E per map: enkel nieuwe/gewijzigde)
     python vernieuwdata.py A PI       kopie naar de Pi (B: of \\10.0.1.148\basic2c): SERVER2012 vanaf \\Server2012,
-                                      daarna BACKUP en EXPORT van deze PC. Niet bereikbaar = overgeslagen.
+                                      daarna BACKUP en EXPORT van deze PC; werkkopie en cache van de Pi naar OUD\.
+                                      Niet bereikbaar = overgeslagen.
     python vernieuwdata.py A STICK    idem naar de USB-stick G:\BASIC2C (als die ingeplugd is)
     python vernieuwdata.py W          werkkopie (wijzigingen op de kopie) naar OUD\, cache weg
     python vernieuwdata.py K          klaar: datum in BACKUP\LAATSTE_ACTUALISATIE.TXT
@@ -214,8 +215,25 @@ def kopie(naam):
         log(f"{m} -> {doel} ...")
         if not robocopy(os.path.join(BASIS, m), os.path.join(doel, m), "/MIR"):
             fouten.append(m)
+    if naam == "PI":
+        werkkopie_pi(doel)
     if fouten:
         raise RuntimeError(f"kopie {naam}: robocopy mislukt voor " + ", ".join(fouten))
+
+
+def werkkopie_pi(doel):
+    """Alain 17-12-2026: na een data-backup werkt ook de webversie (Pi) op de verse global5-gegevens.
+    De werkkopie en de cache van de Pi gaan naar de map OUD op de Pi (niets gewist); gebruikers, toestellen,
+    printers en terminals (rechtstreeks in de map PYTHON) blijven."""
+    tijd = f"{dt.datetime.now():%Y%m%d_%H%M}"
+    for m in ("werkkopie", "cache"):
+        bron = os.path.join(doel, "PYTHON", m)
+        if os.path.isdir(bron) and os.listdir(bron):
+            naar = os.path.join(doel, "OUD", f"{m}_{tijd}")
+            os.makedirs(os.path.dirname(naar), exist_ok=True)
+            shutil.move(bron, naar)
+            os.makedirs(bron, exist_ok=True)
+            log(f"Pi: {m} verplaatst naar {naar}")
 
 
 def werkkopie():

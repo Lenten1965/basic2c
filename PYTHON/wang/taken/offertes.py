@@ -8,7 +8,7 @@ factuurcode 2, afhaalcode 9; bewaard in PYTHON\werkkopie\bons (zelfde bonnummeri
 import datetime as dt
 import os
 
-from .. import artindex, config
+from .. import afdruk, artindex, config
 from ..data import Gelijktijdig, sleutel
 from ..gemeen import Rapport, druk_return, kies_uitvoer, lever_af
 from . import bnlevc5, boncopy0
@@ -55,6 +55,8 @@ def _csv(t, nr, lijnen):
     with open(pad, "w", encoding="cp1252", errors="replace", newline="") as f:
         for ln in lijnen:
             f.write(f"{ln['aantal']:g};{ln['typenr']}\r\n")
+    if afdruk.WEB:  # Alain 17-12: in de webversie elk gemaakt bestand meteen downloaden
+        afdruk.open_bestand(pad)
     druk_return(t, "CONVERTEREN IS VOLTOOID", 20, 10)
 
 

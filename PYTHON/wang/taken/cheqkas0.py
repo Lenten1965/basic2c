@@ -14,7 +14,7 @@ De bons en betalingen uit de werkkopie (taak 15) komen er telkens bij. Alles all
 import datetime as dt
 
 from .. import bonwerk
-from ..gemeen import Rapport, druk_return, kies_uitvoer, lever_af, pu
+from ..gemeen import SO, Rapport, druk_return, kies_uitvoer, lever_af, pu
 from ..relaties import dc
 from . import zoekkl5 as Z5
 from .boncopy0 import lees_bon
@@ -87,7 +87,7 @@ def lijst_bons(a2, naam, fcd=None, offertes=False, sorteer=3):
 
 
 def _rapport_bons(rijen, naam, titel, kolom, fcd, vorm):
-    r = [f"{titel}   OP : {dt.date.today():%d%m%y}", ""]
+    r = [f"{SO}{titel}   OP : {dt.date.today():%d%m%y}", ""]  # 1070/8500/8510: HEX(0E) = expanded
     if fcd is not None:
         r += [f"FACTUURCD : {fcd}" + (f"        File:{naam}" if vorm == L6330 else ""), ""]
     if vorm == L6330:
@@ -214,7 +214,7 @@ def kasverrichtingen(a2, naam, d):
 
 def _rapport_kas(rijen, d):
     vorm = "######!#####!#!" + "".join("#######.##!" for _ in KOLOMMEN)
-    r = [f"LIJST KASVERRICHTINGEN -ALAIN-  OP : {dt.date.today():%d%m%y}   (VOORLOPIG)", "", "ALLE BEDRAGEN IN €", ""]
+    r = [f"{SO}LIJST KASVERRICHTINGEN -ALAIN-  OP : {dt.date.today():%d%m%y}   (VOORLOPIG)", "", "ALLE BEDRAGEN IN €", ""]
     r.append(pu(vorm, "DATUM", "BONNR", "B", *[k[:10] for k in KOLOMMEN]))
     r.append("-" * len(r[-1]))
     T = [0.0] * 16

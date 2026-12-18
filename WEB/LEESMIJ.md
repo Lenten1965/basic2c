@@ -19,9 +19,12 @@ browser (canvas 80x24)  <-- websocket -->  wang_web.py  <-- stdin/stdout -->  te
   terug in dezelfde terminal, op hetzelfde scherm. Twee vensters van dezelfde gebruiker tonen hetzelfde scherm.
   `0` in het menu sluit de terminal; een klik op *NIEUWE TERMINAL* start een nieuwe.
   Een terminal zonder browser stopt na 240 minuten (`--inactief`).
-* **Afdrukken / openen.** Wat op de PC met de pdf-lezer of Kladblok zou openen (teststand `pdf_test`, uitvoer
-  3 = BESTAND + OPENEN), verschijnt in de browser (nieuw tabblad, of de knop *OPENEN* onderaan).
+* **Afdrukken / bestanden.** Uitvoer 1=SCHERM 2=TXT 3=EXCEL 4=PRINTER. Elk gemaakt bestand (PDF van de
+  printer WINDOWS (Preview), TXT, CSV voor Excel) wordt meteen gedownload; onderaan staat 30 seconden
+  *GEDOWNLOAD*. In Chrome/Edge: in de downloads "Bestanden van dit type altijd openen" opent ze voortaan meteen.
   Een gebruiker kan alleen de bestanden van zijn eigen terminal openen.
+* **Handleiding.** Knop **HANDLEIDING** bovenaan (alle gebruikers): `/handleiding` toont `BASIC2C/HANDLEIDING.html`
+  (stijl en script ingebouwd; de CSP laat enkel die via hun sha256-hash toe).
 * **Toetsen.** Zoals in het venster: tekens, Return, Backspace, Delete, Esc, F1-F12, PgUp/PgDn.
   Omdat de browser zelf sommige F-toetsen gebruikt, staat onderaan ook een rij knoppen (ESC, F1-F12, PG, RETURN).
   Plakken (Ctrl+V) werkt; op een tablet opent een tik op het scherm het toetsenbord.
@@ -48,6 +51,18 @@ python WEB/gebruikers.py lijst
 python WEB/gebruikers.py wachtwoord PIET
 python WEB/gebruikers.py uitschakelen PIET   /  inschakelen PIET  /  verwijderen PIET
 ```
+**Zonder opdrachten (18-12-2026)**, drie manieren met dezelfde regels (wachtwoord min. 8 tekens, er blijft
+altijd minstens een actieve beheerder; nonactief = kan niet aanmelden maar blijft bewaard):
+
+* **In de browser**: knop **GEBRUIKERS** naast BACKUP (enkel beheerders). Toevoegen, wijzigen (wachtwoord,
+  terminal, printer, beheerder), ACTIEF/NONACTIEF, VERWIJDEREN (tweede klik bevestigt). Jezelf kun je niet
+  nonactief zetten, verwijderen of het beheer afnemen. Nonactief, verwijderd of nieuw wachtwoord: die gebruiker
+  wordt meteen afgemeld en zijn terminal sluit.
+* **Op de Pi in de terminal**: `sudo basic2c-gebruikers` (keuzemenu; `bijwerken.sh` zet die opdracht klaar,
+  anders `sudo /opt/basic2c/WEB/pi/gebruikers.sh`). Ook `sudo basic2c-gebruikers lijst`.
+* **Op een PC (multi user)**: `WEB\GEBRUIKERS.bat` opent een venster (`gebruikers_gui.py`) op de
+  `gebruikers.json` van de datamap van die installatie.
+
 `--terminal` en `--printer` komen in `stations/WEB-<NAAM>.json` (zoals #TERM en PN01). Met `--station NAAM`
 deelt een gebruiker het stationsbestand van een bestaande PC.
 
@@ -67,11 +82,22 @@ systemd-dienst staan in `WEB/pi/`). Alle links zijn relatief, dus elk subpad wer
 
 ## Veiligheid
 
-* Sessiekoekje `HttpOnly`, `SameSite=Strict` (en `Secure` onder https), geldig 12 uur.
+* Sessiekoekje `HttpOnly`, `SameSite=Strict` (en `Secure` onder https), geldig 12 uur. Met het vinkje
+  "DIT TOESTEL ONTHOUDEN" 90 dagen, verlengd bij elk gebruik (enkel de hash van het koekje staat in
+  `toestellen.json` in de datamap, zodat een herstart van de Pi niemand afmeldt). AFMELDEN vergeet het toestel;
+  een nieuw wachtwoord of een uitgeschakelde gebruiker maakt al zijn onthouden toestellen ongeldig.
 * 5 foute aanmeldingen vanaf hetzelfde adres = 5 minuten geblokkeerd. Aanmeldingen staan in het logboek.
 * De websocket weigert verbindingen van een andere site (Origin-controle). Strikte Content-Security-Policy.
 * Alles loopt onder de gebruiker die de server start: geef die enkel de rechten die de PC-versie nodig heeft
   (lezen op BACKUP/EXPORT/SERVER2012, schrijven op werkkopie/uitvoer/PDF). Nooit naar J: of de live platters.
+
+## Backup naar een USB-stick en herstel op een nieuwe Pi
+
+Op de Pi zet `pi/usbbackup.py` (als root, `basic2c-usbbackup.timer`) een volledige kopie op een stick met label
+`BASIC2C-USB`: standaard woensdag en vrijdag vanaf 20:00. Instellen: knop **BACKUP** in de terminal (enkel voor
+beheerders: `python gebruikers.py beheerder NAAM`) of `sudo basic2c-usbbackup --instellen`. Herstel op een verse
+Pi: `INSTALLEER.sh` op de stick, uitleg in [`pi/usbbackup/HERSTELLEN.txt`](pi/usbbackup/HERSTELLEN.txt).
+Inschakelen en details: [`pi/INSTALLEER.md`](pi/INSTALLEER.md), stap 11.
 
 ## Bestanden
 
@@ -79,8 +105,12 @@ systemd-dienst staan in `WEB/pi/`). Alle links zijn relatief, dus elk subpad wer
 |---|---|
 | `wang_web.py` | webserver (aiohttp): aanmelden, sessies, websocket, bestanden |
 | `terminal_proces.py` | een Wang-terminal zonder venster (Terminal uit `wang/scherm.py` + `menu.hoofd`) |
-| `gebruikers.py` | gebruikersbeheer (opdrachtregel) en wachtwoordcontrole |
-| `static/` | aanmeldpagina en de browserterminal (`terminal.js` tekent het scherm zoals `WangScherm`) |
+| `gebruikers.py` | gebruikersbeheer (opdrachtregel, keuzemenu `menu`) en wachtwoordcontrole |
+| `gebruikers_gui.py`, `GEBRUIKERS.bat` | gebruikersbeheer in een venster (PC) |
+| `pi/gebruikers.sh` | `sudo basic2c-gebruikers` op de Pi |
+| `static/` | aanmeldpagina, de browserterminal (`terminal.js` tekent het scherm zoals `WangScherm`) en de pagina's BACKUP en GEBRUIKERS |
+| `pi/usbbackup.py` | backup naar de USB-stick (root-timer), stick voorbereiden, instellen in de terminal |
+| `pi/usbbackup/` | `INSTALLEER.sh` en `HERSTELLEN.txt`: gaan bij elke backup mee op de stick |
 
 ## Nog niet
 

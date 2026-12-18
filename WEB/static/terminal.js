@@ -119,17 +119,66 @@
     return b;
   }
 
+  var meldingTimer = null;
+
   function bestandKlaar(m) {
-    var a = document.createElement("a");
-    a.href = m.url;
-    a.target = "_blank";
-    a.rel = "noopener";
-    a.textContent = "OPENEN";
+    // Alain 17-12: elk gemaakt bestand (PDF, CSV, TXT) meteen downloaden; een PDF ook meteen openen in een nieuw
+    // tabblad. CSV/TXT openen vanuit de downloads van de browser.
+    var sluit = knop("X", function () { melding.hidden = true; focus(); });
     var s = document.createElement("span");
-    s.textContent = "KLAAR: " + m.naam;
-    toonMelding([s, a, knop("X", function () { melding.hidden = true; focus(); })]);
-    window.open(m.url, "_blank", "noopener");  // kan door een pop-upblokker tegengehouden worden: dan de link
+    var pdf = /\.pdf$/i.test(m.naam);
+    var openUrl = m.url + (m.url.indexOf("?") < 0 ? "?" : "&") + "open=1";
+    var delen = [s];
+    if (pdf) {
+      var w = window.open(openUrl, "_blank");
+      if (w) {
+        s.textContent = "GEDOWNLOAD EN GEOPEND: " + m.naam;
+      } else {
+        // pop-ups geblokkeerd: knop om zelf te openen (of pop-ups toestaan voor deze site)
+        s.textContent = "GEDOWNLOAD: " + m.naam + " (pop-ups geblokkeerd)";
+        var a = document.createElement("a");
+        a.href = openUrl;
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.textContent = "OPENEN";
+        a.className = "kassaknop";
+        delen.push(a);
+      }
+    } else {
+      s.textContent = "GEDOWNLOAD: " + m.naam + " (zie Downloads van de browser)";
+    }
+    delen.push(sluit);
+    toonMelding(delen);
+    var d = document.createElement("a");
+    d.href = m.url;
+    d.download = m.naam;
+    document.body.appendChild(d);
+    d.click();
+    d.remove();
+    // Alain 16-12: de melding verdwijnt na 30 seconden vanzelf
+    if (meldingTimer) clearTimeout(meldingTimer);
+    var deze = melding.firstChild;
+    meldingTimer = setTimeout(function () {
+      meldingTimer = null;
+      if (melding.firstChild === deze) melding.hidden = true;
+    }, 30000);
   }
+
+  // QR-betaling: BancontactKassa.exe op DEZE pc starten via de link bckassa: (QR-Betaling\installeer.bat).
+  // Een browser start een ander programma enkel na een klik: daarom de knop KASSA STARTEN.
+  function kassaStarten(m) {
+    var a = document.createElement("a");
+    a.href = "bckassa:" + encodeURIComponent(m.bedrag) + "/" + encodeURIComponent(m.referentie);
+    a.textContent = "KASSA STARTEN";
+    a.className = "kassaknop";
+    a.addEventListener("click", function () { setTimeout(function () { melding.hidden = true; focus(); }, 500); });
+    var s = document.createElement("span");
+    s.textContent = "QR-BETALING " + m.bedrag + " EUR (" + m.referentie + "):";
+    toonMelding([s, a, knop("X", function () { melding.hidden = true; focus(); })]);
+    a.focus();
+  }
+
+  var versie = null;
 
   function verbind() {
     gesloten = false;
@@ -147,6 +196,12 @@
         if (nieuweAfm) schaal(); else teken();
       } else if (m.soort === "open") {
         bestandKlaar(m);
+      } else if (m.soort === "versie") {
+        // nieuwe versie op de server (bijwerken.sh): pagina herladen, anders blijft de oude terminal.js draaien
+        if (versie !== null && versie !== m.v) { location.reload(); return; }
+        versie = m.v;
+      } else if (m.soort === "kassa") {
+        kassaStarten(m);
       } else if (m.soort === "einde") {
         gesloten = true;
         zetStatus("TERMINAL AFGESLOTEN (JOB 0)");
@@ -172,7 +227,8 @@
   }
 
   // ------------------------------------------------------------------ toetsenbord
-  var NAMEN = { Enter: "ENTER", Backspace: "BACK", Escape: "ESC", Delete: "WIS", PageUp: "PGUP", PageDown: "PGDN" };
+  var NAMEN = { Enter: "ENTER", Backspace: "BACK", Escape: "ESC", Delete: "WIS", PageUp: "PGUP", PageDown: "PGDN",
+               End: "END", ArrowUp: "OP", ArrowDown: "NEER" };
 
   invoer.addEventListener("keydown", function (e) {
     var naam = NAMEN[e.key];
@@ -210,6 +266,10 @@
   }).then(function (w) {
     if (!w) return;
     document.getElementById("wie").textContent = "WANG BASIC-2C · " + w.naam + " · " + w.station;
+    if (w.beheerder) {
+      document.getElementById("backuplink").hidden = false;
+      document.getElementById("gebruikerslink").hidden = false;
+    }
     document.title = "BASIC2C - " + w.naam;
     schaal();
     verbind();

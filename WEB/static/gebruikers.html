@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BASIC2C - gebruikers</title>
+<link rel="stylesheet" href="static/stijl.css">
+<link rel="icon" href="static/wang.ico">
+</head>
+<body class="beheer">
+<header>
+  <span id="wie">WANG BASIC-2C · GEBRUIKERS</span>
+  <span class="status"></span>
+  <a class="kopknop" href="backup">BACKUP</a>
+  <a class="kopknop" href="./">TERMINAL</a>
+</header>
+<main>
+  <h1>GEBRUIKERS</h1>
+  <p class="uitleg">Wie mag aanmelden op de webterminal. Elke gebruiker is een eigen station (WEB-&lt;NAAM&gt;) met een
+    eigen terminalnummer en printer. Nonactief = kan niet meer aanmelden, maar blijft bewaard.
+    Een gewijzigde terminal of printer geldt vanaf de volgende terminal (0 in het menu, dan NIEUWE TERMINAL).</p>
+
+  <table class="lijst">
+    <thead><tr><th>NAAM</th><th>STATION</th><th>TERM.</th><th>PRINTER</th><th>BEHEERDER</th><th>TOESTAND</th><th></th></tr></thead>
+    <tbody id="rijen"><tr><td colspan="7">...</td></tr></tbody>
+  </table>
+  <div class="knoppen"><button type="button" id="nieuw" class="hoofd">GEBRUIKER TOEVOEGEN</button></div>
+  <p id="bericht" role="status"></p>
+
+  <form id="vorm" hidden>
+    <h2 id="vormtitel">GEBRUIKER TOEVOEGEN</h2>
+    <label>Naam <input id="naam" maxlength="30" autocomplete="off" required></label><br>
+    <label>Wachtwoord <input id="wachtwoord" type="password" autocomplete="new-password"></label>
+    <label>Nog eens <input id="wachtwoord2" type="password" autocomplete="new-password"></label>
+    <span class="uitleg" id="pwuitleg"></span><br>
+    <label>Terminal <input id="terminal" type="number" min="0" max="99"></label>
+    <label>Printer <select id="printer"><option value="">(volgens terminal)</option></select></label><br>
+    <label><input type="checkbox" id="beheerder"> Beheerder (mag BACKUP en GEBRUIKERS openen)</label><br>
+    <label><input type="checkbox" id="actief" checked> Actief</label>
+    <div class="knoppen">
+      <button type="submit" class="hoofd">BEWAREN</button>
+      <button type="button" id="annuleren">ANNULEREN</button>
+    </div>
+  </form>
+</main>
+<script src="static/gebruikers.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+# Elke 5 minuten nakijken of er een nieuwe BASIC2C-versie is. Kopieer naar /etc/systemd/system/ en:
+#   sudo systemctl enable --now basic2c-bijwerken.timer
+[Unit]
+Description=BASIC2C elke 5 minuten bijwerken
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target

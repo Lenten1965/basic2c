@@ -16,9 +16,12 @@ Een terminal zonder browser erop stopt na --inactief minuten (standaard 240).
 """
 import argparse
 import asyncio
+import base64
+import hashlib
 import json
 import logging
 import os
+import re
 import secrets
 import ssl
 import sys
@@ -28,10 +31,14 @@ from aiohttp import WSMsgType, web
 
 import gebruikers
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "pi"))
+import usbbackup  # noqa: E402  (planning en instellingen van de USB-backup; de backup zelf draait als root)
+
 HIER = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(HIER, "static")
 KOEKJE = "wang_sessie"
 SESSIE_DUUR = 12 * 3600          # na 12 uur opnieuw inloggen
+ONTHOUD_DUUR = 90 * 86400        # "dit toestel onthouden": 90 dagen, verlengd bij elk gebruik (Alain 17-12-2026)
 MAX_POGINGEN, BLOKKEER = 5, 300  # 5 foute pogingen per IP -> 5 minuten geblokkeerd
 
 log = logging.getLogger("wang_web")
@@ -74,6 +81,10 @@ class TerminalSessie:
                 self.bestanden[sleutel] = m["pad"]
                 await self._naar_allen(json.dumps({"soort": "open", "url": f"bestand/{sleutel}",
                                                    "naam": os.path.basename(m["pad"])}))
+            elif m.get("soort") == "kassa":
+                # QR-betaling: de browser opent bckassa:<bedrag>/<referentie> (zie QR-Betaling\\installeer.bat)
+                await self._naar_allen(json.dumps({"soort": "kassa", "bedrag": str(m.get("bedrag", "")),
+                                                   "referentie": str(m.get("referentie", ""))}))
             elif m.get("soort") == "einde":
                 break
         await self.proc.wait()
@@ -111,13 +122,51 @@ class TerminalSessie:
 
 
 TERMINALS = {}   # gebruikersnaam -> TerminalSessie
-SESSIES = {}     # koekje -> {"naam", "tot"}
+SESSIES = {}     # sha256(koekje) -> {"naam", "station", "tot", "onthouden", "pw"}
 FOUTEN = {}      # ip -> [aantal, sinds]
+# Onthouden toestellen overleven een herstart van de server/Pi. Enkel de hash van het koekje staat in het bestand.
+TOESTELLEN = os.path.join(gebruikers.config.DATA_MAP, "toestellen.json")
+
+
+def _h(koekje):
+    return hashlib.sha256(koekje.encode("utf-8")).hexdigest()
+
+
+def sessie_sleutel(request):
+    return _h(request.cookies.get(KOEKJE, ""))
+
+
+def bewaar_toestellen():
+    nu = time.time()
+    try:
+        gebruikers.config.schrijf_json(TOESTELLEN, {k: v for k, v in SESSIES.items()
+                                                    if v.get("onthouden") and v["tot"] > nu})
+        try:
+            os.chmod(TOESTELLEN, 0o600)
+        except OSError:
+            pass
+    except OSError as e:
+        log.warning("toestellen.json niet bewaard: %s", e)
+
+
+def laad_toestellen():
+    try:
+        with open(TOESTELLEN, encoding="utf-8") as f:
+            SESSIES.update({k: v for k, v in json.load(f).items() if v.get("tot", 0) > time.time()})
+    except (OSError, ValueError):
+        pass
 
 
 def ingelogd(request):
-    s = SESSIES.get(request.cookies.get(KOEKJE, ""))
+    s = SESSIES.get(sessie_sleutel(request))
     if not s or s["tot"] < time.time():
+        return None
+    g = gebruikers.lees().get(gebruikers.normaal(s["naam"]))
+    if not g or not g.get("actief", True) or g.get("hash", "")[-16:] != s.get("pw"):
+        # verwijderd, nonactief of nieuw wachtwoord (ook via GEBRUIKERS): opnieuw aanmelden
+        SESSIES.pop(sessie_sleutel(request), None)
+        if s.get("onthouden"):
+            bewaar_toestellen()
         return None
     return s
 
@@ -133,9 +182,17 @@ def is_https(request):
 
 
 async def pagina(request):
-    if not ingelogd(request):
+    s = ingelogd(request)
+    if not s:
         raise web.HTTPFound("login")
-    return web.FileResponse(os.path.join(STATIC, "terminal.html"))
+    r = web.FileResponse(os.path.join(STATIC, "terminal.html"))
+    if s.get("onthouden") and s["tot"] - time.time() < ONTHOUD_DUUR - 86400:
+        # onthouden toestel: bij gebruik weer 90 dagen (hoogstens een keer per dag wegschrijven)
+        s["tot"] = time.time() + ONTHOUD_DUUR
+        r.set_cookie(KOEKJE, request.cookies[KOEKJE], httponly=True, samesite="Strict", secure=is_https(request),
+                     max_age=ONTHOUD_DUUR, path=koekje_pad(request))
+        bewaar_toestellen()
+    return r
 
 
 async def login_pagina(request):
@@ -160,16 +217,24 @@ async def login(request):
         raise web.HTTPFound("login?fout=1")
     FOUTEN.pop(ip, None)
     sleutel = secrets.token_urlsafe(32)
-    SESSIES[sleutel] = {"naam": g["naam"], "station": gebruikers.station_van(g), "tot": time.time() + SESSIE_DUUR}
-    log.info("%s ingelogd vanaf %s", g["naam"], ip)
+    onthouden = bool(form.get("onthouden"))
+    duur = ONTHOUD_DUUR if onthouden else SESSIE_DUUR
+    SESSIES[_h(sleutel)] = {"naam": g["naam"], "station": gebruikers.station_van(g), "tot": time.time() + duur,
+                            "onthouden": onthouden, "pw": g.get("hash", "")[-16:], "ip": ip,
+                            "sinds": time.strftime("%Y-%m-%d %H:%M")}
+    if onthouden:
+        bewaar_toestellen()
+    log.info("%s ingelogd vanaf %s%s", g["naam"], ip, " (toestel onthouden)" if onthouden else "")
     r = web.HTTPFound("./")
-    r.set_cookie(KOEKJE, sleutel, httponly=True, samesite="Strict", secure=is_https(request), max_age=SESSIE_DUUR,
+    r.set_cookie(KOEKJE, sleutel, httponly=True, samesite="Strict", secure=is_https(request), max_age=duur,
                  path=koekje_pad(request))
     raise r
 
 
 async def afmelden(request):
-    SESSIES.pop(request.cookies.get(KOEKJE, ""), None)
+    s = SESSIES.pop(sessie_sleutel(request), None)
+    if s and s.get("onthouden"):
+        bewaar_toestellen()  # afmelden = dit toestel vergeten: de volgende keer opnieuw het wachtwoord
     r = web.HTTPFound("login")
     r.del_cookie(KOEKJE, path=koekje_pad(request))
     raise r
@@ -179,7 +244,164 @@ async def wie(request):
     s = ingelogd(request)
     if not s:
         raise web.HTTPUnauthorized()
-    return web.json_response({"naam": s["naam"], "station": s["station"]})
+    return web.json_response({"naam": s["naam"], "station": s["station"],
+                              "beheerder": gebruikers.is_beheerder(s["naam"])})
+
+
+# ---- pagina BACKUP (enkel beheerders): instellingen van de USB-backup, toestand, NU BACKUP MAKEN ----
+
+BACKUP_INSTELLINGEN = os.path.join(gebruikers.config.DATA_MAP, "usb_backup.json")
+
+
+def beheerder(request, post=False):
+    s = ingelogd(request)
+    if not s:
+        raise web.HTTPUnauthorized()
+    if not gebruikers.is_beheerder(s["naam"]):
+        raise web.HTTPForbidden(text="Enkel voor beheerders (python gebruikers.py beheerder NAAM).")
+    if post:   # geen verzoeken van een andere site
+        herkomst = request.headers.get("Origin")
+        if herkomst and herkomst.split("://", 1)[-1] not in (request.host, request.headers.get("X-Forwarded-Host")):
+            raise web.HTTPForbidden()
+    return s
+
+
+async def backup_pagina(request):
+    if not ingelogd(request):
+        raise web.HTTPFound("login")
+    beheerder(request)
+    return web.FileResponse(os.path.join(STATIC, "backup.html"))
+
+
+def _backup_gegevens():
+    c = usbbackup.lees_instellingen(BACKUP_INSTELLINGEN)
+    volgend = usbbackup.volgend_moment(c)
+    try:
+        with open(usbbackup.LOGBOEK, encoding="utf-8") as f:
+            logboek = f.readlines()[-40:]
+    except OSError:
+        logboek = []
+    return {"instellingen": c, "status": usbbackup.lees_status(), "sticks": usbbackup.sticks(),
+            "label": usbbackup.LABEL, "terminals_open": sum(1 for t in TERMINALS.values() if not t.klaar),
+            "volgend": volgend.isoformat(timespec="minutes") if volgend else None,
+            "timer": os.path.exists("/etc/systemd/system/basic2c-usbbackup.timer"),
+            "logboek": "".join(logboek)}
+
+
+async def backup_gegevens(request):
+    beheerder(request)
+    return web.json_response(await asyncio.get_running_loop().run_in_executor(None, _backup_gegevens))
+
+
+async def backup_bewaren(request):
+    s = beheerder(request, post=True)
+    try:
+        nieuw = await request.json()
+    except ValueError:
+        raise web.HTTPBadRequest()
+    oud = usbbackup.lees_instellingen(BACKUP_INSTELLINGEN)
+    c = usbbackup.geldig({**nieuw, "nu": oud["nu"]})
+    if nieuw.get("nu_backup"):
+        c["nu"] = time.time()
+    gebruikers.config.schrijf_json(BACKUP_INSTELLINGEN, c)
+    log.info("USB-backup: instellingen bewaard door %s%s", s["naam"], " (NU BACKUP MAKEN)" if nieuw.get("nu_backup") else "")
+    return web.json_response(await asyncio.get_running_loop().run_in_executor(None, _backup_gegevens))
+
+
+# ---- HANDLEIDING.html (alle aangemelde gebruikers); de pagina heeft haar stijl en script ingebouwd ----
+
+HANDLEIDING = os.path.join(os.path.dirname(HIER), "HANDLEIDING.html")
+
+
+async def handleiding_pagina(request):
+    if not ingelogd(request):
+        raise web.HTTPFound("login")
+    try:
+        with open(HANDLEIDING, encoding="utf-8") as f:
+            html = f.read()
+    except OSError:
+        raise web.HTTPNotFound(text="HANDLEIDING.html ontbreekt")
+    # strikte CSP houden: enkel precies deze ingebouwde <style> en <script> toelaten (via hun hash)
+    def hashes(tag):
+        return " ".join("'sha256-%s'" % base64.b64encode(hashlib.sha256(b.encode("utf-8")).digest()).decode()
+                        for b in re.findall(r"<%s>(.*?)</%s>" % (tag, tag), html, re.S))
+    csp = (f"default-src 'self'; style-src 'self' {hashes('style')}; script-src 'self' {hashes('script')}; "
+           "frame-ancestors 'none'")
+    return web.Response(text=html, content_type="text/html", charset="utf-8",
+                        headers={"Content-Security-Policy": csp, "Cache-Control": "no-cache"})
+
+
+# ---- pagina GEBRUIKERS (enkel beheerders): toevoegen, wijzigen, actief/nonactief, verwijderen ----
+
+async def gebruikers_pagina(request):
+    if not ingelogd(request):
+        raise web.HTTPFound("login")
+    beheerder(request)
+    return web.FileResponse(os.path.join(STATIC, "gebruikers.html"))
+
+
+def _gebruikers_gegevens(ik):
+    lijst = gebruikers.overzicht()
+    for g in lijst:
+        t = TERMINALS.get(g["naam"])
+        g["terminal_open"] = bool(t and not t.klaar)
+    return {"gebruikers": lijst, "ik": ik, "min_wachtwoord": gebruikers.MIN_WACHTWOORD, **gebruikers.keuzes()}
+
+
+async def gebruikers_gegevens(request):
+    s = beheerder(request)
+    return web.json_response(_gebruikers_gegevens(s["naam"]))
+
+
+async def _afsluiten(naam):
+    """Na verwijderen, nonactief of nieuw wachtwoord: sessies weg en de open terminal sluiten."""
+    weg = [k for k, v in SESSIES.items() if v["naam"] == naam]
+    for k in weg:
+        del SESSIES[k]
+    if weg:
+        bewaar_toestellen()
+    t = TERMINALS.get(naam)
+    if t and not t.klaar:
+        await t.stop()
+
+
+async def gebruikers_bewaren(request):
+    s = beheerder(request, post=True)
+    try:
+        m = await request.json()
+    except ValueError:
+        raise web.HTTPBadRequest()
+    actie, naam = m.get("actie"), gebruikers.normaal(str(m.get("naam", "")))
+    tekst = lambda k: (str(m[k]) if m.get(k) not in (None, "") else None)  # noqa: E731
+    loop = asyncio.get_running_loop()
+    try:
+        if naam == s["naam"] and (actie == "verwijderen" or m.get("actief") is False or m.get("beheerder") is False):
+            raise gebruikers.Fout("Je kunt jezelf niet verwijderen, nonactief zetten of het beheer afnemen.")
+        if actie == "toevoegen":
+            naam = await loop.run_in_executor(None, lambda: gebruikers.toevoegen(
+                naam, str(m.get("wachtwoord", "")), tekst("terminal"), tekst("printer"), tekst("station"),
+                bool(m.get("beheerder"))))
+            if m.get("printer") == "":
+                gebruikers.printer_wissen(naam)   # "(volgens terminal)"
+        elif actie == "wijzigen":
+            await loop.run_in_executor(None, lambda: gebruikers.wijzigen(
+                naam, tekst("wachtwoord"), tekst("terminal"), tekst("printer"), m.get("actief"), m.get("beheerder")))
+            if m.get("printer") == "":
+                gebruikers.printer_wissen(naam)   # "(volgens terminal)"
+        elif actie == "verwijderen":
+            gebruikers.verwijderen(naam)
+        else:
+            raise web.HTTPBadRequest()
+    except gebruikers.Fout as e:
+        return web.json_response({"fout": str(e)}, status=400)
+    log.info("gebruikers: %s %s door %s%s", actie, naam, s["naam"], " (nieuw wachtwoord)" if m.get("wachtwoord") else "")
+    if naam == s["naam"] and m.get("wachtwoord"):
+        s["pw"] = gebruikers.lees()[naam]["hash"][-16:]   # eigen wachtwoord gewijzigd: aangemeld blijven
+        if s.get("onthouden"):
+            bewaar_toestellen()
+    elif actie == "verwijderen" or m.get("actief") is False or m.get("wachtwoord"):
+        await _afsluiten(naam)
+    return web.json_response(_gebruikers_gegevens(s["naam"]))
 
 
 async def websocket(request):
@@ -197,13 +419,16 @@ async def websocket(request):
         TERMINALS[s["naam"]] = term
         await term.start()
     term.klanten.add(ws)
+    # versie van de browserbestanden: na een update herlaadt de pagina zichzelf (terminal.js)
+    v = max(os.path.getmtime(os.path.join(STATIC, f)) for f in ("terminal.js", "stijl.css", "terminal.html"))
+    await ws.send_str(json.dumps({"soort": "versie", "v": int(v)}))
     if term.laatste_scherm:
         await ws.send_str(term.laatste_scherm)
     try:
         async for msg in ws:
             if msg.type != WSMsgType.TEXT:
                 continue
-            if s["tot"] < time.time() or request.cookies.get(KOEKJE) not in SESSIES:
+            if s["tot"] < time.time() or sessie_sleutel(request) not in SESSIES:
                 break  # sessie verlopen of afgemeld
             try:
                 m = json.loads(msg.data)
@@ -227,8 +452,9 @@ async def bestand(request):
     if not pad or not os.path.isfile(pad):
         raise web.HTTPNotFound()
     naam = os.path.basename(pad)
-    soort = "inline" if naam.lower().endswith((".pdf", ".txt")) else "attachment"
-    return web.FileResponse(pad, headers={"Content-Disposition": f'{soort}; filename="{naam}"'})
+    # Alain 17-12: alles als download; ?open=1 (alleen PDF) toont het bestand in een nieuw tabblad
+    wijze = "inline" if request.query.get("open") == "1" and naam.lower().endswith(".pdf") else "attachment"
+    return web.FileResponse(pad, headers={"Content-Disposition": f'{wijze}; filename="{naam}"'})
 
 
 @web.middleware
@@ -246,8 +472,11 @@ async def opruimen(app, inactief):
     while True:
         await asyncio.sleep(60)
         nu = time.time()
-        for k in [k for k, v in SESSIES.items() if v["tot"] < nu]:
+        oud = [k for k, v in SESSIES.items() if v["tot"] < nu]
+        for k in oud:
             del SESSIES[k]
+        if oud:
+            bewaar_toestellen()
         for term in list(TERMINALS.values()):
             if not term.klanten and nu - term.zonder_klant_sinds > inactief * 60:
                 log.info("terminal van %s gestopt: %d minuten zonder browser", term.naam, inactief)
@@ -263,9 +492,24 @@ def maak_app(inactief=240):
     app.router.add_get("/wie", wie)
     app.router.add_get("/ws", websocket)
     app.router.add_get("/bestand/{sleutel}", bestand)
+    app.router.add_get("/backup", backup_pagina)
+    app.router.add_get("/backup/gegevens", backup_gegevens)
+    app.router.add_post("/backup/bewaren", backup_bewaren)
+    app.router.add_get("/handleiding", handleiding_pagina)
+    app.router.add_get("/gebruikers", gebruikers_pagina)
+    app.router.add_get("/gebruikers/lijst", gebruikers_gegevens)
+    app.router.add_post("/gebruikers/bewaren", gebruikers_bewaren)
     app.router.add_static("/static/", STATIC)
 
+    async def geen_oude_versie(request, response):
+        # na bijwerken.sh meteen de nieuwe terminal.js/stijl.css gebruiken (de browser vraagt telkens na)
+        if request.path.startswith("/static/") or request.path in ("/", "/backup", "/gebruikers"):
+            response.headers["Cache-Control"] = "no-cache"
+
+    app.on_response_prepare.append(geen_oude_versie)
+
     async def bij_start(app):
+        laad_toestellen()
         app["opruimer"] = asyncio.create_task(opruimen(app, inactief))
 
     async def bij_stop(app):

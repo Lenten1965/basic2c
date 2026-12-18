@@ -4,7 +4,7 @@ Starten: dubbelklik `BASIC2C\START_BASIC2C.bat` (of `START_MENU.bat` hier, of `p
 
 ## Autonome kopie (USB / andere PC)
 
-De map BASIC2C werkt op zichzelf, zonder J:, server of global5 (zie `BASIC2C\HANDLEIDING.txt`):
+De map BASIC2C werkt op zichzelf, zonder J:, server of global5 (zie `BASIC2C\HANDLEIDING.html`):
 - `RUNTIME\python`: draagbare Python 3.13 met PySide6-Essentials en pywin32 (opnieuw maken: `python maak_runtime.py`).
 - `WANGPRINT\`: WANGprint 3 (Python). Gebruikt als `C:\Program Files\Dhollander\WANGprint\WANGprint.exe` op de PC ontbreekt.
 - Gegevens: `BACKUP\*.BS2` (nieuwste kopie per platter), `EXPORT\` (CL-export), `SERVER2012\` (kopie J:, o.a. UITGFACT).

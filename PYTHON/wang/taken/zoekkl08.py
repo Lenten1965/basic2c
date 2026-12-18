@@ -37,7 +37,9 @@ def _euro(v, d9):
 def _werkbon(w):
     """Bon uit de werkkopie (bonwerk.py) in dezelfde vorm als bonhoofd()."""
     j, m, d = (int(x) for x in w["datum"].split("-"))
-    B = [None, w["nr"], d * 10 ** 4 + m * 100 + j % 100, 0, 0, 0, w["klantnr"], 10 ** 5 + w["factuurcd"], 0, 0, 0]
+    B = [None, w.get("fact_nr", w["nr"]), d * 10 ** 4 + m * 100 + j % 100, 0, 0, w.get("volgende_bon_klant", 0),
+         w["klantnr"], 10 ** 5 + (w.get("levering") or {}).get("afhaalcd", 0) % 9 * 10 + w["factuurcd"],
+         w.get("vorige_bon_klant", 0) or 0, 0, 0]
     return {"nr": w["nr"], "B": B, "d9": 1, "incl": w["totaal"], "excl": w["excl"],
             "korting": round(w["korting_goederen"] + w["korting_contant"], 2), "oms": w["omschrijving"],
             "fcd": w["factuurcd"], "offerte": bool(w.get("offerte")), "werk": w,
@@ -92,12 +94,16 @@ def bons(k):
         if wb["B"][6] == k["K7"]:
             gezien.add(wb["nr"])
             yield wb
-    while m4 and m4 not in gezien:
-        gezien.add(m4)
+    keten = set()
+    while m4 and m4 not in keten:
+        keten.add(m4)
         try:
             b = bonhoofd(m4)
         except (ValueError, IndexError, TypeError):
             break
+        if b.get("werk") and (m4 in gezien or b["B"][6] != k["K7"]):
+            m4 = b["B"][8]  # in de werkkopie gewijzigde bon (CONLBN6): al getoond of van een andere klant
+            continue
         if b["B"][6] != k["K7"]:
             break
         yield b
@@ -128,7 +134,8 @@ def lijnen(b):
 def bonregel(i, b):
     nr = ("P" if b["offerte"] else " ") + f"{b['nr']:5d}"
     return pu(IMG_BONS, i, nr, b["B"][2], b["oms"], "P" if b["offerte"] else str(b["fcd"]), b["incl"],
-              b["betaald"] if b.get("werk") else betaald(b["B"][10]))
+              (b["betaald"] if b.get("werk") else betaald(b["B"][10]))
+              + sum(x["bedrag"] for x in bonwerk.extra_betalingen(b["nr"]) if x["code"] != 4))
 
 
 def detail_regels(b):

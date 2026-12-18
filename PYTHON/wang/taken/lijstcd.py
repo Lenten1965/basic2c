@@ -6,7 +6,7 @@ Taak 7 - LIJSTNAMEN (LIJSTCD0, D52 nr 7, 26/07/05): lijst der lijsthoofden.
 Per lijst één regel (A0=0 zoals op de Wang): prijscodes uit C4(), lijstcodes S5(1), aantal lijnen C5(7),
 artikelgroep C5(1), max. stock / stock S4(1)/S4(2), teldatum S5(2), soort lijst C5(2).
 """
-from ..gemeen import Rapport, druk_return, kies_uitvoer, lever_af, pu, vraag_lijsten, wdatum
+from ..gemeen import SO, Rapport, druk_return, kies_uitvoer, lever_af, pu, vraag_lijsten, wdatum
 
 P1 = ("###!#####!##################################################!#!#!#!#!#!#!##!#.#####!#.#####!#.#####!#.#####"
       "!#.#####!#.#####!#.#####!#.#####!######!##!##!#,###,###.##!#,###,###.##!######!##!#")
@@ -49,7 +49,7 @@ def maak(t, d, a9, namen, keuze):
 
     def hoofding(blz):
         # LIJSTCD0 regels 2200-2350 (HOOFDING), met blz-nummer
-        rap.p(f"LIJSTEN {SOORT[a9]} OP DAT : {wdatum(d.datum)} BLZ:{blz}")
+        rap.p(f"{SO}LIJSTEN {SOORT[a9]} OP DAT : {wdatum(d.datum)} BLZ:{blz}")
         rap.p("")
         rap.p("T = Lijst met TOESLAG")
         rap.p("W = Lijst met SIEMENSCD")

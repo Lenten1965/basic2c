@@ -1,0 +1,9 @@
+# Haalt automatisch de nieuwste BASIC2C-versie uit git (zie bijwerken.sh --auto). Kopieer naar /etc/systemd/system/.
+[Unit]
+Description=BASIC2C automatisch bijwerken
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/basic2c/WEB/pi/bijwerken.sh --auto

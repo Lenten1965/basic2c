@@ -1,0 +1,99 @@
+BASIC2C HERSTELLEN OP EEN NIEUWE RASPBERRY PI
+==============================================
+
+Deze stick bevat een volledige kopie van de BASIC2C-webversie van de oude Pi (DHOLLANDER):
+programma's, alle gegevens (werkkopie, BACKUP, EXPORT, SERVER2012, PDF), de gebruikers en
+wachtwoorden van de webterminal, de stations- en printerinstellingen, en de instellingen van de Pi
+zelf (services, timers, nginx, Samba, filebrowser, Tailscale). Wanneer de kopie gemaakt is, staat in
+LAATSTE_BACKUP.txt.
+
+BEWAAR DEZE STICK VEILIG: er staan klantgegevens op en de sleutels van Tailscale en Samba.
+Windows kan de stick niet lezen (hij is ext4, voor Linux). Dat is normaal.
+
+
+WAT JE NODIG HEBT
+-----------------
+* een Raspberry Pi 4 of 5 (minstens 4 GB), met een SSD of een goede SD-kaart
+* Raspberry Pi Imager op een pc
+* een netwerkkabel (internet is nodig om de pakketten te installeren)
+* deze stick
+
+
+STAP 1 - Raspberry Pi OS op de nieuwe Pi
+----------------------------------------
+In Raspberry Pi Imager:
+  * Toestel: je Pi.  Besturingssysteem: Raspberry Pi OS (64-bit), de versie "Trixie".
+    (Lite, zonder bureaublad, is genoeg.)
+  * Bij "Instellingen aanpassen":  hostnaam DHOLLANDER, een gebruiker voor jezelf (bv. alain)
+    met een wachtwoord, en op het tabblad Diensten: SSH aan.
+Schrijf het naar de SSD of SD-kaart, steek die in de Pi, sluit de netwerkkabel aan en zet de Pi aan.
+Wacht 2 minuten.
+
+
+STAP 2 - Aanmelden op de nieuwe Pi
+----------------------------------
+Met een scherm en toetsenbord aan de Pi, of vanaf de pc in PowerShell:
+    ssh alain@DHOLLANDER
+(Werkt de naam niet, zoek dan het IP-adres van de Pi in de router en gebruik  ssh alain@<ip-adres>.)
+
+
+STAP 3 - De stick insteken en het installatiescript starten
+------------------------------------------------------------
+Steek de stick in de nieuwe Pi en typ (een regel per keer):
+
+    sudo mount LABEL=BASIC2C-USB /mnt
+    sudo bash /mnt/INSTALLEER.sh
+
+(Heeft de Pi een bureaublad en staat de stick al open in /media/..., dan is de eerste regel niet nodig:
+ sudo bash /media/<jouw-naam>/BASIC2C-USB/INSTALLEER.sh)
+
+Het script stelt twee vragen. Druk telkens gewoon op Enter (= J, ja):
+  * Hostnaam van de oude Pi overnemen?                         J
+  * Oude Pi is uit of stuk: Tailscale-identiteit overnemen?    J
+    ZEG HIER ENKEL J ALS DE OUDE PI NIET MEER AANSTAAT. Dan krijgt de nieuwe Pi hetzelfde
+    Tailscale-adres en werkt de externe link https://hs-adcom.giradns.com/BASIC2C/ meteen.
+
+Het kopiëren duurt een tijd (SERVER2012 is groot: reken op 30 minuten tot een paar uur).
+Op het einde staat er:  KLAAR: de webversie draait.  met het adres.
+
+
+STAP 4 - Verder werken
+----------------------
+* Binnen het netwerk:   http://<ip-adres-van-de-pi>:8000/BASIC2C/
+* Extern:               https://hs-adcom.giradns.com/BASIC2C/
+Iedereen meldt zich aan met zijn gewone naam en wachtwoord: de gebruikers zijn mee hersteld.
+De gegevens zijn die van de laatste backup (zie LAATSTE_BACKUP.txt). Wat na die backup ingegeven
+werd, moet opnieuw.
+
+
+STAP 5 - Afwerken (mag later)
+-----------------------------
+1. Router: geef de nieuwe Pi het vaste adres van de oude (10.0.1.148). Verwijder de oude reservatie
+   en maak een nieuwe voor de nieuwe Pi. Dan werken de Samba-share \\10.0.1.148\basic2c en de
+   kopie vanaf Windows (global5 MENU.MN 35) weer zoals vroeger. Herstart daarna de Pi:  sudo reboot
+2. Tailscale-console (login.tailscale.com): zet bij de nieuwe machine "Disable key expiry".
+   Staat de oude machine er nog dubbel in, verwijder die.
+3. Zei je NEE bij Tailscale overnemen: typ  sudo tailscale up --ssh , meld aan, en zet op damme-rpi
+   het nieuwe 100.x-adres in nginx (zie /opt/basic2c/WEB/pi/INSTALLEER.md, stap 8).
+4. Steek een (andere) stick in de nieuwe Pi voor de volgende backups (zie hieronder). Gebruik liefst
+   niet de herstelstick, zodat je die als reserve houdt tot de eerste nieuwe backup gelukt is.
+
+
+BACKUPS OP DE NIEUWE PI
+-----------------------
+De backup naar de stick is na het herstel meteen weer ingeschakeld, met dezelfde dagen en uren.
+Een nieuwe, lege stick eerst voorbereiden (WIST de stick):
+    sudo basic2c-usbbackup --voorbereiden
+Daarna in de webterminal (als beheerder) op BACKUP klikken: daar zie je of de stick gevonden is, stel
+je de dagen en het uur in, en kan je met NU BACKUP MAKEN meteen een kopie maken.
+In de terminal van de Pi kan het ook:  sudo basic2c-usbbackup --instellen
+
+
+ALS IETS NIET WERKT
+-------------------
+* "mount: can't find LABEL=BASIC2C-USB": de stick zit niet goed in de Pi, of het is de verkeerde stick.
+  lsblk -f  toont welke sticks de Pi ziet.
+* Het script stopt bij stap 1 (pakketten): geen internet. Controleer de netwerkkabel en start het
+  script opnieuw. Opnieuw starten kan altijd: wat al klaar is, wordt overgeslagen of overschreven.
+* De webversie antwoordt niet:  journalctl -u basic2c-web -n 50
+* Een uitgebreide uitleg van de opstelling: /opt/basic2c/WEB/pi/INSTALLEER.md
