@@ -145,8 +145,10 @@ def slot(naam=None, wacht=10.0, oud=60.0):
                     break
                 _verwijder(p)
                 raise SlotBezet(f"WERKKOPIE BEZET DOOR {door(bezet[0])}")
-            # recordslot: het hele slot heeft voorrang
-            if not os.path.exists(heel) or _oud(heel, oud):
+            # recordslot: het hele slot heeft voorrang, behalve als dit station al een ander recordslot houdt
+            # (bv. bons_klanten binnen bons_TEST): het hele slot wacht dan op ons, en terugtreden gaf een
+            # impasse tot de wachttijd om was (gevonden met test_multiuser.py, 4 stations).
+            if gehouden or not os.path.exists(heel) or _oud(heel, oud):
                 break
             _verwijder(p)  # terugtreden
             wie = heel

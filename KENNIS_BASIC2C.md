@@ -75,7 +75,7 @@ D18 VERKGR · D66 = werkplatter voor de CL-exportprogramma's.
   (Preview): wangprint.py maakt een PDF (zelfde /f=, /k=, /LC) en toont hem (in de webversie in de browser).
   Met een archief van het programma komt de PDF enkel in SERVER2012 (LEVBON\PDF\nnnnnn.pdf, BESTELBON\PDF,
   OFFERTE\PDF, WRKBON\PDF); alle andere afdrukken in `BASIC2C\PDF\<naam>_<tijd>.pdf` (Alain, 11-12-2026).
-  Andere printers: echte WANGprint, behalve met `"pdf_test": true` (dan ook PDF).
+  Andere printers: echte WANGprint, behalve met `"pdf_test": true` of zonder `pdf_test` (dan ook PDF).
 - Printerlijst `printers.json` komt uit PRINTERS op plat1 (niet in git: lokale gegevens).
 
 ## 4. Single user versus multi user
@@ -88,7 +88,7 @@ Het verschil zit **alleen in instellingen**, niet in de code (`PYTHON/wang/confi
 | `bron_map` | `BASIC2C\` | map met BACKUP/EXPORT op het netwerk |
 | `server_map` (of `WANG_SERVER`) | `BASIC2C\SERVER2012` | kopie van de J:-share op het netwerk |
 | `stations\<PCNAAM>.json` | één station | per PC: `terminal`, eventueel eigen `printer`/`menu`, `uitvoer_map`, `pdf_test` |
-| `terminals.json` (in `data_map`) | niet nodig | per terminalnummer: `menu` (startmenu) en `printer` (PN01) |
+| `terminals.json` (in `data_map`) | niet nodig | per terminalnummer: `menu` (startmenu), `printer` (PN01), `pdf_test` |
 
 Voorbeeld: `PYTHON/instellingen.voorbeeld.json`. Stationnaam = `WANG_STATION`, in een Extern
 bureaublad-sessie `%CLIENTNAME%`, anders `%COMPUTERNAME%`. `WANG_TERMINAL` overschrijft het terminalnummer.
@@ -99,7 +99,8 @@ Multi user (gebouwd 9-12-2026):
   (terminal 1, MENU.TZA, printer 6 = voorbeeld). Omgezette menu's: TZA, MN, BH, AF, ST, PS, AL; een ander
   menu start MENU.MN. MENU.MN 17 "INGEVEN PRINTERS" toont de printertabel en wat op deze PC bestaat.
 - **Printer per terminal/station**: standaardprinter uit de terminaltabel of het stationsbestand; echt
-  afdrukken = `"pdf_test": false` in `stations\<PC>.json` (of MENU.MN 18, keuze 4). PDF's van twee
+  afdrukken = `"pdf_test": false` per terminal in `terminals.json` (MENU.MN 18 keuze 2, INSTALLEER 3) of
+  per PC in `stations\<PC>.json` (18 keuze 4, wint). Zonder `pdf_test` = PDF (14-12-2026). PDF's van twee
   stations in dezelfde seconde krijgen het station in de naam.
 - **Slot per record** (`PYTHON/wang/sloten.py`): `werkkopie\.sloten\<naam>.slot` per lijst
   (`lijst_0062`), `lijstnamen`, `0000`, per afdeling bons (`bons_T2AFILE`) en `bons_klanten`. Het oude
