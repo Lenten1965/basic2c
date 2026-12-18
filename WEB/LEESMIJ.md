@@ -49,6 +49,18 @@ python WEB/gebruikers.py lijst
 python WEB/gebruikers.py wachtwoord PIET
 python WEB/gebruikers.py uitschakelen PIET   /  inschakelen PIET  /  verwijderen PIET
 ```
+**Zonder opdrachten (18-12-2026)**, drie manieren met dezelfde regels (wachtwoord min. 8 tekens, er blijft
+altijd minstens een actieve beheerder; nonactief = kan niet aanmelden maar blijft bewaard):
+
+* **In de browser**: knop **GEBRUIKERS** naast BACKUP (enkel beheerders). Toevoegen, wijzigen (wachtwoord,
+  terminal, printer, beheerder), ACTIEF/NONACTIEF, VERWIJDEREN (tweede klik bevestigt). Jezelf kun je niet
+  nonactief zetten, verwijderen of het beheer afnemen. Nonactief, verwijderd of nieuw wachtwoord: die gebruiker
+  wordt meteen afgemeld en zijn terminal sluit.
+* **Op de Pi in de terminal**: `sudo basic2c-gebruikers` (keuzemenu; `bijwerken.sh` zet die opdracht klaar,
+  anders `sudo /opt/basic2c/WEB/pi/gebruikers.sh`). Ook `sudo basic2c-gebruikers lijst`.
+* **Op een PC (multi user)**: `WEB\GEBRUIKERS.bat` opent een venster (`gebruikers_gui.py`) op de
+  `gebruikers.json` van de datamap van die installatie.
+
 `--terminal` en `--printer` komen in `stations/WEB-<NAAM>.json` (zoals #TERM en PN01). Met `--station NAAM`
 deelt een gebruiker het stationsbestand van een bestaande PC.
 
@@ -91,8 +103,10 @@ Inschakelen en details: [`pi/INSTALLEER.md`](pi/INSTALLEER.md), stap 11.
 |---|---|
 | `wang_web.py` | webserver (aiohttp): aanmelden, sessies, websocket, bestanden |
 | `terminal_proces.py` | een Wang-terminal zonder venster (Terminal uit `wang/scherm.py` + `menu.hoofd`) |
-| `gebruikers.py` | gebruikersbeheer (opdrachtregel) en wachtwoordcontrole |
-| `static/` | aanmeldpagina, de browserterminal (`terminal.js` tekent het scherm zoals `WangScherm`) en de pagina BACKUP |
+| `gebruikers.py` | gebruikersbeheer (opdrachtregel, keuzemenu `menu`) en wachtwoordcontrole |
+| `gebruikers_gui.py`, `GEBRUIKERS.bat` | gebruikersbeheer in een venster (PC) |
+| `pi/gebruikers.sh` | `sudo basic2c-gebruikers` op de Pi |
+| `static/` | aanmeldpagina, de browserterminal (`terminal.js` tekent het scherm zoals `WangScherm`) en de pagina's BACKUP en GEBRUIKERS |
 | `pi/usbbackup.py` | backup naar de USB-stick (root-timer), stick voorbereiden, instellen in de terminal |
 | `pi/usbbackup/` | `INSTALLEER.sh` en `HERSTELLEN.txt`: gaan bij elke backup mee op de stick |
 

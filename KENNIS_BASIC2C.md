@@ -123,6 +123,8 @@ Multi user (gebouwd 9-12-2026):
   poort 8000 onder `/BASIC2C` (http intern), Samba + filebrowser (`/BESTANDEN`, enkel LAN/Tailscale). Extern:
   damme-rpi doet https voor hs-adcom.giradns.com en stuurt `/BASIC2C/` via Tailscale door (`default-toevoegen.conf`).
   `WEB/pi/INSTALLEER.md`, `nginx-basic2c.conf`, `basic2c-web.service`, `bijwerken.sh`. SERVER2012 niet met /MIR.
+- Gebruikersbeheer (18-12-2026): pagina GEBRUIKERS in de browser (beheerders), `sudo basic2c-gebruikers` op de Pi,
+  `WEB\GEBRUIKERS.bat` (venster) op een PC. Allemaal via `gebruikers.toevoegen/wijzigen/verwijderen`.
 - Detail: `WEB/LEESMIJ.md`.
 
 ## 5. Werkafspraken

@@ -71,3 +71,15 @@ body.beheer { min-height: 100%; height: auto; border: 6px solid #0000a0; }
 .beheer #bericht { min-height: 1.4em; margin-top: 10px; }
 .kader label.vink { display: flex; align-items: center; gap: 8px; margin-top: 14px; color: #cdcdcd; font-size: .85rem; }
 .kader label.vink input { width: auto; margin: 0; }
+
+/* pagina GEBRUIKERS */
+.beheer table.lijst th { text-align: left; color: #60b040; font-weight: normal; padding: 4px 8px 4px 0; border-bottom: 1px solid #333; }
+.beheer table.lijst td:first-child { color: #fafafa; width: auto; }
+.beheer table.lijst tr.nonactief td { color: #777; }
+.beheer table.lijst td.acties { white-space: nowrap; }
+.beheer table.lijst td.acties button { margin: 0 4px 2px 0; padding: 2px 8px; font-size: .85rem; }
+.beheer button.gevaar { background: #aa1414; color: #fff; border-color: #aa1414; }
+.beheer input:not([type]), .beheer input[type=password], .beheer select { font: inherit; background: #000; color: #fafafa;
+  border: 1px solid #555; padding: 3px 6px; }
+.beheer input:disabled { color: #777; }
+.beheer #naam { text-transform: uppercase; }

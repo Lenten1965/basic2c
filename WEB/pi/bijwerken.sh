@@ -48,6 +48,9 @@ sudo -u wang /opt/basic2c/venv/bin/pip install -q -r WEB/requirements.txt -r WAN
 if [ -f /usr/local/sbin/basic2c-usbbackup ]; then
     install -m 755 -o root -g root WEB/pi/usbbackup.py /usr/local/sbin/basic2c-usbbackup
 fi
+# opdracht 'sudo basic2c-gebruikers' (gebruikers beheren in de terminal): een vaste kopie van root,
+# zoals basic2c-usbbackup (geen script van wang dat als root draait)
+install -m 755 -o root -g root WEB/pi/gebruikers.sh /usr/local/sbin/basic2c-gebruikers
 systemctl restart basic2c-web
 systemctl --no-pager --lines=0 status basic2c-web
 echo "Bijgewerkt naar: $($G log -1 --format='%h %s')"

@@ -159,12 +159,13 @@ def ingelogd(request):
     s = SESSIES.get(sessie_sleutel(request))
     if not s or s["tot"] < time.time():
         return None
-    if s.get("onthouden"):
-        g = gebruikers.lees().get(gebruikers.normaal(s["naam"]))
-        if not g or not g.get("actief", True) or g.get("hash", "")[-16:] != s.get("pw"):
-            SESSIES.pop(sessie_sleutel(request), None)  # uitgeschakeld of nieuw wachtwoord
+    g = gebruikers.lees().get(gebruikers.normaal(s["naam"]))
+    if not g or not g.get("actief", True) or g.get("hash", "")[-16:] != s.get("pw"):
+        # verwijderd, nonactief of nieuw wachtwoord (ook via GEBRUIKERS): opnieuw aanmelden
+        SESSIES.pop(sessie_sleutel(request), None)
+        if s.get("onthouden"):
             bewaar_toestellen()
-            return None
+        return None
     return s
 
 
@@ -305,6 +306,79 @@ async def backup_bewaren(request):
     return web.json_response(await asyncio.get_running_loop().run_in_executor(None, _backup_gegevens))
 
 
+# ---- pagina GEBRUIKERS (enkel beheerders): toevoegen, wijzigen, actief/nonactief, verwijderen ----
+
+async def gebruikers_pagina(request):
+    if not ingelogd(request):
+        raise web.HTTPFound("login")
+    beheerder(request)
+    return web.FileResponse(os.path.join(STATIC, "gebruikers.html"))
+
+
+def _gebruikers_gegevens(ik):
+    lijst = gebruikers.overzicht()
+    for g in lijst:
+        t = TERMINALS.get(g["naam"])
+        g["terminal_open"] = bool(t and not t.klaar)
+    return {"gebruikers": lijst, "ik": ik, "min_wachtwoord": gebruikers.MIN_WACHTWOORD, **gebruikers.keuzes()}
+
+
+async def gebruikers_gegevens(request):
+    s = beheerder(request)
+    return web.json_response(_gebruikers_gegevens(s["naam"]))
+
+
+async def _afsluiten(naam):
+    """Na verwijderen, nonactief of nieuw wachtwoord: sessies weg en de open terminal sluiten."""
+    weg = [k for k, v in SESSIES.items() if v["naam"] == naam]
+    for k in weg:
+        del SESSIES[k]
+    if weg:
+        bewaar_toestellen()
+    t = TERMINALS.get(naam)
+    if t and not t.klaar:
+        await t.stop()
+
+
+async def gebruikers_bewaren(request):
+    s = beheerder(request, post=True)
+    try:
+        m = await request.json()
+    except ValueError:
+        raise web.HTTPBadRequest()
+    actie, naam = m.get("actie"), gebruikers.normaal(str(m.get("naam", "")))
+    tekst = lambda k: (str(m[k]) if m.get(k) not in (None, "") else None)  # noqa: E731
+    loop = asyncio.get_running_loop()
+    try:
+        if naam == s["naam"] and (actie == "verwijderen" or m.get("actief") is False or m.get("beheerder") is False):
+            raise gebruikers.Fout("Je kunt jezelf niet verwijderen, nonactief zetten of het beheer afnemen.")
+        if actie == "toevoegen":
+            naam = await loop.run_in_executor(None, lambda: gebruikers.toevoegen(
+                naam, str(m.get("wachtwoord", "")), tekst("terminal"), tekst("printer"), tekst("station"),
+                bool(m.get("beheerder"))))
+            if m.get("printer") == "":
+                gebruikers.printer_wissen(naam)   # "(volgens terminal)"
+        elif actie == "wijzigen":
+            await loop.run_in_executor(None, lambda: gebruikers.wijzigen(
+                naam, tekst("wachtwoord"), tekst("terminal"), tekst("printer"), m.get("actief"), m.get("beheerder")))
+            if m.get("printer") == "":
+                gebruikers.printer_wissen(naam)   # "(volgens terminal)"
+        elif actie == "verwijderen":
+            gebruikers.verwijderen(naam)
+        else:
+            raise web.HTTPBadRequest()
+    except gebruikers.Fout as e:
+        return web.json_response({"fout": str(e)}, status=400)
+    log.info("gebruikers: %s %s door %s%s", actie, naam, s["naam"], " (nieuw wachtwoord)" if m.get("wachtwoord") else "")
+    if naam == s["naam"] and m.get("wachtwoord"):
+        s["pw"] = gebruikers.lees()[naam]["hash"][-16:]   # eigen wachtwoord gewijzigd: aangemeld blijven
+        if s.get("onthouden"):
+            bewaar_toestellen()
+    elif actie == "verwijderen" or m.get("actief") is False or m.get("wachtwoord"):
+        await _afsluiten(naam)
+    return web.json_response(_gebruikers_gegevens(s["naam"]))
+
+
 async def websocket(request):
     s = ingelogd(request)
     if not s:
@@ -396,11 +470,14 @@ def maak_app(inactief=240):
     app.router.add_get("/backup", backup_pagina)
     app.router.add_get("/backup/gegevens", backup_gegevens)
     app.router.add_post("/backup/bewaren", backup_bewaren)
+    app.router.add_get("/gebruikers", gebruikers_pagina)
+    app.router.add_get("/gebruikers/lijst", gebruikers_gegevens)
+    app.router.add_post("/gebruikers/bewaren", gebruikers_bewaren)
     app.router.add_static("/static/", STATIC)
 
     async def geen_oude_versie(request, response):
         # na bijwerken.sh meteen de nieuwe terminal.js/stijl.css gebruiken (de browser vraagt telkens na)
-        if request.path.startswith("/static/") or request.path in ("/", "/backup"):
+        if request.path.startswith("/static/") or request.path in ("/", "/backup", "/gebruikers"):
             response.headers["Cache-Control"] = "no-cache"
 
     app.on_response_prepare.append(geen_oude_versie)
