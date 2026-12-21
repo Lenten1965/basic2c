@@ -47,7 +47,7 @@ PROGR_MN = [("MENU.BH", "MENU BOEKHOUDING"), ("MENU.HC", "MENU HUUR EN CONTRACTE
 
 # Wang-programma -> Python-module in wang/taken
 PROG_MODULE = {
-    "PRIJSLS2": "prijslijst", "DATUMBH": "datumbh", "DATUMIN": "datumin", "UITFCBTY": "uitfcbty", "TOEDEPA": "toedepa", "STOCKLS0": "stocklijst", "LIJSTIN0": "lijstin", "WIJSTLI3": "wijstli",
+    "PRIJSLS2": "prijslijst", "DATUMBH": "datumbh", "DATUMIN": "datumin", "UITFCBTY": "uitfcbty", "TOEDEPA": "toedepa", "ARTIDEM0": "artidem0", "STOCKLS0": "stocklijst", "LIJSTIN0": "lijstin", "WIJSTLI3": "wijstli",
     "ZKART0": "zkart", "LIJSTCD0": "lijstcd", "KLIJALF": "klijalf", "SPLIJST0": "splijst", "PAKKU": "pakku",
     "MOTOR": "motor", "ZOEKKL5": "zoekkl5", "ZOEKLEV": "zoeklev", "BNLEVC5": "bnlevc5", "BONCOPY0": "boncopy0",
     "CONLBN6": "conlbn6", "LOOKFAC4": "lookfac4", "KASVERK0": "kasverk0", "LIJCH0": "lijch0",
