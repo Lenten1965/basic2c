@@ -64,7 +64,18 @@ NIET_GEBRUIKT = {"WERKBN05", "LSTWRKB2", "CORWRKB0", "FACTWRK3", "FAKTHR", "FAKC
                  "WISSELS0", "CONSTUK0", "WRKSTAT0", "WERKST2", "WERKST3", "WERKST4",
                  # Alain 13-12-2026: voorlopig niet gebruikt (facturen wissen/hernummeren, verwarming)
                  "UITINK", "PRIJSOF", "PRINTOFF", "PRVLAKK", "PRIJSAKK", "DEFDEVN7",
-                 "PAYDISK3"}  # Alain 14-12-2026: betaalopdrachten sociaal bureau (2002), niet gebruikt
+                 "PAYDISK3",  # Alain 14-12-2026: betaalopdrachten sociaal bureau (2002), niet gebruikt
+                 "TOEDEPA"}  # 22-12-2026: stopt ook in global5 met TE VEEL GEGEVENS (anomalie 120), taken/toedepa.py bestaat
+
+# MENU.JO (Johan): gereedschap van de programmeur, zonder nut in Python (Alain 22-12-2026, "doe maar verder")
+NIET_VAN_TOEPASSING = {
+    "INDEXNM", "LISTHEX", "LSTPROG", "UNSCRA", "MOVEDADC", "MOVEALL", "MAPPEN",  # Wang-systeem / mappen op J:
+    "MAILDISK", "NEWART0", "PRSDISK0", "CHEQDISK", "ARTTEXT2", "UITREKS4",  # diskettes, oude structuren
+    "LINKFCTA", "LINKUITA",  # oude facturenstructuur D12/D13
+    "STANDAR0", "POSTCDS", "POSTCD",  # sjabloon / onaf
+    "LINKBON8", "LOOKBON0", "SERVICE", "HERSTEL2",  # werkbons en herstellingen
+    "LOOKBON1", "NOTFOUN0", "ARTNEW1", "ARTHAAL6", "PRNFILE",  # oude bonzone D1C, oude stocklijst D92, '0000', PRINTER.TXT
+}
 
 
 class Menu:
@@ -216,6 +227,9 @@ def _start(t, d, item):
         f = None
     if naam in NIET_GEBRUIKT:
         druk_return(t, f"{naam} WORDT NIET MEER GEBRUIKT - NIET OMGEZET", 22, 0)
+        return False
+    if naam in NIET_VAN_TOEPASSING:
+        druk_return(t, f"{naam} IS NIET VAN TOEPASSING IN PYTHON - NIET OMGEZET", 22, 0)
         return False
     f = f or _taak(naam)
     if f is None:
