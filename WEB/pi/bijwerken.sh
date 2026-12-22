@@ -53,4 +53,8 @@ fi
 install -m 755 -o root -g root WEB/pi/gebruikers.sh /usr/local/sbin/basic2c-gebruikers
 systemctl restart basic2c-web
 systemctl --no-pager --lines=0 status basic2c-web
+# knop BESTANDEN staat aan: nginx en filebrowser mee op de nieuwe versie zetten
+if [ -f /home/alain/.filebrowser-basic2c.db ]; then
+    bash WEB/pi/bestanden_activeren.sh || echo "LET OP: de knop BESTANDEN kon niet bijgewerkt worden; BASIC2C zelf wel."
+fi
 echo "Bijgewerkt naar: $($G log -1 --format='%h %s')"

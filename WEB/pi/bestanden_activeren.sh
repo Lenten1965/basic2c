@@ -43,9 +43,10 @@ systemctl stop filebrowser 2>/dev/null || true
 install -d -o alain -g alain "$ARCHIEF"
 rm -f "$DB"
 fb() { sudo -u alain /usr/local/bin/filebrowser -d "$DB" "$@" >/dev/null 2>"$RESERVE/fout.log" || { cat "$RESERVE/fout.log"; return 1; }; }
+# uploads in stukken van 750 kB: damme-rpi (nginx) laat standaard hoogstens 1 MB per verzoek toe
 fb config init --address 127.0.0.1 --port 8081 --root "$ARCHIEF" --baseURL /BASIC2C/BESTANDEN \
     --auth.method proxy --auth.header X-Basic2c-Gebruiker --auth.logoutPage /BASIC2C/ \
-    --createUserDir --locale nl --perm.admin=false --perm.execute=false --perm.share=false
+    --tus.chunkSize 768000 --createUserDir --locale nl --perm.admin=false --perm.execute=false --perm.share=false
 # map van een gebruiker rechtstreeks in het archief (standaard maakt filebrowser users/<NAAM>; daar is geen optie voor)
 TMP=$(sudo -u alain mktemp -d)
 fb config export "$TMP/fb.json"

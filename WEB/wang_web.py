@@ -18,6 +18,7 @@ import argparse
 import asyncio
 import base64
 import hashlib
+import ipaddress
 import json
 import logging
 import os
@@ -252,7 +253,7 @@ async def wie(request):
         raise web.HTTPUnauthorized()
     return web.json_response({"naam": s["naam"], "station": s["station"],
                               "beheerder": gebruikers.is_beheerder(s["naam"]),
-                              "bestanden": bestanden_aan(request)})
+                              "bestanden": await bestanden_aan(request)})
 
 
 # ---- pagina BACKUP (enkel beheerders): instellingen van de USB-backup, toestand, NU BACKUP MAKEN ----
@@ -350,9 +351,70 @@ FB_KOP = "X-Basic2c-Gebruiker"
 FB_BEHEERDER = "beheerder"      # kleine letters: kan nooit een BASIC2C-naam zijn (die zijn in hoofdletters)
 
 
-def bestanden_aan(request):
-    """nginx zet X-Bestanden op 1 als filebrowser geactiveerd is en de bezoeker erbij mag (intern)."""
-    return request.headers.get("X-Bestanden") == "1"
+# Via de externe link (damme-rpi) mag BESTANDEN enkel vanuit de zaak: dan heeft de bezoeker hetzelfde
+# internetadres als deze Pi. De Pi leert dat adres door zelf de externe link te openen (/mijn-adres), dus het
+# volgt vanzelf als de provider het wijzigt. Optioneel in <data_map>/bestanden.json:
+#   {"extern_url": "https://.../BASIC2C", "extra_adressen": ["1.2.3.4"]}      ("extern_url": "" = extern uit)
+BESTANDEN_INSTELLINGEN = os.path.join(gebruikers.config.DATA_MAP, "bestanden.json")
+EXTERN_URL = "https://hs-adcom.giradns.com/BASIC2C"
+ZAAK_VERS, ZAAK_OPNIEUW, ZAAK_OUD = 600, 60, 3600   # seconden: nakijken, sneller bij een onbekend adres, vergeten
+NEP_ADRES = "192.0.2.1"                             # voorbeeldadres: bestaat nergens echt
+ZAAK = {"adres": None, "gelukt": 0.0, "geprobeerd": 0.0}
+ZAAK_SLOT = asyncio.Lock()
+
+
+def _publiek(adres):
+    try:
+        a = ipaddress.ip_address((adres or "").strip())
+    except ValueError:
+        return None
+    return str(a) if a.is_global else None
+
+
+async def zoek_zaakadres(url):
+    """Vraagt via de externe link welk adres damme-rpi van deze Pi ziet. We sturen een vals X-Real-IP mee:
+    krijgen we dat terug, dan zou elke bezoeker zijn adres kunnen vervalsen en blijft BESTANDEN extern dicht."""
+    ZAAK["geprobeerd"] = time.time()
+    try:
+        async with ClientSession(timeout=ClientTimeout(total=8, connect=4)) as c:
+            async with c.get(url.rstrip("/") + "/mijn-adres", allow_redirects=False,
+                             headers={"X-Real-IP": NEP_ADRES, "X-Forwarded-For": NEP_ADRES}) as r:
+                r.raise_for_status()
+                adres = _publiek((await r.json())["adres"])
+    except (ClientError, asyncio.TimeoutError, OSError, ValueError, KeyError, TypeError) as e:
+        log.warning("BESTANDEN extern: internetadres van de zaak niet gevonden: %s", e)
+        return
+    if adres != ZAAK["adres"]:
+        log.info("BESTANDEN extern: internetadres van de zaak is %s", adres or "niet bruikbaar, extern blijft dicht")
+    ZAAK.update(adres=adres, gelukt=time.time())
+
+
+async def vanuit_de_zaak(adres):
+    adres = _publiek(adres)
+    if not adres:
+        return False
+    c = gebruikers.config._lees_veilig(BESTANDEN_INSTELLINGEN)
+    if adres in [_publiek(str(a)) for a in c.get("extra_adressen") or []]:
+        return True
+    url = c.get("extern_url", EXTERN_URL)
+    if not url:
+        return False
+    async with ZAAK_SLOT:
+        wacht = ZAAK_VERS if adres == ZAAK["adres"] else ZAAK_OPNIEUW
+        if time.time() - ZAAK["geprobeerd"] > wacht:
+            await zoek_zaakadres(url)
+        return adres == ZAAK["adres"] and time.time() - ZAAK["gelukt"] < ZAAK_OUD
+
+
+async def bestanden_aan(request):
+    """Mag deze bezoeker bij BESTANDEN? nginx zet X-Bestanden: 1 = eigen netwerk of Tailscale, 0 = via de
+    externe link; ontbreekt de kop, dan is filebrowser hier niet geactiveerd."""
+    kop = request.headers.get("X-Bestanden")
+    return kop == "1" or (kop == "0" and await vanuit_de_zaak(request.headers.get("X-Real-IP")))
+
+
+async def mijn_adres(request):
+    return web.json_response({"adres": request.headers.get("X-Real-IP", "")}, headers={"Cache-Control": "no-store"})
 
 
 def fb_naam(naam):
@@ -372,6 +434,8 @@ async def bestanden_wie(request):
     s = ingelogd(request)
     if not s:
         raise web.HTTPUnauthorized()
+    if not await bestanden_aan(request):
+        raise web.HTTPForbidden()
     naam = fb_naam(s["naam"])
     pad = request.headers.get("X-Bestanden-Pad", "")
     if pad.startswith(FB_PAD + "/api/") and pad != FB_PAD + "/api/login":
@@ -414,7 +478,7 @@ async def bestanden(request):
     s = ingelogd(request)
     if not s:
         raise web.HTTPFound("login")
-    if not bestanden_aan(request):
+    if not await bestanden_aan(request):
         raise web.HTTPForbidden(text="BESTANDEN is hier niet beschikbaar.")
     if not gebruikers.is_beheerder(s["naam"]):
         raise web.HTTPFound("BESTANDEN/files/")
@@ -602,6 +666,7 @@ def maak_app(inactief=240):
     app.router.add_get("/handleiding", handleiding_pagina)
     app.router.add_get("/bestanden", bestanden)
     app.router.add_get("/bestanden-wie", bestanden_wie)
+    app.router.add_get("/mijn-adres", mijn_adres)
     app.router.add_get("/gebruikers", gebruikers_pagina)
     app.router.add_get("/gebruikers/lijst", gebruikers_gegevens)
     app.router.add_post("/gebruikers/bewaren", gebruikers_bewaren)
