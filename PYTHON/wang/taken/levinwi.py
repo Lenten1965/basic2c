@@ -699,7 +699,7 @@ class Levinwi:
                     lbl = "1570"
             elif lbl == "1570":  # btw-nr
                 t.at(12, 12, 15).p(self.s0_txt)
-                n1, i = ingave(t, 12, 13, 12, True, i0=self.s0_txt, y44=1)
+                n1, i = ingave(t, 12, 12, 12, True, i0=self.s0_txt, y44=1)
                 if n1 == -20:
                     lbl = "3360"
                     continue
