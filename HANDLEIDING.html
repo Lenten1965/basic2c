@@ -272,6 +272,29 @@ mark.nu { background: var(--mark-nu); }
 <p>De knop werkt enkel op een PC waar de kassa geïnstalleerd is (eenmalig <code>QR-Betaling\installeer.bat</code>, zie <a href="#qr-installeren">beheer</a>).</p>
 </section>
 
+<section id="mailen" data-trefwoorden="mail, e-mail, mailen, facturen mailen, FCTMAIL1, HULPMENU BOEKHOUDING 23, rekeninguittreksel, Office 365, Outlook, devicelogin, code, koppelen, teststand, 3 MB">
+<h2>E-mails versturen (facturen, uittreksels)</h2>
+<p>Facturen mailen (HULPMENU BOEKHOUDING 23), rekeninguittreksels en de mail bij het afsluiten van het boekjaar gaan:</p>
+<ul>
+<li><b>PC-versie</b>: via Outlook op de PC, met het mailadres van die PC. Kies je <i>MET verzendknop</i>, dan opent het Outlook-venster en verstuur je zelf.</li>
+<li><b>Webversie</b>: via <b>je eigen Office 365-account</b>. De mail vertrekt vanaf jouw adres en staat daarna in je <i>Verzonden items</i>.</li>
+</ul>
+<h3>De eerste keer in de webversie: je account koppelen</h3>
+<ol>
+<li>Begin gewoon te mailen. Onderaan het scherm staat <i>OFFICE 365 KOPPELEN</i> met een code van enkele letters en cijfers.</li>
+<li>Ga in een ander tabblad (of op je gsm) naar <code>https://microsoft.com/devicelogin</code> en geef die code in.</li>
+<li>Meld je aan met <b>je eigen</b> Office 365-account en bevestig.</li>
+<li>Ga terug naar BASIC2C en druk <kbd>Return</kbd>. Staat er <i>NOG NIET AANGEMELD</i>, maak dan eerst het aanmelden af en druk opnieuw <kbd>Return</kbd>. Met <kbd>0</kbd> stop je.</li>
+</ol>
+<p>Dat gebeurt één keer per gebruiker. BASIC2C bewaart geen wachtwoord. De code is 15 minuten geldig.</p>
+<ul>
+<li><i>MET verzendknop</i> kan in de browser geen Outlook-venster tonen: het scherm vraagt <i>MAIL NAAR ... VERSTUREN (1=JA/0=NEE)</i>.</li>
+<li>De bijlagen samen mogen hoogstens <b>3 MB</b> zijn (een factuur is veel kleiner).</li>
+<li><b>Teststand</b>: zolang BASIC2C nog getest wordt, gaat elke mail naar <b>je eigen adres</b>, nooit naar de klant. Zo kun je zonder risico proberen.</li>
+<li><i>Fout bij versturen e-mail</i>: de mail is niet vertrokken en de factuur blijft in de lijst om te mailen. Probeer later opnieuw of meld het aan de beheerder.</li>
+</ul>
+</section>
+
 <section id="problemen" data-trefwoorden="problemen, fout, foutmelding, fouten.log, Python werd niet gevonden, er gebeurt niets, printer verschijnt niet, traag, vastgelopen, slot, bezet">
 <h2>Problemen oplossen</h2>
 <table>
@@ -687,16 +710,30 @@ sudo systemctl restart smbd</code></pre>
 <p>Op elke PC waar met QR-code betaald wordt: eenmalig <code>BASIC2C\QR-Betaling\installeer.bat</code> (geen beheerdersrechten nodig). Dat zet de link <code>bckassa:</code> klaar, zodat de knop KASSA STARTEN in de webversie de Bancontact-kassa op die PC opent. Zie ook <a href="#qr">QR-betaling</a>.</p>
 </section>
 
-<section id="facturen-versturen" data-trefwoorden="PEPPOL, e-factuur, peppol.py, --test, factuurmail, mail, Office 365, Outlook, devicelogin, mail_test, Pingen, post, verkoopsvoorwaarden">
+<section id="facturen-versturen" data-trefwoorden="PEPPOL, e-factuur, peppol.py, --test, factuurmail, mail, Office 365, Entra, app-registratie, Allow public client flows, openbare clientstromen, o365.json, mail_test, mail_via, Outlook, devicelogin, geheim, Pingen, post, verkoopsvoorwaarden">
 <h2>Facturen versturen (PEPPOL en mail) <span class="beheer-label">BEHEERDER</span></h2>
 <ul>
 <li><b>PEPPOL</b>: facturen gaan via <code>BASIC2C\PEPPOL\peppol.py</code>. In BASIC2C altijd met <code>--test</code>: er gaat dus niets echt naar de klant.</li>
-<li><b>Mail op een Windows-pc</b>: via het standaard mailprogramma van het toestel (Outlook), met het mailadres van dat toestel. Zet <code>"mail_via": "o365"</code> in het stationsbestand om ook op de pc via Office 365 te mailen (zie hieronder).</li>
-<li><b>Mail in de webversie (Pi)</b>: via het eigen <b>Office 365-account</b> van de aangemelde gebruiker (Microsoft Graph). De eerste keer dat je mailt, toont het scherm een code: ga naar <code>microsoft.com/devicelogin</code>, geef de code in, meld je aan met je eigen account en druk RETURN. Dat gebeurt één keer per gebruiker; BASIC2C bewaart geen wachtwoord. "Met verzendknop" vraagt in de webversie op het scherm <i>VERSTUREN (1=JA/0=NEE)</i>. Bijlagen samen maximaal 3 MB. Instellen (beheerder): app-registratie "BASIC2C" in Entra (openbare clientstromen aan, gedelegeerde machtigingen Mail.Send, User.Read, offline_access, beheerderstoestemming), dan <code>&lt;data_map&gt;/o365.json</code> met <code>{"client_id": "...", "tenant_id": "..."}</code>. De koppeling per gebruiker staat in <code>&lt;data_map&gt;/geheim/o365/</code> (nooit in git); een bestand daar wissen = opnieuw koppelen.</li>
-<li><b>Teststand</b> (<code>"mail_test"</code>, standaard aan): elke mail gaat naar het eigen adres (Office 365: het adres van je account), nooit naar de klant.</li>
+<li><b>Mail op een Windows-PC</b>: via het standaard mailprogramma (Outlook) van die PC. Met <code>"mail_via": "o365"</code> in het stationsbestand mailt ook die PC via Office 365.</li>
+<li><b>Mail in de webversie</b>: via het eigen Office 365-account van de aangemelde gebruiker (Microsoft Graph, zie <a href="#mailen">E-mails versturen</a>).</li>
 <li><b>Inhoud</b>: onderwerp <i>"e-factuur/creditnota:&lt;nr&gt;-&lt;ddmmjj&gt;"</i>, vaste tekst met een link naar de algemene verkoopsvoorwaarden, bijlage <code>F&lt;nr&gt;.pdf</code> (en <code>.xml</code>).</li>
 <li><b>Per post</b> (Pingen): voorbereid in <code>BASIC2C\PINGEN</code>, nog niet in gebruik.</li>
 </ul>
+<h3>Office 365 instellen (eenmalig, Microsoft 365-beheerder)</h3>
+<ol>
+<li>Ga naar <code>https://entra.microsoft.com</code> en meld je aan als beheerder.</li>
+<li><b>Identiteit &gt; Toepassingen &gt; App-registraties &gt; Nieuwe registratie</b>. Naam <code>BASIC2C</code>, <i>Alleen accounts in deze organisatiemap</i>, omleidings-URI leeg, <b>Registreren</b>.</li>
+<li>Noteer op de overzichtspagina de <b>Toepassings-id (client)</b> en de <b>Map-id (tenant)</b>. Dat zijn geen geheimen. De object-id is niet nodig.</li>
+<li><b>Authentication (Preview)</b> &gt; tabblad <b>Settings</b>: zet <b>Allow public client flows</b> op <b>Enabled</b> en klik <b>Save</b>. (Ander scherm? Via <b>Manifest</b>: <code>isFallbackPublicClient</code> op <code>true</code>.)</li>
+<li><b>API-machtigingen &gt; Een machtiging toevoegen &gt; Microsoft Graph &gt; Gedelegeerde machtigingen</b>: <code>Mail.Send</code>, <code>User.Read</code> en <code>offline_access</code>. Klik daarna <b>Beheerderstoestemming verlenen</b>.</li>
+<li>Geen clientgeheim of certificaat aanmaken.</li>
+<li>Zet beide ID's in <code>o365.json</code> in de datamap: <code>{"client_id": "&lt;toepassings-id&gt;", "tenant_id": "&lt;map-id&gt;"}</code>.
+  Op de Pi is dat <code>/opt/basic2c/PYTHON/o365.json</code> (vanop de PC: <code>B:\PYTHON\o365.json</code>), op een PC <code>BASIC2C\PYTHON\o365.json</code>. Het bestand komt nooit in git.</li>
+</ol>
+<p>De koppeling van elke gebruiker staat in <code>&lt;datamap&gt;/geheim/o365/&lt;gebruiker&gt;.json</code> (enkel het vernieuwingstoken, leesbaar voor het programma alleen, nooit in git). Dat bestand wissen = de gebruiker koppelt opnieuw, bv. na een nieuw wachtwoord of als een verkeerd account gekoppeld werd. Een gebruiker die uit dienst gaat: zijn account in Microsoft 365 blokkeren volstaat, de koppeling werkt dan niet meer.</p>
+<h3>Teststand uitzetten (pas als BASIC2C echt in gebruik gaat)</h3>
+<p>Zolang <code>"mail_test"</code> aan staat (standaard), gaat elke mail naar het eigen adres: in de webversie het adres van het Office 365-account, op een PC het adres dat de eerste keer gevraagd wordt. Uitzetten gebeurt per station, in het stationsbestand: <code>"mail_test": false</code> (en voor PEPPOL <code>"peppol_test": false</code>).
+Stationsbestanden: <code>PYTHON\stations\&lt;naam van de PC&gt;.json</code>, voor de webversie <code>stations/WEB-&lt;NAAM&gt;.json</code> per gebruiker (op de Pi in <code>/opt/basic2c/PYTHON/stations/</code>).</p>
 </section>
 
 <section id="mappen" data-trefwoorden="mappen, mapstructuur, PYTHON, RUNTIME, WANGPRINT, BACKUP, EXPORT, SERVER2012, SRC, CAT, PDF, OUD, WEB, werkkopie, uitvoer, cache, te weinig plaats, ruimte">
@@ -737,6 +774,7 @@ sudo systemctl restart smbd</code></pre>
 <ul>
 <li>Alle afdrukken naar PDF (teststand) in plaats van naar de printers.</li>
 <li>PEPPOL altijd met <code>--test</code>.</li>
+<li>Mail in teststand (<code>mail_test</code>): elke mail naar het eigen adres, niet naar de klant (zie <a href="#facturen-versturen">Facturen versturen</a>).</li>
 <li>Bij elke actualisatie gaat de werkkopie naar <code>OUD</code>.</li>
 <li>Gegevens komen uit kopieën van global5, niet uit een eigen databank.</li>
 </ul>
