@@ -659,7 +659,7 @@ curl -sI http://100.x.x.x:8000/BASIC2C/login | head -1</code></pre>
 <table>
 <tr><th>Wat je ziet</th><th>Wat te doen</th></tr>
 <tr><td>502 bij /BESTANDEN/</td><td><code>journalctl -u filebrowser -n 50</code></td></tr>
-<tr><td>De knop BESTANDEN ontbreekt</td><td>Meld af en opnieuw aan. Via de externe link is hij altijd verborgen. Blijft hij weg, voer dan <code>sudo /opt/basic2c/WEB/pi/bestanden_activeren.sh</code> uit.</td></tr>
+<tr><td>De knop BESTANDEN ontbreekt</td><td>Kijk eerst naar het adres in de browser. Via de externe link (hs-adcom.giradns.com) is hij altijd verborgen: gebruik <code>http://ADRES:8000/BASIC2C/</code> en meld je daar aan. Blijft hij weg, voer dan <code>sudo /opt/basic2c/WEB/pi/bestanden_activeren.sh</code> uit.</td></tr>
 <tr><td>404 Not Found van nginx</td><td>Stap 6 is niet volledig uitgevoerd: plak dat blok opnieuw.</td></tr>
 <tr><td>403 bij /BESTANDEN/</td><td>Gebruik het IP-adres in plaats van de naam. Op de Pi 5 zelf is 403 normaal.</td></tr>
 <tr><td>Windows weigert het juiste wachtwoord (fout 86)</td><td>Voer op de Pi 5 de twee regels hieronder uit (zelfde oplossing als op dhollander).</td></tr>
