@@ -687,11 +687,14 @@ sudo systemctl restart smbd</code></pre>
 <p>Op elke PC waar met QR-code betaald wordt: eenmalig <code>BASIC2C\QR-Betaling\installeer.bat</code> (geen beheerdersrechten nodig). Dat zet de link <code>bckassa:</code> klaar, zodat de knop KASSA STARTEN in de webversie de Bancontact-kassa op die PC opent. Zie ook <a href="#qr">QR-betaling</a>.</p>
 </section>
 
-<section id="facturen-versturen" data-trefwoorden="PEPPOL, e-factuur, peppol.py, --test, factuurmail, mail, Pingen, post, verkoopsvoorwaarden">
+<section id="facturen-versturen" data-trefwoorden="PEPPOL, e-factuur, peppol.py, --test, factuurmail, mail, Office 365, Outlook, devicelogin, mail_test, Pingen, post, verkoopsvoorwaarden">
 <h2>Facturen versturen (PEPPOL en mail) <span class="beheer-label">BEHEERDER</span></h2>
 <ul>
 <li><b>PEPPOL</b>: facturen gaan via <code>BASIC2C\PEPPOL\peppol.py</code>. In BASIC2C altijd met <code>--test</code>: er gaat dus niets echt naar de klant.</li>
-<li><b>Mail</b>: via het standaard mailprogramma van het toestel, met het mailadres van dat toestel. Onderwerp <i>"e-factuur/creditnota:&lt;nr&gt;-&lt;ddmmjj&gt;"</i>, vaste tekst met een link naar de algemene verkoopsvoorwaarden, bijlage <code>F&lt;nr&gt;.pdf</code> (en <code>.xml</code>).</li>
+<li><b>Mail op een Windows-pc</b>: via het standaard mailprogramma van het toestel (Outlook), met het mailadres van dat toestel. Zet <code>"mail_via": "o365"</code> in het stationsbestand om ook op de pc via Office 365 te mailen (zie hieronder).</li>
+<li><b>Mail in de webversie (Pi)</b>: via het eigen <b>Office 365-account</b> van de aangemelde gebruiker (Microsoft Graph). De eerste keer dat je mailt, toont het scherm een code: ga naar <code>microsoft.com/devicelogin</code>, geef de code in, meld je aan met je eigen account en druk RETURN. Dat gebeurt één keer per gebruiker; BASIC2C bewaart geen wachtwoord. "Met verzendknop" vraagt in de webversie op het scherm <i>VERSTUREN (1=JA/0=NEE)</i>. Bijlagen samen maximaal 3 MB. Instellen (beheerder): app-registratie "BASIC2C" in Entra (openbare clientstromen aan, gedelegeerde machtigingen Mail.Send, User.Read, offline_access, beheerderstoestemming), dan <code>&lt;data_map&gt;/o365.json</code> met <code>{"client_id": "...", "tenant_id": "..."}</code>. De koppeling per gebruiker staat in <code>&lt;data_map&gt;/geheim/o365/</code> (nooit in git); een bestand daar wissen = opnieuw koppelen.</li>
+<li><b>Teststand</b> (<code>"mail_test"</code>, standaard aan): elke mail gaat naar het eigen adres (Office 365: het adres van je account), nooit naar de klant.</li>
+<li><b>Inhoud</b>: onderwerp <i>"e-factuur/creditnota:&lt;nr&gt;-&lt;ddmmjj&gt;"</i>, vaste tekst met een link naar de algemene verkoopsvoorwaarden, bijlage <code>F&lt;nr&gt;.pdf</code> (en <code>.xml</code>).</li>
 <li><b>Per post</b> (Pingen): voorbereid in <code>BASIC2C\PINGEN</code>, nog niet in gebruik.</li>
 </ul>
 </section>

@@ -124,7 +124,7 @@ class Aanmail(Fctmail1):
         self.ds = "1" if self.sw1 == 1 else "2"
         if not self.openen():
             return False
-        if config.station().get("mail_test", True) and not config.station().get("mail_eigen_adres"):
+        if config.station().get("mail_test", True) and not config.station().get("mail_eigen_adres") and not mail.via_o365():
             self.eigen_adres()
         self.mailen()
         return False
@@ -274,7 +274,7 @@ class Aanmail(Fctmail1):
                  "Zie hierbij de link naar onze Algemene Verkoopsvoorwaarden:\r\n\r\n"
                  "https://dhollander.be/algemene-verkoopsvoorwaarden")
         try:
-            mail.verstuur(aan, "Rekeninguittreksel van: " + m0, tekst, [nfk], tonen=self.ds == "1")
+            mail.verstuur(aan, "Rekeninguittreksel van: " + m0, tekst, [nfk], tonen=self.ds == "1", t=self.t)
         except mail.MailFout:
             t.at(20, 0, 79).p("Fout bij versturen e-mail (DRUK RETURN): ")
             t.invoer(None, 4)

@@ -185,7 +185,7 @@ class Fctmail1:
         self.pp2 = "--pdf" if sw6 == 1 else " "
         if not self.openen():
             return False
-        if config.station().get("mail_test", True) and not config.station().get("mail_eigen_adres"):
+        if config.station().get("mail_test", True) and not config.station().get("mail_eigen_adres") and not mail.via_o365():
             self.eigen_adres()
         self.mailen()
         return False
@@ -377,7 +377,7 @@ class Fctmail1:
                  "https://dhollander.be/algemene-verkoopsvoorwaarden")
         try:
             mail.verstuur(aan, "e-factuur/creditnota:" + m0, tekst, [fn, xml_doel if xml else None],
-                          tonen=self.ds == "1")
+                          tonen=self.ds == "1", t=self.t)
         except mail.MailFout:
             t.at(20, 0, 79).p("Fout bij versturen e-mail (DRUK RETURN): ")
             t.invoer(None, 4)

@@ -58,7 +58,7 @@ class TerminalSessie:
         self.klaar = False
 
     async def start(self):
-        env = dict(os.environ, WANG_STATION=self.station, PYTHONIOENCODING="utf-8")
+        env = dict(os.environ, WANG_STATION=self.station, WANG_GEBRUIKER=self.naam, PYTHONIOENCODING="utf-8")
         self.proc = await asyncio.create_subprocess_exec(
             sys.executable, os.path.join(HIER, "terminal_proces.py"),
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, env=env, limit=2 ** 22)
