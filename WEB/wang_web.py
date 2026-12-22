@@ -27,7 +27,7 @@ import ssl
 import sys
 import time
 
-from aiohttp import WSMsgType, web
+from aiohttp import ClientError, ClientSession, ClientTimeout, WSMsgType, web
 
 import gebruikers
 
@@ -245,7 +245,8 @@ async def wie(request):
     if not s:
         raise web.HTTPUnauthorized()
     return web.json_response({"naam": s["naam"], "station": s["station"],
-                              "beheerder": gebruikers.is_beheerder(s["naam"])})
+                              "beheerder": gebruikers.is_beheerder(s["naam"]),
+                              "bestanden": bestanden_aan(request)})
 
 
 # ---- pagina BACKUP (enkel beheerders): instellingen van de USB-backup, toestand, NU BACKUP MAKEN ----
@@ -329,6 +330,75 @@ async def handleiding_pagina(request):
            "frame-ancestors 'none'")
     return web.Response(text=html, content_type="text/html", charset="utf-8",
                         headers={"Content-Security-Policy": csp, "Cache-Control": "no-cache"})
+
+
+# ---- knop BESTANDEN: filebrowser met de aanmelding van BASIC2C (pi/bestanden_activeren.sh) ----
+# nginx vraagt bij elk verzoek aan /bestanden-wie wie er aangemeld is en geeft die naam door aan filebrowser
+# (auth.method=proxy). Geen tweede wachtwoord, en wie nonactief wordt of afmeldt, is er meteen uit.
+# Gewone gebruikers: filebrowser maakt hun map <archief>/<NAAM> en toont enkel die. Beheerders delen een
+# filebrowser-gebruiker die het hele archief ziet; de knop opent hun eigen map.
+
+FB_PAD = "/BASIC2C/BESTANDEN"     # baseURL van filebrowser
+FB_ADRES = "http://127.0.0.1:8081" + FB_PAD
+FB_KOP = "X-Basic2c-Gebruiker"
+FB_BEHEERDER = "beheerder"      # kleine letters: kan nooit een BASIC2C-naam zijn (die zijn in hoofdletters)
+
+
+def bestanden_aan(request):
+    """nginx zet X-Bestanden op 1 als filebrowser geactiveerd is en de bezoeker erbij mag (intern)."""
+    return request.headers.get("X-Bestanden") == "1"
+
+
+def fb_naam(naam):
+    return FB_BEHEERDER if gebruikers.is_beheerder(naam) else gebruikers.normaal(naam)
+
+
+def _token_naam(token):
+    """De gebruiker in een token van filebrowser; de handtekening kijkt filebrowser zelf na."""
+    try:
+        deel = token.split(".")[1]
+        return json.loads(base64.urlsafe_b64decode(deel + "=" * (-len(deel) % 4)))["user"]["username"]
+    except (IndexError, KeyError, TypeError, ValueError):
+        return None
+
+
+async def bestanden_wie(request):
+    s = ingelogd(request)
+    if not s:
+        raise web.HTTPUnauthorized()
+    naam = fb_naam(s["naam"])
+    pad = request.headers.get("X-Bestanden-Pad", "")
+    if pad.startswith(FB_PAD + "/api/") and pad != FB_PAD + "/api/login":
+        # een tabblad dat nog openstaat van een vorige gebruiker van deze browser: weigeren
+        for token in (request.headers.get("X-Auth"), request.cookies.get("auth")):
+            if token and _token_naam(token) != naam:
+                raise web.HTTPUnauthorized()
+    return web.Response(status=204, headers={FB_KOP: naam})
+
+
+async def bestanden(request):
+    s = ingelogd(request)
+    if not s:
+        raise web.HTTPFound("login")
+    if not bestanden_aan(request):
+        raise web.HTTPForbidden(text="BESTANDEN is hier niet beschikbaar.")
+    if not gebruikers.is_beheerder(s["naam"]):
+        raise web.HTTPFound("BESTANDEN/files/")
+    eigen = gebruikers.normaal(s["naam"])
+    try:
+        async with ClientSession(timeout=ClientTimeout(total=10)) as c:
+            async with c.post(FB_ADRES + "/api/login", headers={FB_KOP: FB_BEHEERDER}) as r:
+                r.raise_for_status()
+                kop = {"X-Auth": await r.text(), FB_KOP: FB_BEHEERDER}
+            async with c.get(f"{FB_ADRES}/api/resources/{eigen}/", headers=kop) as r:
+                bestaat = r.status == 200
+            if not bestaat:
+                async with c.post(f"{FB_ADRES}/api/resources/{eigen}/", headers=kop) as r:
+                    r.raise_for_status()
+    except (ClientError, asyncio.TimeoutError) as e:
+        log.warning("BESTANDEN: filebrowser antwoordt niet goed: %s", e)
+        raise web.HTTPBadGateway(text="filebrowser antwoordt niet. Vraag de beheerder.")
+    raise web.HTTPFound(f"BESTANDEN/files/{eigen}/")
 
 
 # ---- pagina GEBRUIKERS (enkel beheerders): toevoegen, wijzigen, actief/nonactief, verwijderen ----
@@ -496,6 +566,8 @@ def maak_app(inactief=240):
     app.router.add_get("/backup/gegevens", backup_gegevens)
     app.router.add_post("/backup/bewaren", backup_bewaren)
     app.router.add_get("/handleiding", handleiding_pagina)
+    app.router.add_get("/bestanden", bestanden)
+    app.router.add_get("/bestanden-wie", bestanden_wie)
     app.router.add_get("/gebruikers", gebruikers_pagina)
     app.router.add_get("/gebruikers/lijst", gebruikers_gegevens)
     app.router.add_post("/gebruikers/bewaren", gebruikers_bewaren)

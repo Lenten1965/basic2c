@@ -10,13 +10,13 @@ Na deze stappen werkt het zo:
 | binnen het netwerk | `http://<ip-van-de-pi>:8000/BASIC2C/` | rechtstreeks, http |
 | onderweg, met Tailscale | `http://dhollander:8000/BASIC2C/` | via Tailscale (versleuteld, niets open in de router) |
 | buiten het netwerk | `https://hs-adcom.giradns.com/BASIC2C/` | damme-rpi (https, site `default`) → Tailscale → dhollander, stap 8 |
-| bestanden beheren (intern) | `http://<ip-van-de-pi>:8000/BESTANDEN/` | filebrowser |
+| bestanden beheren (intern) | `http://<ip-van-de-pi>:8000/BASIC2C/BESTANDEN/` | filebrowser |
 | Windows-share (intern) | `\\<ip-van-de-pi>\basic2c` | Samba |
 
 ```
 extern: browser ──https :443──> damme-rpi (nginx 'default') ──Tailscale──┐
 intern: browser ──http  :8000──────────────────────────────────────────┴─> dhollander: nginx basic2c-site ──/BASIC2C/──> wang_web.py (127.0.0.1:8080)
-                                                                    └─/BESTANDEN/─> filebrowser (127.0.0.1:8081, enkel intern)
+                                                                    └─/BASIC2C/BESTANDEN/─> filebrowser (127.0.0.1:8081, enkel intern)
 ```
 Alleen nginx (poort 8000) en Samba zijn bereikbaar in het netwerk. De webterminal en filebrowser luisteren
 alleen op dhollander zelf.
@@ -136,17 +136,12 @@ Als poort 8000 op dhollander al in gebruik is, kies je een ander nummer in `ngin
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/filebrowser/get/master/get.sh | sudo bash
-DB=/opt/basic2c/.filebrowser.db
-sudo -u wang filebrowser -d $DB config init
-sudo -u wang filebrowser -d $DB config set --address 127.0.0.1 --port 8081 \
-     --root /opt/basic2c --baseurl /BESTANDEN
-sudo -u wang filebrowser -d $DB users add alain 'EEN-LANG-WACHTWOORD' --perm.admin
-sudo cp /opt/basic2c/WEB/pi/filebrowser.service /etc/systemd/system/
-sudo systemctl daemon-reload && sudo systemctl enable --now filebrowser
+sudo /opt/basic2c/WEB/pi/bestanden_activeren.sh
 ```
-Kies een wachtwoord van minstens 12 tekens. Daarna werkt `http://10.0.1.148:8000/BESTANDEN/`.
-filebrowser kan alles in `/opt/basic2c` wijzigen of wissen. Laat het dus **alleen intern en via Tailscale** werken
-en stuur het nooit door naar buiten. nginx laat `/BESTANDEN/` alleen toe vanaf het LAN en Tailscale, niet via de externe https-link (stap 8).
+Daarna staat in de webversie de knop **BESTANDEN**. Iedereen gebruikt zijn aanmelding van BASIC2C, zonder tweede
+wachtwoord, en ziet enkel zijn eigen map `/home/alain/Documents/<NAAM>`. Beheerders zien het hele archief.
+De knop werkt **alleen intern en via Tailscale**: via de externe https-link (stap 8) is hij verborgen en geweigerd.
+filebrowser krijgt sinds 1 september 2026 geen veiligheidsupdates meer.
 
 ## 7. De webterminal
 
@@ -203,8 +198,8 @@ Opmerkingen:
 * Het verkeer van damme-rpi naar dhollander loopt via Tailscale en is dus versleuteld, ook al staat er `http://`.
 * Het echte IP-adres van wie inlogt: damme-rpi geeft het door in `X-Real-IP`. De basic2c-site op dhollander
   vertrouwt dat alleen van Tailscale-adressen (`set_real_ip_from 100.64.0.0/10`). Zo werkt de blokkering na
-  foute aanmeldingen per echte bezoeker, en blijft `/BESTANDEN/` voor externe bezoekers geweigerd.
-* Alleen `/BASIC2C/` gaat naar buiten. filebrowser (`/BESTANDEN/`) blijft intern.
+  foute aanmeldingen per echte bezoeker, en blijft `/BASIC2C/BESTANDEN/` voor externe bezoekers geweigerd.
+* Alleen `/BASIC2C/` gaat naar buiten. filebrowser (`/BASIC2C/BESTANDEN/`) blijft intern.
 * Als je in `default` al een `map ... $connection_upgrade` hebt, mag die blijven: `$basic2c_connection` botst er niet mee.
 * 502 Bad Gateway op de externe link, terwijl het intern wel werkt? Test dan op damme-rpi met
   `curl -I http://100.101.102.103:8000/BASIC2C/login`. Gaat dat niet, dan staat er een firewall op dhollander,
