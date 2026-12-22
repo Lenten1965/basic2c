@@ -421,7 +421,7 @@ sudo bash /mnt/INSTALLEER.sh</code></pre></li>
 <p>De volledige uitleg staat op de stick in <code>HERSTELLEN.txt</code>, en in <code>BASIC2C\WEB\pi\usbbackup\HERSTELLEN.txt</code>.</p>
 </section>
 
-<section id="reserve-pi" data-trefwoorden="reserve-Pi, Pi 5, dhollander2, archief, archiefmap, Documents, filebrowser, BESTANDEN, nginx, Samba, share, smbpasswd, Tailscale, crash">
+<section id="reserve-pi" data-trefwoorden="reserve-Pi, Pi 5, dhollander2, archief, archiefmap, Documents, filebrowser, BESTANDEN, nginx, Samba, share, smbpasswd, Tailscale, crash, damme, damme-rpi, proxy_pass, externe link, 502, 504">
 <h2>Reserve-Pi klaarzetten (Pi 5) <span class="beheer-label">BEHEERDER</span></h2>
 <p>Een tweede Pi die klaarstaat voor als dhollander stukgaat. Na deze stappen draaien nginx, filebrowser en Samba, met <code>/home/alain/Documents</code> als archief. Stap 9 zet er BASIC2C op. Is dhollander gecrasht, ga dan meteen naar <a href="#reserve-crash">De Pi 5 neemt over</a>.</p>
 <p>Nodig: een Pi 5 met Raspberry Pi OS (Trixie, 64-bit), de gebruiker <code>alain</code> en een netwerkkabel. Meld aan als <code>alain</code>, plak één blok per keer en wacht tot het klaar is.</p>
@@ -559,20 +559,49 @@ sudo smbpasswd -a wang</code></pre></li>
 
 <h3 id="reserve-crash">Dhollander is gecrasht: de Pi 5 neemt over</h3>
 <ol class="stappen">
-<li>Zet dhollander uit en trek de stroom en de netwerkkabel uit. Hij mag niet meer aangaan zolang de Pi 5 zijn plaats inneemt.</li>
-<li>Steek de stick in de Pi 5. Meld aan met een scherm en toetsenbord of via het gewone netwerkadres, niet via Tailscale. Typ:
+<li>Trek bij <b>dhollander</b> de stroom en de netwerkkabel uit. Hij mag niet meer aangaan zolang de Pi 5 zijn plaats inneemt. Wis zijn SSD niet: daarop kan nog werk staan van na de laatste backup.</li>
+<li>Steek de backupstick in de <b>Pi 5</b>. Meld aan met een scherm en toetsenbord of via het gewone netwerkadres, niet via Tailscale. Typ:
 <pre><code>sudo umount LABEL=BASIC2C-USB 2&gt;/dev/null
 sudo mount -o ro LABEL=BASIC2C-USB /mnt
-sudo bash /mnt/INSTALLEER.sh</code></pre></li>
-<li>Antwoord nu <b>twee keer J</b> en wacht op <code>KLAAR</code>. Dan:
-<pre><code>sudo systemctl stop basic2c-usbbackup.timer
-sudo umount /mnt</code></pre></li>
-<li>Trek de stick uit en leg hem opzij.</li>
-<li>Geef de Pi 5 in de router het adres 10.0.1.148 (de reservatie van dhollander eerst verwijderen) en herstart hem met <code>sudo reboot</code>.</li>
-<li>Kijk na: <code>http://10.0.1.148:8000/BASIC2C/</code>, <code>https://hs-adcom.giradns.com/BASIC2C/</code> en <code>\\10.0.1.148\basic2c</code>.</li>
-<li>Geef opnieuw in wat na de laatste backup ingegeven was.</li>
-<li>Is alles in orde, steek dan een backupstick in de Pi 5: de backups lopen vanzelf verder. Gebruik liefst een tweede stick en bewaar de herstelstick tot de eerste nieuwe backup gelukt is.</li>
+cat /mnt/LAATSTE_BACKUP.txt
+sudo bash /mnt/INSTALLEER.sh</code></pre>
+Antwoord nu <b>twee keer J</b> (hostnaam en Tailscale) en wacht op <code>KLAAR: de webversie draait.</code></li>
+<li>Met de stick er nog in:
+<pre><code>sudo systemctl disable --now basic2c-usbbackup.timer
+sudo umount /mnt
+sudo systemctl start filebrowser</code></pre>
+Trek de stick uit en leg hem weg. <b>Steek hem niet terug in de Pi 5</b>: het is je enige backup.</li>
+<li>Samba. Kies voor wang het wachtwoord van dhollander:
+<pre><code>sudo smbpasswd -a wang
+grep -q 'ntlm auth' /etc/samba/smb.conf || sudo sed -i '/^\[global\]/a\   ntlm auth = ntlmv1-permitted' /etc/samba/smb.conf
+sudo systemctl restart smbd</code></pre></li>
+<li>Test de externe link: <code>https://hs-adcom.giradns.com/BASIC2C/</code>. Die werkt al zonder netwerkkabel. Werkt ze niet, zie dan <a href="#reserve-damme">nginx op damme-rpi</a>.</li>
+<li>Neem het adres van dhollander over. Vraag het nummer van de netwerkkaart op:
+<pre><code>cat /sys/class/net/eth0/address</code></pre>
+Verwijder in de router de reservatie van 10.0.1.148 voor dhollander en maak ze opnieuw voor dit nummer. Steek <b>daarna pas</b> de netwerkkabel in de Pi 5. <code>hostname -I</code> moet dan 10.0.1.148 tonen.</li>
+<li>Test vanaf een PC: <code>http://10.0.1.148:8000/BASIC2C/</code>, <code>\\10.0.1.148\basic2c</code> en <code>\\10.0.1.148\archief</code>.</li>
+<li>Geef opnieuw in wat na de datum van <code>LAATSTE_BACKUP.txt</code> gebeurde.</li>
+<li>Zet de backups weer aan met een <b>tweede stick</b> van minstens 64 GB (die wordt gewist):
+<pre><code>sudo basic2c-usbbackup --voorbereiden
+sudo basic2c-usbbackup --nu
+sudo systemctl enable --now basic2c-usbbackup.timer</code></pre>
+Bewaar de herstelstick tot daar <code>GELUKT</code> staat.</li>
 </ol>
+
+<h3 id="reserve-damme">Moet er iets wijzigen in nginx op damme-rpi?</h3>
+<p><b>Normaal niet.</b> damme-rpi stuurt de externe link door naar het Tailscale-adres van dhollander (100.x.x.x). Antwoordde je J bij Tailscale, dan heeft de Pi 5 datzelfde adres overgenomen. Vergelijk de twee adressen:</p>
+<table>
+<tr><th>Waar</th><th>Opdracht</th></tr>
+<tr><td>Op de Pi 5</td><td><code>tailscale ip -4</code></td></tr>
+<tr><td>Op damme-rpi</td><td><code>grep -rn proxy_pass /etc/nginx/sites-enabled/</code></td></tr>
+</table>
+<p>Zijn ze gelijk, laat damme-rpi dan ongemoeid. Zijn ze verschillend (bv. omdat je N antwoordde), pas dan op <b>damme-rpi</b> het adres aan:</p>
+<pre><code>sudo cp /etc/nginx/sites-available/default ~/nginx-default.bak
+sudo nano /etc/nginx/sites-available/default</code></pre>
+<p>Zoek het blok <code>location /BASIC2C/</code> en zet het nieuwe adres in de regel <code>proxy_pass http://100.x.x.x:8000;</code>. Laat <code>:8000</code> staan en zet er geen schuine streep achter. Dan:</p>
+<pre><code>sudo nginx -t &amp;&amp; sudo systemctl reload nginx
+curl -sI http://100.x.x.x:8000/BASIC2C/login | head -1</code></pre>
+<p>De laatste regel moet <code>200</code> tonen. Fout 502 of 504 op de externe link betekent dat damme-rpi de Pi niet bereikt: kijk na of de Pi aanstaat en of Tailscale verbonden is (<code>tailscale status</code>).</p>
 
 <h3 id="reserve-problemen">Als iets niet werkt</h3>
 <table>
