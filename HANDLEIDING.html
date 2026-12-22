@@ -410,6 +410,7 @@ sudo basic2c-gebruikers lijst</code></pre>
 
 <section id="pi-herstellen" data-trefwoorden="Pi stuk, herstellen, nieuwe Pi, Raspberry Pi OS, Trixie, INSTALLEER.sh, HERSTELLEN.txt, mount">
 <h2>Als de Pi stuk is <span class="beheer-label">BEHEERDER</span></h2>
+<p>Staat de reserve-Pi klaar? Volg dan <a href="#reserve-crash">De Pi 5 neemt over</a>, dat gaat sneller. De stappen hieronder zijn voor een nieuwe, lege Pi.</p>
 <ol class="stappen">
 <li>Neem een nieuwe Raspberry Pi (4 of 5, minstens 4 GB) met Raspberry Pi OS (Trixie, 64-bit), hostnaam DHOLLANDER, je gebruiker <code>alain</code> en SSH aan.</li>
 <li>Steek de backup-stick erin en typ:
@@ -422,7 +423,7 @@ sudo bash /mnt/INSTALLEER.sh</code></pre></li>
 
 <section id="reserve-pi" data-trefwoorden="reserve-Pi, Pi 5, dhollander2, archief, archiefmap, Documents, filebrowser, BESTANDEN, nginx, Samba, share, smbpasswd, Tailscale, crash">
 <h2>Reserve-Pi klaarzetten (Pi 5) <span class="beheer-label">BEHEERDER</span></h2>
-<p>Een tweede Pi die klaarstaat voor als dhollander stukgaat. Na deze stappen draaien nginx, filebrowser en Samba, met <code>/home/alain/Documents</code> als archief. BASIC2C zelf zit hier nog niet in: dat volgt later.</p>
+<p>Een tweede Pi die klaarstaat voor als dhollander stukgaat. Na deze stappen draaien nginx, filebrowser en Samba, met <code>/home/alain/Documents</code> als archief. Stap 9 zet er BASIC2C op. Is dhollander gecrasht, ga dan meteen naar <a href="#reserve-crash">De Pi 5 neemt over</a>.</p>
 <p>Nodig: een Pi 5 met Raspberry Pi OS (Trixie, 64-bit), de gebruiker <code>alain</code> en een netwerkkabel. Meld aan als <code>alain</code>, plak één blok per keer en wacht tot het klaar is.</p>
 
 <h3 id="reserve-nakijken">Stap 1: nakijken</h3>
@@ -533,6 +534,46 @@ sudo tailscale up --ssh</code></pre>
 <li>Herstart de Pi 5 en probeer de eerste twee opnieuw.</li>
 </ul>
 
+<h3 id="reserve-basic2c">Stap 9: BASIC2C installeren vanaf de stick</h3>
+<ol class="stappen">
+<li>Op <b>dhollander</b>: verse backup maken. Wacht op <code>GELUKT</code> en trek dan de stick uit.
+<pre><code>sudo basic2c-usbbackup --nu</code></pre></li>
+<li>Stick in de <b>Pi 5</b>, alleen-lezen koppelen. Er moet minstens 60 GB vrij zijn en de datum van vandaag moet er staan.
+<pre><code>df -h /
+sudo umount LABEL=BASIC2C-USB 2&gt;/dev/null
+sudo mount -o ro LABEL=BASIC2C-USB /mnt
+cat /mnt/LAATSTE_BACKUP.txt</code></pre></li>
+<li>Installeren. Antwoord <b>twee keer N</b> (hostnaam en Tailscale), want dhollander draait nog. Wacht op <code>KLAAR: de webversie draait.</code>
+<pre><code>sudo bash /mnt/INSTALLEER.sh</code></pre></li>
+<li>Met de stick er nog in. Kies voor wang hetzelfde Samba-wachtwoord als op dhollander.
+<pre><code>sudo systemctl disable --now basic2c-usbbackup.timer
+sudo umount /mnt
+sudo systemctl start filebrowser
+sudo smbpasswd -a wang</code></pre></li>
+<li>Trek de stick uit en steek hem vóór 20:00 terug in dhollander.</li>
+<li>Test <code>http://IP-PI5:8000/BASIC2C/</code>: aanmelden en een klant opzoeken, maar geen bons ingeven. Leg de webversie daarna stil, zodat niemand er per ongeluk op werkt:
+<pre><code>sudo systemctl disable --now basic2c-web</code></pre></li>
+</ol>
+<div class="let">Sla de regel met <code>basic2c-usbbackup.timer</code> niet over: anders overschrijft de Pi 5 de backup van dhollander op de stick.</div>
+<p>Herhaal stap 9 liefst elke maand. Enkel wat veranderde, wordt dan gekopieerd.</p>
+
+<h3 id="reserve-crash">Dhollander is gecrasht: de Pi 5 neemt over</h3>
+<ol class="stappen">
+<li>Zet dhollander uit en trek de stroom en de netwerkkabel uit. Hij mag niet meer aangaan zolang de Pi 5 zijn plaats inneemt.</li>
+<li>Steek de stick in de Pi 5. Meld aan met een scherm en toetsenbord of via het gewone netwerkadres, niet via Tailscale. Typ:
+<pre><code>sudo umount LABEL=BASIC2C-USB 2&gt;/dev/null
+sudo mount -o ro LABEL=BASIC2C-USB /mnt
+sudo bash /mnt/INSTALLEER.sh</code></pre></li>
+<li>Antwoord nu <b>twee keer J</b> en wacht op <code>KLAAR</code>. Dan:
+<pre><code>sudo systemctl stop basic2c-usbbackup.timer
+sudo umount /mnt</code></pre></li>
+<li>Trek de stick uit en leg hem opzij.</li>
+<li>Geef de Pi 5 in de router het adres 10.0.1.148 (de reservatie van dhollander eerst verwijderen) en herstart hem met <code>sudo reboot</code>.</li>
+<li>Kijk na: <code>http://10.0.1.148:8000/BASIC2C/</code>, <code>https://hs-adcom.giradns.com/BASIC2C/</code> en <code>\\10.0.1.148\basic2c</code>.</li>
+<li>Geef opnieuw in wat na de laatste backup ingegeven was.</li>
+<li>Is alles in orde, steek dan een backupstick in de Pi 5: de backups lopen vanzelf verder. Gebruik liefst een tweede stick en bewaar de herstelstick tot de eerste nieuwe backup gelukt is.</li>
+</ol>
+
 <h3 id="reserve-problemen">Als iets niet werkt</h3>
 <table>
 <tr><th>Wat je ziet</th><th>Wat te doen</th></tr>
@@ -544,7 +585,6 @@ sudo tailscale up --ssh</code></pre>
 <pre><code>sudo sed -i '/^\[global\]/a\   ntlm auth = ntlmv1-permitted' /etc/samba/smb.conf
 sudo systemctl restart smbd</code></pre>
 <div class="let">Van dit archief is er nog geen backup: de USB-backup van dhollander neemt enkel BASIC2C mee. Gebruik filebrowser enkel intern of via Tailscale, want het krijgt sinds 1 september 2026 geen veiligheidsupdates meer.</div>
-<p>Is dhollander nu al stuk? Zie <a href="#pi-herstellen">Als de Pi stuk is</a>.</p>
 </section>
 
 <section id="pi-bijwerken" data-trefwoorden="Pi bijwerken, update, nieuwe versie, bijwerken.sh, systemctl restart, basic2c-web, versie nakijken, git log, timer, automatisch">
