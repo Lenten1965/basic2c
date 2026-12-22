@@ -26,6 +26,7 @@ import secrets
 import ssl
 import sys
 import time
+from urllib.parse import quote
 
 from aiohttp import ClientError, ClientSession, ClientTimeout, WSMsgType, web
 
@@ -79,6 +80,10 @@ class TerminalSessie:
             elif m.get("soort") == "open":
                 sleutel = secrets.token_urlsafe(16)
                 self.bestanden[sleutel] = m["pad"]
+                if m["pad"].lower().endswith(".pdf"):
+                    taak = asyncio.create_task(pdf_naar_eigen_map(self.naam, m["pad"]))
+                    KOPIEEN.add(taak)               # vasthouden tot de kopie klaar is
+                    taak.add_done_callback(KOPIEEN.discard)
                 await self._naar_allen(json.dumps({"soort": "open", "url": f"bestand/{sleutel}",
                                                    "naam": os.path.basename(m["pad"])}))
             elif m.get("soort") == "kassa":
@@ -121,6 +126,7 @@ class TerminalSessie:
                 self.proc.kill()
 
 
+KOPIEEN = set()  # lopende kopieën van PDF's naar de eigen map
 TERMINALS = {}   # gebruikersnaam -> TerminalSessie
 SESSIES = {}     # sha256(koekje) -> {"naam", "station", "tot", "onthouden", "pw"}
 FOUTEN = {}      # ip -> [aantal, sinds]
@@ -374,6 +380,34 @@ async def bestanden_wie(request):
             if token and _token_naam(token) != naam:
                 raise web.HTTPUnauthorized()
     return web.Response(status=204, headers={FB_KOP: naam})
+
+
+def pdf_naam(pad):
+    """Naam in de eigen map. Uit SERVER2012 met de map ervoor (LEVBON-039988.pdf): hetzelfde nummer kan ook
+    een offerte of factuur zijn."""
+    naam, map_ = os.path.basename(pad), os.path.dirname(pad)
+    boven = os.path.dirname(map_)
+    if os.path.basename(map_).upper() == "PDF" and os.path.realpath(boven) != os.path.realpath(os.path.dirname(HIER)):
+        return f"{os.path.basename(boven)}-{naam}"
+    return naam
+
+
+async def pdf_naar_eigen_map(naam, pad):
+    """Een kopie van elke gemaakte PDF in <archief>/<NAAM>/PDF. Het origineel blijft waar het staat. Loopt via
+    filebrowser (de mappen zijn van alain, deze server draait als wang). Lukt het niet, of is BESTANDEN niet
+    geactiveerd, dan merkt de gebruiker daar niets van: enkel een regel in het logboek."""
+    fb = fb_naam(naam)
+    doel = ("/" + gebruikers.normaal(naam) if fb == FB_BEHEERDER else "") + "/PDF/" + pdf_naam(pad)
+    try:
+        async with ClientSession(timeout=ClientTimeout(total=60, connect=5)) as c:
+            async with c.post(FB_ADRES + "/api/login", headers={FB_KOP: fb}) as r:
+                r.raise_for_status()
+                kop = {"X-Auth": await r.text(), FB_KOP: fb}
+            with open(pad, "rb") as f:
+                async with c.post(f"{FB_ADRES}/api/resources{quote(doel)}?override=true", headers=kop, data=f) as r:
+                    r.raise_for_status()
+    except (ClientError, asyncio.TimeoutError, OSError, ValueError) as e:
+        log.warning("PDF niet gekopieerd naar de map van %s (%s): %s", naam, os.path.basename(pad), e)
 
 
 async def bestanden(request):
