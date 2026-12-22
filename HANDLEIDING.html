@@ -253,6 +253,7 @@ mark.nu { background: var(--mark-nu); }
 <li><b>Je terminal blijft aan</b>: browser dicht en later opnieuw aanmelden (ook op een ander toestel) brengt je terug op hetzelfde scherm. <kbd>0</kbd> in het startmenu sluit de terminal; de knop NIEUWE TERMINAL start een nieuwe. Zonder browser stopt een terminal na 4 uur.</li>
 <li><b>Bestanden</b>: elke PDF, TXT of CSV wordt meteen gedownload; onderaan staat 30 seconden <i>GEDOWNLOAD</i>. Een PDF opent ook in een nieuw tabblad (knop OPENEN als pop-ups geblokkeerd zijn).</li>
 <li><b>AFMELDEN</b> (rechtsboven) meldt je af en vergeet dit toestel.</li>
+<li>De knop <b>BESTANDEN</b> bovenaan opent je eigen map in het archief, zonder opnieuw aan te melden. Gewone gebruikers zien enkel hun eigen map, beheerders het hele archief. De knop verschijnt enkel op het eigen netwerk of via Tailscale, niet via de externe link.</li>
 <li>De knop <b>HANDLEIDING</b> bovenaan opent deze handleiding.</li>
 </ul>
 <div class="tip">In Chrome of Edge: klik in de downloads op een PDF en kies <i>"Bestanden van dit type altijd openen"</i>, dan openen ze voortaan vanzelf.</div>
@@ -421,7 +422,7 @@ sudo bash /mnt/INSTALLEER.sh</code></pre></li>
 <p>De volledige uitleg staat op de stick in <code>HERSTELLEN.txt</code>, en in <code>BASIC2C\WEB\pi\usbbackup\HERSTELLEN.txt</code>.</p>
 </section>
 
-<section id="reserve-pi" data-trefwoorden="reserve-Pi, Pi 5, dhollander2, archief, archiefmap, Documents, filebrowser, BESTANDEN, nginx, Samba, share, smbpasswd, Tailscale, crash, damme, damme-rpi, proxy_pass, externe link, 502, 504, herstelstick, tweede stick">
+<section id="reserve-pi" data-trefwoorden="reserve-Pi, Pi 5, knop BESTANDEN, bestanden_activeren.sh, dhollander2, archief, archiefmap, Documents, filebrowser, BESTANDEN, nginx, Samba, share, smbpasswd, Tailscale, crash, damme, damme-rpi, proxy_pass, externe link, 502, 504, herstelstick, tweede stick">
 <h2>Reserve-Pi klaarzetten (Pi 5) <span class="beheer-label">BEHEERDER</span></h2>
 <p>Een tweede Pi die klaarstaat voor als dhollander stukgaat. Na deze stappen draaien nginx, filebrowser en Samba, met <code>/home/alain/Documents</code> als archief. Stap 9 zet er BASIC2C op. Is dhollander gecrasht, ga dan meteen naar <a href="#reserve-crash">De Pi 5 neemt over</a>.</p>
 <p>Nodig: een Pi 5 met Raspberry Pi OS (Trixie, 64-bit), de gebruiker <code>alain</code> en een netwerkkabel. Meld aan als <code>alain</code>, plak één blok per keer en wacht tot het klaar is.</p>
@@ -565,7 +566,7 @@ sudo smbpasswd -a wang</code></pre></li>
 sudo mount -o ro LABEL=BASIC2C-USB /mnt
 cat /mnt/LAATSTE_BACKUP.txt
 sudo bash /mnt/INSTALLEER.sh</code></pre>
-Antwoord nu <b>twee keer J</b> (hostnaam en Tailscale) en wacht op <code>KLAAR: de webversie draait.</code></li>
+Antwoord nu <b>twee keer J</b> (hostnaam en Tailscale) en wacht op <code>KLAAR: de webversie draait.</code> Zie je onderweg <code>Job for basic2c-usbbackup.service failed</code>? Dat is normaal: de stick is alleen-lezen gekoppeld, dus de Pi kan er geen backup op zetten.</li>
 <li>Met de stick er nog in:
 <pre><code>sudo systemctl disable --now basic2c-usbbackup.timer
 sudo umount /mnt
@@ -580,6 +581,11 @@ sudo systemctl restart smbd</code></pre></li>
 <pre><code>cat /sys/class/net/eth0/address</code></pre>
 Verwijder in de router de reservatie van 10.0.1.148 voor dhollander en maak ze opnieuw voor dit nummer. Steek <b>daarna pas</b> de netwerkkabel in de Pi 5. <code>hostname -I</code> moet dan 10.0.1.148 tonen.</li>
 <li>Test vanaf een PC: <code>http://10.0.1.148:8000/BASIC2C/</code>, <code>\\10.0.1.148\basic2c</code> en <code>\\10.0.1.148\archief</code>.</li>
+<li>Zet de knop <b>BESTANDEN</b> terug (filebrowser met de aanmelding van BASIC2C). Doe dit als niemand aan het werk is:
+<pre><code>sudo /opt/basic2c/WEB/pi/bijwerken.sh
+sudo /opt/basic2c/WEB/pi/bestanden_activeren.sh</code></pre>
+Wacht op <code>KLAAR</code>, meld af en opnieuw aan in BASIC2C en klik op BESTANDEN. Stond de knop al aan toen de backup gemaakt werd, dan zet <code>INSTALLEER.sh</code> hem vanzelf terug. De twee regels nog eens uitvoeren kan geen kwaad. Lukt het niet, dan komen de vorige instellingen terug en blijft BASIC2C gewoon werken.
+<div class="let">Dit zet de knop en de aanmeldingen terug, niet de bestanden. Het archief <code>/home/alain/Documents</code> zit nog niet in de backup.</div></li>
 <li>Geef opnieuw in wat na de datum van <code>LAATSTE_BACKUP.txt</code> gebeurde.</li>
 <li>Werkt alles? Zet dan de backups weer aan: zie <a href="#reserve-stick">De backupstick na het herstel</a>.</li>
 </ol>
@@ -619,6 +625,7 @@ curl -sI http://100.x.x.x:8000/BASIC2C/login | head -1</code></pre>
 <table>
 <tr><th>Wat je ziet</th><th>Wat te doen</th></tr>
 <tr><td>502 bij /BESTANDEN/</td><td><code>journalctl -u filebrowser -n 50</code></td></tr>
+<tr><td>De knop BESTANDEN ontbreekt</td><td>Meld af en opnieuw aan. Via de externe link is hij altijd verborgen. Blijft hij weg, voer dan <code>sudo /opt/basic2c/WEB/pi/bestanden_activeren.sh</code> uit.</td></tr>
 <tr><td>404 Not Found van nginx</td><td>Stap 6 is niet volledig uitgevoerd: plak dat blok opnieuw.</td></tr>
 <tr><td>403 bij /BESTANDEN/</td><td>Gebruik het IP-adres in plaats van de naam. Op de Pi 5 zelf is 403 normaal.</td></tr>
 <tr><td>Windows weigert het juiste wachtwoord (fout 86)</td><td>Voer op de Pi 5 de twee regels hieronder uit (zelfde oplossing als op dhollander).</td></tr>

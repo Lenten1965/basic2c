@@ -151,7 +151,12 @@ fi
 stap "9/9 Starten"
 if [ -z "$PROEF" ]; then
     systemctl daemon-reload
+    # knop BESTANDEN (filebrowser met de aanmelding van BASIC2C): stond die aan op de oude Pi, dan hieronder terugzetten.
+    # filebrowser niet vooraf starten: zonder databank kiest het zelf poort 8080, die van de webversie.
+    BESTANDEN=0
+    grep -qs filebrowser-basic2c.db "$SYS/systemd/filebrowser.service" && BESTANDEN=1
     while read -r u; do
+        [ $BESTANDEN = 1 ] && [ "$u" = filebrowser.service ] && continue
         [ -n "$u" ] && systemctl enable --now "$u" && echo "   $u aan"
     done < <(cat "$SYS/ingeschakeld.txt" 2>/dev/null || echo basic2c-web.service)
     systemctl is-enabled --quiet basic2c-web || systemctl enable --now basic2c-web
@@ -160,6 +165,14 @@ if [ -z "$PROEF" ]; then
         echo; echo "KLAAR: de webversie draait."
     else
         echo; echo "De webversie antwoordt nog niet: journalctl -u basic2c-web -n 50"
+    fi
+    if [ $BESTANDEN = 1 ]; then
+        echo; echo "De knop BESTANDEN terugzetten:"
+        if id alain >/dev/null 2>&1; then
+            bash "$DOEL/WEB/pi/bestanden_activeren.sh" || echo "   LET OP: de knop BESTANDEN werkt nog niet; BASIC2C zelf wel."
+        else
+            echo "   LET OP: gebruiker alain ontbreekt. Maak die aan en typ: sudo $DOEL/WEB/pi/bestanden_activeren.sh"
+        fi
     fi
     IP="$(hostname -I | awk '{print $1}')"
     echo "   binnen het netwerk:  http://$IP:8000/BASIC2C/"
