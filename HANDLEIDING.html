@@ -461,8 +461,8 @@ sudo systemctl restart smbd</code></pre>
 
 <h3 id="reserve-filebrowser">Stap 5: filebrowser</h3>
 <pre><code>cd /home/alain
-filebrowser -d /home/alain/.filebrowser.db config init --address 127.0.0.1 --port 8081 --root /home/alain/Documents --baseURL /BESTANDEN</code></pre>
-<p>Plak de volgende regel apart en typ dan een wachtwoord van minstens 12 tekens. Je ziet niets verschijnen.</p>
+filebrowser -d /home/alain/.filebrowser.db config init --address 127.0.0.1 --port 8081 --root /home/alain/Documents --baseURL /BESTANDEN --minimumPasswordLength 6</code></pre>
+<p>Plak de volgende regel apart en typ dan een wachtwoord van minstens 6 tekens. Je ziet niets verschijnen. Bekende wachtwoorden zoals 123456 weigert filebrowser.</p>
 <pre><code>read -rsp 'Wachtwoord voor filebrowser: ' WW; echo</code></pre>
 <p>Gebruiker aanmaken en filebrowser automatisch laten starten:</p>
 <pre><code>filebrowser -d /home/alain/.filebrowser.db users add alain "$WW" --perm.admin --locale nl; unset WW
