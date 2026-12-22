@@ -89,7 +89,7 @@ mark.nu { background: var(--mark-nu); }
 <button id="menuknop" type="button">&#9776; Inhoud</button>
 <nav id="zij" aria-label="Inhoudstafel">
   <div class="logo">BASIC2C</div>
-  <div class="sub">Handleiding &middot; bijgewerkt 18 december 2026</div>
+  <div class="sub">Handleiding &middot; bijgewerkt 22 december 2026</div>
   <input id="zoek" type="search" placeholder="Zoeken... (druk /)" autocomplete="off" aria-label="Zoeken in de handleiding">
   <div id="zoekinfo"></div>
   <div id="toc"><ol></ol></div>
@@ -369,17 +369,27 @@ sudo basic2c-gebruikers lijst</code></pre>
 <div class="let">Wat in de werkkopie stond (bons, gewijzigde lijsten, ...) gaat bij het actualiseren naar <code>OUD</code> en telt niet meer mee. Zolang global5 het echte systeem is, zijn wijzigingen in BASIC2C dus enkel om te testen.</div>
 </section>
 
-<section id="backup-pc" data-trefwoorden="backup, backup.bat, USB-stick, stick, label BASIC2C, Pi, B:, robocopy, global_data.zip, backup.log, kopie">
+<section id="backup-pc" data-trefwoorden="backup, backup.bat, USB-stick, stick, label BASIC2C, Pi, B:, robocopy, global_data.zip, backup.log, kopie, archief, BASIC2C_ARCHIEF, oude jaren, PDF_basis, scans, TEST">
 <h2>Backup van de PC: backup.bat <span class="beheer-label">BEHEERDER</span></h2>
 <p><code>BASIC2C\backup.bat</code> kopieert de map BASIC2C naar de USB-stick en naar de Pi. Je start het zelf (dubbelklik).</p>
 <ol class="stappen">
 <li>Steek de USB-stick met label <b>BASIC2C</b> in de PC.</li>
 <li>Dubbelklik <code>backup.bat</code>.</li>
-<li>Het zoekt zelf de stick, maakt er een exacte kopie op, pakt <code>SERVER2012\Boekhouding\global_data</code> (± 839.000 kleine bestanden) in als één <code>ZIP\global_data.zip</code> en kopieert daarna naar de Pi (<code>B:</code>, zonder iets te wissen).</li>
+<li>Het zoekt zelf de stick en kopieert <b>enkel wat nieuw of gewijzigd is</b> of er nog niet op staat. Daarna kopieert het naar de Pi (<code>B:</code>, zonder iets te wissen).</li>
 </ol>
+<p>Wat er met <code>SERVER2012</code> gebeurt (afspraak 18-12-2026):</p>
+<ul>
+<li><b>Oude jaarmappen</b> (van vóór vorig jaar) en de mappen <code>fact-oud-*</code> veranderen niet meer. Ze gaan <b>één keer</b> als zip naar <code>BASIC2C_ARCHIEF</code> op de stick. Staat die zip er al, dan worden ze overgeslagen.</li>
+<li><b>Factuur-PDF's</b> (<code>UITGFACT\PDF</code>): de eerste keer gaan ze allemaal in <code>BASIC2C_ARCHIEF\UITGFACT\PDF_basis.zip</code>. Daarna gaan enkel de nieuwe PDF's mee naar <code>PDF_na_basis</code>.</li>
+<li>De <b>rest van global_data</b> gaat in <code>BASIC2C_ZIP\global_data.zip</code>, maar enkel als er sinds de vorige keer iets nieuw of gewijzigd is.</li>
+<li><b>Scans</b> (<code>gebruikers\Desk\office\scans</code>): enkel de bestanden die nog niet op de stick staan.</li>
+<li><code>nplplat_historiek</code>: enkel nieuwe of gewijzigde bestanden.</li>
+<li>De eerste keer duurt lang (± 25 GB naar de stick). Daarna gaat het snel.</li>
+<li><code>backup.bat TEST</code> (in een opdrachtvenster) toont enkel welke mappen als archief gelden. Het kopieert niets.</li>
+</ul>
 <ul>
 <li>Geen stick gevonden? Dan wordt de stick overgeslagen en gaat enkel de Pi mee.</li>
-<li>Verslag: <code>BASIC2C\backup.log</code>. Bij <i>!! FOUTEN</i> staat daar wat misliep.</li>
+<li>Verslag: <code>BASIC2C\backup.log</code>. Bij <i>** FOUTEN</i> staat daar wat misliep.</li>
 <li><code>backup.bat</code> schrijft nooit naar J: of naar de Wang-platters.</li>
 </ul>
 </section>
@@ -408,6 +418,129 @@ sudo bash /mnt/INSTALLEER.sh</code></pre></li>
 <li>Alles wordt naar de nieuwe Pi gekopieerd (de site draait niet van de stick). Daarna werkt de webversie meteen.</li>
 </ol>
 <p>De volledige uitleg staat op de stick in <code>HERSTELLEN.txt</code>, en in <code>BASIC2C\WEB\pi\usbbackup\HERSTELLEN.txt</code>.</p>
+</section>
+
+<section id="reserve-pi" data-trefwoorden="reserve-Pi, Pi 5, dhollander2, archief, archiefmap, Documents, filebrowser, BESTANDEN, nginx, Samba, share, smbpasswd, Tailscale, crash">
+<h2>Reserve-Pi klaarzetten (Pi 5) <span class="beheer-label">BEHEERDER</span></h2>
+<p>Een tweede Pi die klaarstaat voor als dhollander stukgaat. Na deze stappen draaien nginx, filebrowser en Samba, met <code>/home/alain/Documents</code> als archief. BASIC2C zelf zit hier nog niet in: dat volgt later.</p>
+<p>Nodig: een Pi 5 met Raspberry Pi OS (Trixie, 64-bit), de gebruiker <code>alain</code> en een netwerkkabel. Meld aan als <code>alain</code>, plak één blok per keer en wacht tot het klaar is.</p>
+
+<h3 id="reserve-nakijken">Stap 1: nakijken</h3>
+<pre><code>grep CODENAME /etc/os-release
+uname -m
+df -h /
+hostname -I</code></pre>
+<p>Er moet <code>trixie</code> en <code>aarch64</code> staan. Voor BASIC2C is later ongeveer 60 GB vrij nodig, plus de plaats voor het archief. Noteer het eerste adres: hieronder heet dat <b>IP-PI5</b>. Het mag niet het adres van dhollander zijn (10.0.1.148).</p>
+
+<h3 id="reserve-naam">Stap 2: naam en updates</h3>
+<pre><code>sudo raspi-config nonint do_hostname dhollander2
+sudo apt update &amp;&amp; sudo apt full-upgrade -y
+sudo reboot</code></pre>
+<p>Meld daarna opnieuw aan.</p>
+
+<h3 id="reserve-programmas">Stap 3: programma's installeren</h3>
+<pre><code>sudo apt install -y nginx samba curl
+curl -fsSL https://raw.githubusercontent.com/filebrowser/get/master/get.sh | sudo bash</code></pre>
+
+<h3 id="reserve-samba">Stap 4: Samba, de share "archief"</h3>
+<p>Plak dit blok maar één keer, anders staat de share er dubbel in.</p>
+<pre><code>mkdir -p /home/alain/Documents
+sudo tee -a /etc/samba/smb.conf &gt;/dev/null &lt;&lt;'EOF'
+
+[archief]
+   path = /home/alain/Documents
+   valid users = alain
+   read only = no
+   create mask = 0660
+   directory mask = 0770
+   hosts allow = 127.0.0.1 10.0.0.0/8 192.168.0.0/16 100.64.0.0/10
+EOF
+sudo systemctl restart smbd</code></pre>
+<p>Kies nu het wachtwoord voor de share:</p>
+<pre><code>sudo smbpasswd -a alain</code></pre>
+
+<h3 id="reserve-filebrowser">Stap 5: filebrowser</h3>
+<pre><code>cd /home/alain
+filebrowser -d /home/alain/.filebrowser.db config init --address 127.0.0.1 --port 8081 --root /home/alain/Documents --baseURL /BESTANDEN</code></pre>
+<p>Plak de volgende regel apart en typ dan een wachtwoord van minstens 12 tekens. Je ziet niets verschijnen.</p>
+<pre><code>read -rsp 'Wachtwoord voor filebrowser: ' WW; echo</code></pre>
+<p>Gebruiker aanmaken en filebrowser automatisch laten starten:</p>
+<pre><code>filebrowser -d /home/alain/.filebrowser.db users add alain "$WW" --perm.admin --locale nl; unset WW
+chmod 600 /home/alain/.filebrowser.db
+sudo tee /etc/systemd/system/filebrowser.service &gt;/dev/null &lt;&lt;'EOF'
+[Unit]
+Description=filebrowser voor het archief
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=alain
+Group=alain
+ExecStart=/usr/local/bin/filebrowser -d /home/alain/.filebrowser.db
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target
+EOF
+sudo systemctl daemon-reload
+sudo systemctl enable --now filebrowser</code></pre>
+
+<h3 id="reserve-nginx">Stap 6: nginx</h3>
+<pre><code>sudo tee /etc/nginx/sites-available/bestanden &gt;/dev/null &lt;&lt;'EOF'
+server {
+    listen 80 default_server;
+    server_name _;
+
+    location = / {
+        return 302 /BESTANDEN/;
+    }
+    location /BESTANDEN/ {
+        allow 192.168.0.0/16;
+        allow 10.0.0.0/8;
+        allow 172.16.0.0/12;
+        allow 100.64.0.0/10;
+        deny all;
+        proxy_pass http://127.0.0.1:8081;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        client_max_body_size 2g;
+        proxy_request_buffering off;
+    }
+}
+EOF
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo ln -sf /etc/nginx/sites-available/bestanden /etc/nginx/sites-enabled/bestanden
+sudo nginx -t &amp;&amp; sudo systemctl restart nginx
+systemctl is-active nginx filebrowser smbd</code></pre>
+<p>Op het einde moet er drie keer <code>active</code> staan. Poort 8000 blijft vrij voor BASIC2C.</p>
+
+<h3 id="reserve-tailscale">Stap 7: Tailscale</h3>
+<pre><code>curl -fsSL https://tailscale.com/install.sh | sh
+sudo tailscale up --ssh</code></pre>
+<p>Open de link en meld aan. Zet daarna in de Tailscale-console bij dhollander2 "Disable key expiry" aan.</p>
+
+<h3 id="reserve-testen">Stap 8: testen vanaf een PC</h3>
+<ul>
+<li><code>http://IP-PI5/BESTANDEN/</code>: aanmelden als alain met het wachtwoord van stap 5.</li>
+<li>In Verkenner <code>\\IP-PI5\archief</code>: aanmelden als alain met het wachtwoord van stap 4.</li>
+<li>Zet een testbestand in archief: het verschijnt ook in filebrowser.</li>
+<li>Herstart de Pi 5 en probeer de eerste twee opnieuw.</li>
+</ul>
+
+<h3 id="reserve-problemen">Als iets niet werkt</h3>
+<table>
+<tr><th>Wat je ziet</th><th>Wat te doen</th></tr>
+<tr><td>502 bij /BESTANDEN/</td><td><code>journalctl -u filebrowser -n 50</code></td></tr>
+<tr><td>403 bij /BESTANDEN/</td><td>Gebruik het IP-adres in plaats van de naam. Op de Pi 5 zelf is 403 normaal.</td></tr>
+<tr><td>Windows weigert het juiste wachtwoord (fout 86)</td><td>Voer op de Pi 5 de twee regels hieronder uit (zelfde oplossing als op dhollander).</td></tr>
+</table>
+<pre><code>sudo sed -i '/^\[global\]/a\   ntlm auth = ntlmv1-permitted' /etc/samba/smb.conf
+sudo systemctl restart smbd</code></pre>
+<div class="let">Van dit archief is er nog geen backup: de USB-backup van dhollander neemt enkel BASIC2C mee. Gebruik filebrowser enkel intern of via Tailscale, want het krijgt sinds 1 september 2026 geen veiligheidsupdates meer.</div>
+<p>Is dhollander nu al stuk? Zie <a href="#pi-herstellen">Als de Pi stuk is</a>.</p>
 </section>
 
 <section id="pi-bijwerken" data-trefwoorden="Pi bijwerken, update, nieuwe versie, bijwerken.sh, systemctl restart, basic2c-web, versie nakijken, git log, timer, automatisch">
