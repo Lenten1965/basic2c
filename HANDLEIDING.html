@@ -421,7 +421,7 @@ sudo bash /mnt/INSTALLEER.sh</code></pre></li>
 <p>De volledige uitleg staat op de stick in <code>HERSTELLEN.txt</code>, en in <code>BASIC2C\WEB\pi\usbbackup\HERSTELLEN.txt</code>.</p>
 </section>
 
-<section id="reserve-pi" data-trefwoorden="reserve-Pi, Pi 5, dhollander2, archief, archiefmap, Documents, filebrowser, BESTANDEN, nginx, Samba, share, smbpasswd, Tailscale, crash, damme, damme-rpi, proxy_pass, externe link, 502, 504">
+<section id="reserve-pi" data-trefwoorden="reserve-Pi, Pi 5, dhollander2, archief, archiefmap, Documents, filebrowser, BESTANDEN, nginx, Samba, share, smbpasswd, Tailscale, crash, damme, damme-rpi, proxy_pass, externe link, 502, 504, herstelstick, tweede stick">
 <h2>Reserve-Pi klaarzetten (Pi 5) <span class="beheer-label">BEHEERDER</span></h2>
 <p>Een tweede Pi die klaarstaat voor als dhollander stukgaat. Na deze stappen draaien nginx, filebrowser en Samba, met <code>/home/alain/Documents</code> als archief. Stap 9 zet er BASIC2C op. Is dhollander gecrasht, ga dan meteen naar <a href="#reserve-crash">De Pi 5 neemt over</a>.</p>
 <p>Nodig: een Pi 5 met Raspberry Pi OS (Trixie, 64-bit), de gebruiker <code>alain</code> en een netwerkkabel. Meld aan als <code>alain</code>, plak één blok per keer en wacht tot het klaar is.</p>
@@ -581,12 +581,24 @@ sudo systemctl restart smbd</code></pre></li>
 Verwijder in de router de reservatie van 10.0.1.148 voor dhollander en maak ze opnieuw voor dit nummer. Steek <b>daarna pas</b> de netwerkkabel in de Pi 5. <code>hostname -I</code> moet dan 10.0.1.148 tonen.</li>
 <li>Test vanaf een PC: <code>http://10.0.1.148:8000/BASIC2C/</code>, <code>\\10.0.1.148\basic2c</code> en <code>\\10.0.1.148\archief</code>.</li>
 <li>Geef opnieuw in wat na de datum van <code>LAATSTE_BACKUP.txt</code> gebeurde.</li>
-<li>Zet de backups weer aan met een <b>tweede stick</b> van minstens 64 GB (die wordt gewist):
+<li>Werkt alles? Zet dan de backups weer aan: zie <a href="#reserve-stick">De backupstick na het herstel</a>.</li>
+</ol>
+
+<h3 id="reserve-stick">De backupstick na het herstel</h3>
+<p>Straks komt er weer een stick in de Pi 5 voor de volgende backups, maar <b>pas als alles werkt</b>. Tot dan is de herstelstick je enige backup, en een nieuwe backup overschrijft wat erop staat.</p>
+<ol class="stappen">
+<li>Kijk eerst na: kun je aanmelden, een klant opzoeken, en kloppen de laatste bons en facturen van vóór de backup?</li>
+<li><b>Liefst met een tweede stick</b> van minstens 64 GB. Steek enkel die stick in de Pi 5. Hij wordt gewist:
 <pre><code>sudo basic2c-usbbackup --voorbereiden
 sudo basic2c-usbbackup --nu
 sudo systemctl enable --now basic2c-usbbackup.timer</code></pre>
-Bewaar de herstelstick tot daar <code>GELUKT</code> staat.</li>
+Bewaar de herstelstick tot de eerste backup <code>GELUKT</code> toont.</li>
+<li><b>Geen tweede stick?</b> Gebruik dan de herstelstick zelf. Voorbereiden is niet nodig. Wis de SSD van dhollander zeker niet: die is dan je extra reserve.
+<pre><code>sudo basic2c-usbbackup --nu
+sudo systemctl enable --now basic2c-usbbackup.timer</code></pre></li>
 </ol>
+<p>De laatste regel zet de automatische backup weer aan, op de dagen en het uur die ingesteld waren (zie <a href="#backup-instellen">Instellen en nakijken</a>). Zonder die regel komt er geen backup meer. Kort na die regel kan er meteen een extra backup starten: dat is normaal.</p>
+<div class="let">Steek nooit twee backupsticks tegelijk in de Pi: ze hebben dezelfde naam en de Pi neemt gewoon de eerste. En steek de herstelstick niet "even" in de Pi 5 terwijl de automatische backup aanstaat, want dan wordt hij overschreven.</div>
 
 <h3 id="reserve-damme">Moet er iets wijzigen in nginx op damme-rpi?</h3>
 <p><b>Normaal niet.</b> damme-rpi stuurt de externe link door naar het Tailscale-adres van dhollander (100.x.x.x). Antwoordde je J bij Tailscale, dan heeft de Pi 5 datzelfde adres overgenomen. Vergelijk de twee adressen:</p>
