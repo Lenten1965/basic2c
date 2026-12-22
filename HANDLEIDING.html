@@ -254,6 +254,7 @@ mark.nu { background: var(--mark-nu); }
 <li><b>Bestanden</b>: elke PDF, TXT of CSV wordt meteen gedownload; onderaan staat 30 seconden <i>GEDOWNLOAD</i>. Een PDF opent ook in een nieuw tabblad (knop OPENEN als pop-ups geblokkeerd zijn).</li>
 <li><b>AFMELDEN</b> (rechtsboven) meldt je af en vergeet dit toestel.</li>
 <li>De knop <b>BESTANDEN</b> bovenaan opent je eigen map in het archief, zonder opnieuw aan te melden. Gewone gebruikers zien enkel hun eigen map, beheerders het hele archief. De knop verschijnt enkel op het eigen netwerk of via Tailscale, niet via de externe link.</li>
+<li>Elke <b>PDF</b> die je in de webversie maakt, komt ook als kopie in je eigen map, in de submap <code>PDF</code>. Leveringsbons, offertes en facturen krijgen de naam van hun map ervoor, bv. <code>LEVBON-039988.pdf</code>. Wis je de kopie, dan blijft het origineel bestaan.</li>
 <li>De knop <b>HANDLEIDING</b> bovenaan opent deze handleiding.</li>
 </ul>
 <div class="tip">In Chrome of Edge: klik in de downloads op een PDF en kies <i>"Bestanden van dit type altijd openen"</i>, dan openen ze voortaan vanzelf.</div>
@@ -572,22 +573,55 @@ Antwoord nu <b>twee keer J</b> (hostnaam en Tailscale) en wacht op <code>KLAAR: 
 sudo umount /mnt
 sudo systemctl start filebrowser</code></pre>
 Trek de stick uit en leg hem weg. <b>Steek hem niet terug in de Pi 5</b>: het is je enige backup.</li>
+<li>Test de externe link: <code>https://hs-adcom.giradns.com/BASIC2C/</code>. Die werkt al via de wifi, zonder netwerkkabel. Werkt ze niet, zie dan <a href="#reserve-damme">nginx op damme-rpi</a>.</li>
+<li>Steek de netwerkkabel in de Pi 5, wacht een halve minuut en vraag de adressen op:
+<pre><code>hostname -I</code></pre>
+Je ziet er meerdere naast elkaar, bv. <code>10.0.0.60 192.168.3.185 100.111.108.83</code>. Het adres dat met <b>10.0.</b> begint, is dat van de kabel. 192.168.3.x is de wifi en 100.x is Tailscale. Een pc op de kabel bereikt het wifi-adres niet.</li>
+<li>Kies: werk je verder met dit <b>nieuwe adres</b>, of wil je het oude <b>10.0.1.148 behouden</b>? Volg <a href="#reserve-adres">Nieuw adres of het oude behouden</a>. Hieronder heet het adres dat je kiest <b>ADRES</b>.</li>
 <li>Samba. Kies voor wang het wachtwoord van dhollander:
 <pre><code>sudo smbpasswd -a wang
 grep -q 'ntlm auth' /etc/samba/smb.conf || sudo sed -i '/^\[global\]/a\   ntlm auth = ntlmv1-permitted' /etc/samba/smb.conf
 sudo systemctl restart smbd</code></pre></li>
-<li>Test de externe link: <code>https://hs-adcom.giradns.com/BASIC2C/</code>. Die werkt al zonder netwerkkabel. Werkt ze niet, zie dan <a href="#reserve-damme">nginx op damme-rpi</a>.</li>
-<li>Neem het adres van dhollander over. Vraag het nummer van de netwerkkaart op:
-<pre><code>cat /sys/class/net/eth0/address</code></pre>
-Verwijder in de router de reservatie van 10.0.1.148 voor dhollander en maak ze opnieuw voor dit nummer. Steek <b>daarna pas</b> de netwerkkabel in de Pi 5. <code>hostname -I</code> moet dan 10.0.1.148 tonen.</li>
-<li>Test vanaf een PC: <code>http://10.0.1.148:8000/BASIC2C/</code>, <code>\\10.0.1.148\basic2c</code> en <code>\\10.0.1.148\archief</code>.</li>
+<li>Test vanaf een PC: <code>http://ADRES:8000/BASIC2C/</code>, <code>\\ADRES\basic2c</code> en <code>\\ADRES\archief</code>.</li>
 <li>Zet de knop <b>BESTANDEN</b> terug (filebrowser met de aanmelding van BASIC2C). Doe dit als niemand aan het werk is:
 <pre><code>sudo /opt/basic2c/WEB/pi/bijwerken.sh
 sudo /opt/basic2c/WEB/pi/bestanden_activeren.sh</code></pre>
-Wacht op <code>KLAAR</code>, meld af en opnieuw aan in BASIC2C en klik op BESTANDEN. Stond de knop al aan toen de backup gemaakt werd, dan zet <code>INSTALLEER.sh</code> hem vanzelf terug. De twee regels nog eens uitvoeren kan geen kwaad. Lukt het niet, dan komen de vorige instellingen terug en blijft BASIC2C gewoon werken.
-<div class="let">Dit zet de knop en de aanmeldingen terug, niet de bestanden. Het archief <code>/home/alain/Documents</code> zit nog niet in de backup.</div></li>
+De eerste regel haalt de nieuwste versie op en eindigt met <code>Bijgewerkt naar:</code> en een nummer. Bij de tweede wacht je op <code>KLAAR</code>. Krijg je een foutmelding, stop dan. Meld daarna af en opnieuw aan in BASIC2C en klik op BESTANDEN. Stond de knop al aan toen de backup gemaakt werd, dan zet <code>INSTALLEER.sh</code> hem vanzelf terug. De twee regels nog eens uitvoeren kan geen kwaad. Lukt het niet, dan komen de vorige instellingen terug en blijft BASIC2C gewoon werken.
+<div class="let">Dit zet de knop en de aanmeldingen terug, niet de bestanden. Het archief <code>/home/alain/Documents</code> zit niet in de backup.</div></li>
 <li>Geef opnieuw in wat na de datum van <code>LAATSTE_BACKUP.txt</code> gebeurde.</li>
 <li>Werkt alles? Zet dan de backups weer aan: zie <a href="#reserve-stick">De backupstick na het herstel</a>.</li>
+</ol>
+
+<h3 id="reserve-adres">Nieuw adres of het oude behouden</h3>
+<table>
+<tr><th></th><th>A. Nieuw adres gebruiken</th><th>B. 10.0.1.148 behouden</th></tr>
+<tr><td>In de router</td><td>Niets</td><td>Reservatie omzetten naar de Pi 5</td></tr>
+<tr><td>Op de PC's</td><td>B:, bewaard wachtwoord en favorieten aanpassen</td><td>Niets</td></tr>
+<tr><td>Later</td><td>Het adres kan opnieuw veranderen</td><td>Het adres blijft altijd hetzelfde</td></tr>
+</table>
+<p>De externe link en damme-rpi werken via Tailscale. Daar verandert niets, welke weg je ook kiest.</p>
+<h4>A. Het nieuwe adres gebruiken</h4>
+<ol class="stappen">
+<li>Vervang in de volgende stappen <code>10.0.0.60</code> door het adres dat <code>hostname -I</code> toonde.</li>
+<li>Koppel op elke PC die station B: gebruikt B: opnieuw. Open een gewone opdrachtprompt (<code>cmd</code>, niet als beheerder) en plak dit regel per regel. Bij de derde regel typ je het Samba-wachtwoord van wang:
+<pre><code>net use B: /delete
+cmdkey /delete:10.0.1.148
+cmdkey /add:10.0.0.60 /user:wang /pass
+net use B: \\10.0.0.60\basic2c /persistent:yes
+dir B:\WEB</code></pre>
+"Element niet gevonden" bij de tweede regel is niet erg. De laatste regel moet bestanden tonen. Doe dit pas nadat je op de Pi het Samba-wachtwoord van wang instelde.</li>
+<li>Pas favorieten en snelkoppelingen aan naar <code>http://10.0.0.60:8000/BASIC2C/</code>.</li>
+<li>Werkt BASIC2C of B: later plots niet meer op het eigen netwerk? Kijk dan met <code>hostname -I</code> op de Pi of het adres veranderd is en herhaal stap 2 en 3. Gebeurt dat vaak, kies dan voor B.</li>
+</ol>
+<h4>B. Het oude adres 10.0.1.148 behouden</h4>
+<ol class="stappen">
+<li>dhollander moet uit blijven. Vraag op de Pi 5 het nummer van de netwerkkaart op (het MAC-adres, bv. <code>d8:3a:dd:12:34:56</code>):
+<pre><code>cat /sys/class/net/eth0/address</code></pre></li>
+<li>Zoek in de router de DHCP-reservaties (soms "vaste IP-adressen" of "static lease"). <b>Verwijder eerst</b> de oude reservatie van 10.0.1.148: de meeste routers weigeren hetzelfde adres twee keer.</li>
+<li>Maak een nieuwe reservatie met het MAC-adres van stap 1 en het adres <code>10.0.1.148</code>. Bewaar.</li>
+<li>Trek de netwerkkabel 10 seconden uit de Pi 5 en steek hem weer in.</li>
+<li>Controleer op de Pi met <code>hostname -I</code>: 10.0.1.148 moet er nu bij staan. Zo niet, herstart de Pi met <code>sudo reboot</code> en kijk opnieuw.</li>
+<li>Had je de PC's al op het nieuwe adres gezet (weg A)? Doe daar dan stap 2 en 3 van A opnieuw, nu met 10.0.1.148.</li>
 </ol>
 
 <h3 id="reserve-stick">De backupstick na het herstel</h3>
@@ -632,7 +666,7 @@ curl -sI http://100.x.x.x:8000/BASIC2C/login | head -1</code></pre>
 </table>
 <pre><code>sudo sed -i '/^\[global\]/a\   ntlm auth = ntlmv1-permitted' /etc/samba/smb.conf
 sudo systemctl restart smbd</code></pre>
-<div class="let">Van dit archief is er nog geen backup: de USB-backup van dhollander neemt enkel BASIC2C mee. Gebruik filebrowser enkel intern of via Tailscale, want het krijgt sinds 1 september 2026 geen veiligheidsupdates meer.</div>
+<div class="let">Van dit archief is er geen backup: de USB-backup neemt enkel BASIC2C mee. Gebruik filebrowser enkel intern of via Tailscale, want het krijgt sinds 1 september 2026 geen veiligheidsupdates meer.</div>
 </section>
 
 <section id="pi-bijwerken" data-trefwoorden="Pi bijwerken, update, nieuwe versie, bijwerken.sh, systemctl restart, basic2c-web, versie nakijken, git log, timer, automatisch">

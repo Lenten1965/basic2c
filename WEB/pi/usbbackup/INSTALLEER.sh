@@ -179,7 +179,7 @@ if [ -z "$PROEF" ]; then
     [ $TS = 1 ] && echo "   extern:              https://hs-adcom.giradns.com/BASIC2C/"
     echo
     echo "Nog te doen (zie HERSTELLEN.txt):"
-    echo " - geef deze Pi in de router het vaste adres van de oude ($(grep -m1 -oE '10\.[0-9.]+' "$SYS/info.txt" 2>/dev/null || echo 10.0.1.148))"
+    echo " - adres: koppel B: op de PC's naar \\\\$IP\\basic2c, of geef deze Pi in de router het adres van de oude ($(grep -m1 -oE '10\.[0-9.]+' "$SYS/info.txt" 2>/dev/null || echo 10.0.1.148))"
     [ $TS = 1 ] || echo " - sudo tailscale up --ssh, en het nieuwe 100.x-adres in nginx op damme-rpi (INSTALLEER.md stap 8)"
     echo " - op Windows: robocopy/Samba gebruikt het IP-adres van de Pi"
 else
