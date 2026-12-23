@@ -51,9 +51,12 @@ INSTALLATIE = os.path.join(BASIS, "WEB", "pi", "usbbackup")      # INSTALLEER.sh
 SERVER_CRED = "/etc/basic2c-server.cred"
 SERVER_KOPPEL = "/run/basic2c-server"
 SERVER_GEBRUIKER = "wang"
-# (share, map in de share, map in SERVER2012 op de Pi, True = enkel de submappen die op de Pi al bestaan)
-SERVER_MAPPEN = [("Boekhouding", "global_data", "Boekhouding/global_data", True),
-                 ("gebruikers", "Desk/office/scans", "gebruikers/Desk/office/scans", False)]
+# Afspraak Alain 23-12-2026: enkel nieuwe bestanden, in de (onder)mappen op de Pi waar al bestanden staan.
+# Een map die op de Pi niet bestaat of leeg is, wordt niet opgehaald; het logboek noemt nieuwe mappen wel.
+# (share, map in de share, map in SERVER2012 op de Pi)
+SERVER_MAPPEN = [("Boekhouding", "global_data", "Boekhouding/global_data"),
+                 ("gebruikers", "Desk/office/scans", "gebruikers/Desk/office/scans")]
+SERVER_NIET = ("thumbs.db", "desktop.ini")
 
 STANDAARD = {
     "aan": True,
@@ -389,26 +392,72 @@ def _submap(basis, naam):
     return None
 
 
+def _server_adres(server):
+    """Ip-adres via DNS of, zoals Windows zelf, via NetBIOS (nmblookup van Samba)."""
+    if subprocess.run(["getent", "ahostsv4", server], capture_output=True).returncode == 0:
+        return server
+    try:
+        r = subprocess.run(["nmblookup", server], capture_output=True, text=True, timeout=20)
+        for regel in r.stdout.splitlines():
+            if "<00>" in regel and regel[:1].isdigit():
+                return regel.split()[0]
+    except (OSError, subprocess.SubprocessError):
+        pass
+    raise Fout(f"de Pi vindt {server} niet op het netwerk")
+
+
 def _koppel_server(server, share):
     os.makedirs(SERVER_KOPPEL, mode=0o755, exist_ok=True)
     opties = (f"ro,credentials={SERVER_CRED},uid={SERVER_GEBRUIKER},gid={SERVER_GEBRUIKER},"
               "iocharset=utf8,soft,nosuid,nodev,noexec")
-    doe(["mount", "-t", "cifs", f"//{server}/{share}", SERVER_KOPPEL, "-o", opties], timeout=90)
+    doe(["mount", "-t", "cifs", f"//{_server_adres(server)}/{share}", SERVER_KOPPEL, "-o", opties], timeout=90)
 
 
-def _vul_aan(bron, doel):
-    """Nieuwe bestanden van bron naar doel; geeft (aantal, volledig)."""
-    r = subprocess.run(["runuser", "-u", SERVER_GEBRUIKER, "--", "rsync", "-rt", "--ignore-existing",
-                        "--chmod=D775,F664", "--stats", bron + "/", doel + "/"],
-                       capture_output=True, text=True, timeout=3 * 3600, env={**os.environ, "LC_ALL": "C.UTF-8"})
-    aantal = 0
-    for regel in r.stdout.splitlines():
-        if regel.startswith("Number of regular files transferred:"):
-            aantal = int("".join(ch for ch in regel.split(":")[1] if ch.isdigit()) or 0)
-    if r.returncode not in (0, 24):
-        fout = (r.stderr.strip().splitlines() or ["?"])[0]
-        log(f"  server: {os.path.basename(doel)} niet volledig opgehaald: {fout[:200]}")
-    return aantal, r.returncode in (0, 24)
+def _inhoud(map_):
+    """({naam in kleine letters: naam} van de bestanden, idem van de submappen)."""
+    bestanden, mappen = {}, {}
+    with os.scandir(map_) as it:
+        for e in it:
+            if e.is_dir(follow_symlinks=False):
+                mappen[e.name.lower()] = e.name
+            elif e.is_file(follow_symlinks=False):
+                bestanden[e.name.lower()] = e.name
+    return bestanden, mappen
+
+
+def _vul_aan(bron, doel, pad, nieuwe_mappen):
+    """Nieuwe bestanden van bron naar doel, enkel waar op de Pi al bestanden staan; geeft (aantal, volledig)."""
+    aantal, volledig = 0, True
+    try:
+        b_hier, m_hier = _inhoud(doel)
+        b_srv, m_srv = _inhoud(bron)
+    except PermissionError:         # bv. CODA-OUT: afgeschermd op de server, geen storing
+        log(f"  server: {pad} overgeslagen: geen toegang")
+        return 0, True
+    except OSError as e:
+        log(f"  server: {pad} niet opgehaald: {e.strerror}")
+        return 0, False
+    if b_hier:
+        nieuw = [n for k, n in sorted(b_srv.items())
+                 if k not in b_hier and k not in SERVER_NIET and not k.startswith("~$")]
+        if nieuw:
+            r = subprocess.run(["runuser", "-u", SERVER_GEBRUIKER, "--", "rsync", "-t", "--ignore-existing",
+                                "--chmod=F664", "--from0", "--files-from=-", "--stats", bron + "/", doel + "/"],
+                               input="\0".join(nieuw), capture_output=True, text=True,
+                               errors="surrogateescape", timeout=3 * 3600, env={**os.environ, "LC_ALL": "C.UTF-8"})
+            for regel in r.stdout.splitlines():
+                if regel.startswith("Number of regular files transferred:"):
+                    aantal = int("".join(ch for ch in regel.split(":")[1] if ch.isdigit()) or 0)
+            if r.returncode not in (0, 24):
+                volledig = False
+                log(f"  server: {pad} niet volledig opgehaald: {(r.stderr.strip().splitlines() or ['?'])[0][:200]}")
+    for k, naam in sorted(m_srv.items()):
+        if k in m_hier:
+            n, goed = _vul_aan(os.path.join(bron, naam), os.path.join(doel, m_hier[k]), f"{pad}/{naam}", nieuwe_mappen)
+            aantal, volledig = aantal + n, volledig and goed
+        else:
+            nieuwe_mappen.append(f"{pad}/{naam}")
+    return aantal, volledig
 
 
 def haal_server():
@@ -419,7 +468,7 @@ def haal_server():
     if not server:
         return ""
     totaal, volledig = 0, True
-    for share, map_, lokaal, enkel_bestaande in SERVER_MAPPEN:
+    for share, map_, lokaal in SERVER_MAPPEN:
         doel = os.path.join(BASIS, "SERVER2012", lokaal)
         if not os.path.isdir(doel):
             continue
@@ -433,20 +482,13 @@ def haal_server():
                 if not echt:
                     raise Fout(f"map {map_} niet gevonden op de server")
                 bron = os.path.join(bron, echt)
-            if enkel_bestaande:
-                paren = []
-                for n in sorted(os.listdir(doel)):
-                    echt = _submap(bron, n) if os.path.isdir(os.path.join(doel, n)) else None
-                    if echt:
-                        paren.append((os.path.join(bron, echt), os.path.join(doel, n)))
-            else:
-                paren = [(bron, doel)]
-            for b, d in paren:
-                n, goed = _vul_aan(b, d)
-                totaal += n
-                volledig = volledig and goed
-                if n:
-                    log(f"  server: {os.path.basename(d)}: {n} nieuw")
+            nieuwe_mappen = []
+            n, goed = _vul_aan(bron, doel, os.path.basename(lokaal), nieuwe_mappen)
+            totaal, volledig = totaal + n, volledig and goed
+            log(f"  server {lokaal}: {n} nieuw")
+            if nieuwe_mappen:
+                log(f"  server: {len(nieuwe_mappen)} mappen staan niet op de Pi en zijn overgeslagen: "
+                    + ", ".join(nieuwe_mappen[:40]) + (" ..." if len(nieuwe_mappen) > 40 else ""))
         except (Fout, OSError, subprocess.SubprocessError) as e:
             volledig = False
             log(f"  server {share}: NIET opgehaald: {e}")
@@ -491,7 +533,7 @@ def server_instellen():
     if os.path.exists(oud):
         os.remove(oud)
     print("\nGELUKT. Vanaf nu haalt elke backup eerst de nieuwe documenten op.")
-    print("Nu meteen ophalen (de eerste keer ongeveer 2,5 GB):  sudo basic2c-usbbackup --server-nu")
+    print("Nu meteen ophalen:  sudo basic2c-usbbackup --server-nu")
     return 0
 
 
