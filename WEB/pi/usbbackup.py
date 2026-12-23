@@ -60,6 +60,7 @@ SERVER_GEBRUIKER = "wang"
 SERVER_MAPPEN = [("Boekhouding", "global_data", "Boekhouding/global_data"),
                  ("gebruikers", "Desk/office/scans", "gebruikers/Desk/office/scans")]
 SERVER_ALLES = ("peppol-in", "peppol-uit")       # alles hieronder komt mee, ook nieuwe en oude mappen (Alain)
+SERVER_GEEN_LOSSE = ("scans",)                    # losse bestanden in de hoofdmap scans blijven weg (Alain)
 SERVER_NIET = ("thumbs.db", "desktop.ini")
 
 STANDAARD = {
@@ -451,6 +452,8 @@ def _vul_aan(bron, doel, pad, nieuwe_mappen, alles=False):
     except OSError as e:
         log(f"  server: {pad} niet opgehaald: {e.strerror}")
         return 0, False
+    if pad in SERVER_GEEN_LOSSE:
+        b_srv = {}
     if b_srv and not b_hier and not alles:
         log(f"  server: {pad}: {len(b_srv)} losse bestanden overgeslagen (op de Pi staan daar geen bestanden)")
     if b_hier or alles:
