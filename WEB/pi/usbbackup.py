@@ -59,6 +59,7 @@ SERVER_GEBRUIKER = "wang"
 # (share, map in de share, map in SERVER2012 op de Pi)
 SERVER_MAPPEN = [("Boekhouding", "global_data", "Boekhouding/global_data"),
                  ("gebruikers", "Desk/office/scans", "gebruikers/Desk/office/scans")]
+SERVER_ALLES = ("peppol-in", "peppol-uit")       # alles hieronder komt mee, ook nieuwe en oude mappen (Alain)
 SERVER_NIET = ("thumbs.db", "desktop.ini")
 
 STANDAARD = {
@@ -465,7 +466,7 @@ def _vul_aan(bron, doel, pad, nieuwe_mappen, alles=False):
                 volledig = False
                 log(f"  server: {pad} niet volledig opgehaald: {(r.stderr.strip().splitlines() or ['?'])[0][:200]}")
     for k, naam in sorted(m_srv.items()):
-        van, hele_map = os.path.join(bron, naam), alles or _periodemap(naam)
+        van, hele_map = os.path.join(bron, naam), alles or k in SERVER_ALLES or _periodemap(naam)
         naar = os.path.join(doel, m_hier.get(k, naam))
         if k not in m_hier:
             if not hele_map:
