@@ -100,7 +100,19 @@ def document_paths(nr):
     """Geeft (txt, pdf)."""
     raw = os.environ.get("PEPPOL", DEFAULT_PATHS)
     base, pdf_dir = [s.strip().strip('"') for s in raw.strip("[]").split(",")][:2]
-    return os.path.join(base, f"UFC{nr}.txt"), os.path.join(base, pdf_dir, f"UFC{nr}.pdf")
+    return (_bestaand(os.path.join(base, f"UFC{nr}.txt")),
+            _bestaand(os.path.join(base, pdf_dir, f"UFC{nr}.pdf")))
+
+
+def _bestaand(pad):
+    """Op de Pi (Linux) telt hoofdletter/kleine letter: UFC23950.TXT of .txt, .pdf of .PDF."""
+    if os.path.exists(pad):
+        return pad
+    stam, ext = os.path.splitext(pad)
+    for e in (ext.upper(), ext.lower()):
+        if os.path.exists(stam + e):
+            return stam + e
+    return pad
 
 
 def text_from_txt(path):
