@@ -45,6 +45,14 @@
 # --- SCRIPTS ---
 !/SCRIPTS/
 
+# --- PEPPOL: enkel het programma, NOOIT peppol_config.json (API-sleutels; zelf kopieren) ---
+!/PEPPOL/
+/PEPPOL/*
+!/PEPPOL/OUT/
+/PEPPOL/OUT/*
+!/PEPPOL/OUT/peppol_txt.py
+!/PEPPOL/OUT/peppol_config.voorbeeld.json
+
 # --- Overal uitsluiten ---
 __pycache__/
 *.pyc
@@ -57,6 +65,7 @@ instellingen.json
 printers.json
 gebruikers.json
 api_key*
+peppol_config.json
 *secret*
 *.env
 entra*.txt
