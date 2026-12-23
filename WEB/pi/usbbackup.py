@@ -31,6 +31,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -53,6 +54,8 @@ SERVER_KOPPEL = "/run/basic2c-server"
 SERVER_GEBRUIKER = "wang"
 # Afspraak Alain 23-12-2026: enkel nieuwe bestanden, in de (onder)mappen op de Pi waar al bestanden staan.
 # Een map die op de Pi niet bestaat of leeg is, wordt niet opgehaald; het logboek noemt nieuwe mappen wel.
+# Uitzondering: een nieuwe dag-, maand- of jaarmap (bv. peppol-in/2026-12-23, KLANT/2027) van dit of vorig jaar
+# in een map die al op de Pi staat, komt volledig mee.
 # (share, map in de share, map in SERVER2012 op de Pi)
 SERVER_MAPPEN = [("Boekhouding", "global_data", "Boekhouding/global_data"),
                  ("gebruikers", "Desk/office/scans", "gebruikers/Desk/office/scans")]
@@ -425,7 +428,17 @@ def _inhoud(map_):
     return bestanden, mappen
 
 
-def _vul_aan(bron, doel, pad, nieuwe_mappen):
+def _periodemap(naam):
+    """Mapnaam die een datum of jaartal is (2026, 2026-12, 20261223), van dit of vorig jaar."""
+    m = re.fullmatch(r"(20\d\d)(?:([-_.]?)(0[1-9]|1[0-2])(?:\2(0[1-9]|[12]\d|3[01]))?)?", naam)
+    return bool(m) and int(m.group(1)) >= dt.date.today().year - 1
+
+
+def _heeft_bestanden(map_):
+    return any(bestanden for _, _, bestanden in os.walk(map_))
+
+
+def _vul_aan(bron, doel, pad, nieuwe_mappen, alles=False):
     """Nieuwe bestanden van bron naar doel, enkel waar op de Pi al bestanden staan; geeft (aantal, volledig)."""
     aantal, volledig = 0, True
     try:
@@ -437,7 +450,7 @@ def _vul_aan(bron, doel, pad, nieuwe_mappen):
     except OSError as e:
         log(f"  server: {pad} niet opgehaald: {e.strerror}")
         return 0, False
-    if b_hier:
+    if b_hier or alles:
         nieuw = [n for k, n in sorted(b_srv.items())
                  if k not in b_hier and k not in SERVER_NIET and not k.startswith("~$")]
         if nieuw:
@@ -452,11 +465,17 @@ def _vul_aan(bron, doel, pad, nieuwe_mappen):
                 volledig = False
                 log(f"  server: {pad} niet volledig opgehaald: {(r.stderr.strip().splitlines() or ['?'])[0][:200]}")
     for k, naam in sorted(m_srv.items()):
-        if k in m_hier:
-            n, goed = _vul_aan(os.path.join(bron, naam), os.path.join(doel, m_hier[k]), f"{pad}/{naam}", nieuwe_mappen)
-            aantal, volledig = aantal + n, volledig and goed
-        else:
-            nieuwe_mappen.append(f"{pad}/{naam}")
+        van, hele_map = os.path.join(bron, naam), alles or _periodemap(naam)
+        naar = os.path.join(doel, m_hier.get(k, naam))
+        if k not in m_hier:
+            if not hele_map:
+                nieuwe_mappen.append(f"{pad}/{naam}")
+                continue
+            if not _heeft_bestanden(van):
+                continue
+            doe(["runuser", "-u", SERVER_GEBRUIKER, "--", "mkdir", "-m", "775", naar])
+        n, goed = _vul_aan(van, naar, f"{pad}/{naam}", nieuwe_mappen, hele_map)
+        aantal, volledig = aantal + n, volledig and goed
     return aantal, volledig
 
 
