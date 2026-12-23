@@ -621,6 +621,12 @@ sudo systemctl restart smbd</code></pre></li>
 sudo /opt/basic2c/WEB/pi/bestanden_activeren.sh</code></pre>
 De eerste regel haalt de nieuwste versie op en eindigt met <code>Bijgewerkt naar:</code> en een nummer. Bij de tweede wacht je op <code>KLAAR</code>. Krijg je een foutmelding, stop dan. Meld daarna af en opnieuw aan in BASIC2C en klik op BESTANDEN. Stond de knop al aan toen de backup gemaakt werd, dan zet <code>INSTALLEER.sh</code> hem vanzelf terug. De twee regels nog eens uitvoeren kan geen kwaad. Lukt het niet, dan komen de vorige instellingen terug en blijft BASIC2C gewoon werken.
 <div class="let">Dit zet de knop en de aanmeldingen terug, niet de bestanden. Het archief <code>/home/alain/Documents</code> zit niet in de backup.</div></li>
+<li>Zet het <b>automatisch bijwerken</b> aan. Een nieuwere <code>INSTALLEER.sh</code> doet dit vanzelf, maar nog eens uitvoeren kan geen kwaad:
+<pre><code>sudo cp /opt/basic2c/WEB/pi/basic2c-bijwerken.* /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now basic2c-bijwerken.timer
+systemctl is-active basic2c-bijwerken.timer</code></pre>
+De laatste regel moet <code>active</code> tonen.</li>
 <li>Geef opnieuw in wat na de datum van <code>LAATSTE_BACKUP.txt</code> gebeurde.</li>
 <li>Werkt alles? Zet dan de backups weer aan: zie <a href="#reserve-stick">De backupstick na het herstel</a>.</li>
 </ol>
@@ -709,6 +715,7 @@ sudo systemctl restart smbd</code></pre>
 <table>
 <tr><th>Wat</th><th>Opdracht</th></tr>
 <tr><td>Nu bijwerken</td><td><code>sudo /opt/basic2c/WEB/pi/bijwerken.sh</code> (altijd met <code>sudo</code>)</td></tr>
+<tr><td>Staat automatisch bijwerken aan?</td><td><code>systemctl is-active basic2c-bijwerken.timer</code> (moet <code>active</code> tonen; zo niet, zie <a href="#reserve-crash">automatisch bijwerken aanzetten</a>)</td></tr>
 <tr><td>Webserver herstarten</td><td><code>sudo systemctl restart basic2c-web</code></td></tr>
 <tr><td>Welke versie draait er?</td><td><code>sudo -u wang git -C /opt/basic2c log --oneline -1</code></td></tr>
 </table>

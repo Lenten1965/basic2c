@@ -98,6 +98,12 @@ for f in "$SYS"/systemd/*; do
     install -m 644 "$f" "$R/etc/systemd/system/"
     echo "   $(basename "$f")"
 done
+# automatisch bijwerken vanaf GitHub: altijd, ook als de timer op de oude Pi nog niet geinstalleerd was
+for f in basic2c-bijwerken.service basic2c-bijwerken.timer; do
+    [ -f "$DOEL/WEB/pi/$f" ] || continue
+    install -m 644 "$DOEL/WEB/pi/$f" "$R/etc/systemd/system/"
+    echo "   $f"
+done
 if [ -f "$DOEL/WEB/pi/usbbackup.py" ]; then
     mkdir -p "$R/usr/local/sbin" "$R/var/lib/basic2c-usb"
     install -m 755 "$DOEL/WEB/pi/usbbackup.py" "$R/usr/local/sbin/basic2c-usbbackup"
@@ -157,6 +163,7 @@ if [ -z "$PROEF" ]; then
     grep -qs filebrowser-basic2c.db "$SYS/systemd/filebrowser.service" && BESTANDEN=1
     while read -r u; do
         [ $BESTANDEN = 1 ] && [ "$u" = filebrowser.service ] && continue
+        [ "$u" = basic2c-bijwerken.timer ] && continue      # hieronder, als laatste
         [ -n "$u" ] && systemctl enable --now "$u" && echo "   $u aan"
     done < <(cat "$SYS/ingeschakeld.txt" 2>/dev/null || echo basic2c-web.service)
     systemctl is-enabled --quiet basic2c-web || systemctl enable --now basic2c-web
@@ -173,6 +180,11 @@ if [ -z "$PROEF" ]; then
         else
             echo "   LET OP: gebruiker alain ontbreekt. Maak die aan en typ: sudo $DOEL/WEB/pi/bestanden_activeren.sh"
         fi
+    fi
+    # als laatste: de timer kan de webversie meteen bijwerken en herstarten
+    if [ -f /etc/systemd/system/basic2c-bijwerken.timer ]; then
+        systemctl enable --now basic2c-bijwerken.timer && echo "   basic2c-bijwerken.timer aan (automatisch bijwerken)" || \
+            echo "   LET OP: automatisch bijwerken kon niet aangezet worden; bijwerken kan altijd met bijwerken.sh"
     fi
     IP="$(hostname -I | awk '{print $1}')"
     echo "   binnen het netwerk:  http://$IP:8000/BASIC2C/"
