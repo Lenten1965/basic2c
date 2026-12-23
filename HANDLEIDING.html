@@ -438,7 +438,7 @@ sudo basic2c-gebruikers lijst</code></pre>
 </ul>
 </section>
 
-<section id="backup-pi" data-trefwoorden="USB-backup Pi, BASIC2C-USB, basic2c-usbbackup, BACKUP-knop, NU BACKUP MAKEN, woensdag, vrijdag, voorbereiden, WISSEN, stick 64 GB">
+<section id="backup-pi" data-trefwoorden="USB-backup Pi, BASIC2C-USB, basic2c-usbbackup, BACKUP-knop, NU BACKUP MAKEN, woensdag, vrijdag, voorbereiden, WISSEN, stick 64 GB, SERVER2012 ophalen, server-instellen, server-nu, documenten van de server">
 <h2>Backup van de webversie (stick in de Pi) <span class="beheer-label">BEHEERDER</span></h2>
 <p>In de Pi zit een USB-stick met de naam <b>BASIC2C-USB</b>. Daarop zet de Pi een volledige kopie: programma's, alle gegevens, de gebruikers en wachtwoorden, de instellingen en de instellingen van de Pi zelf.</p>
 <p><b>Wanneer</b>: standaard woensdag en vrijdag vanaf 20:00. Werkt er dan nog iemand, dan wacht de Pi tot alle terminals gesloten zijn, ten laatste tot 23:30. Stond de Pi uit, dan volgt de backup zodra hij weer aan is.</p>
@@ -448,6 +448,13 @@ sudo basic2c-gebruikers lijst</code></pre>
 <li>Of in de terminal van de Pi: <code>sudo basic2c-usbbackup --instellen</code></li>
 <li>Met de hand een backup: <code>sudo basic2c-usbbackup --nu</code></li>
 </ul>
+<h3 id="backup-server">Nieuwe documenten van SERVER2012 eerst ophalen</h3>
+<p>De Pi kan vlak vóór elke backup de nieuwe documenten van SERVER2012 ophalen. Enkel de mappen die al op de Pi staan worden aangevuld (<code>global_data</code> en <code>gebruikers\Desk\office\scans</code>). Een bestand dat al op de Pi staat, wordt niet vervangen. Er wordt niets gewist en nooit iets op de server geschreven. Lukt het niet (server uit), dan gaat de backup gewoon door en staat het in het logboek.</p>
+<ol class="stappen">
+<li>Eenmalig op de Pi: <code>sudo basic2c-usbbackup --server-instellen</code>. Geef de gebruiker en het wachtwoord van de server in en wacht op <code>GELUKT</code>.</li>
+<li>Meteen ophalen zonder backup: <code>sudo basic2c-usbbackup --server-nu</code></li>
+</ol>
+<p>De aanmelding staat enkel op de Pi zelf, niet op de stick. Voer stap 1 dus opnieuw uit na een herstel op een andere Pi, of als het wachtwoord van de server wijzigt.</p>
 <h3 id="backup-nieuwe-stick">Een nieuwe stick</h3>
 <p>Minstens 64 GB. Steek hem in de Pi en typ <code>sudo basic2c-usbbackup --voorbereiden</code>. Kies de stick en typ <code>WISSEN</code>. <b>Alles</b> op die stick wordt gewist en Windows kan hem daarna niet meer lezen (dat is normaal). Twee sticks om beurten gebruiken kan: bereid ze allebei voor.</p>
 </section>
@@ -636,6 +643,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now basic2c-bijwerken.timer
 systemctl is-active basic2c-bijwerken.timer</code></pre>
 De laatste regel moet <code>active</code> tonen.</li>
+<li>Haalde de oude Pi documenten van SERVER2012 op? Geef de aanmelding dan opnieuw in: zie <a href="#backup-server">Nieuwe documenten van SERVER2012</a>.</li>
 <li>Geef opnieuw in wat na de datum van <code>LAATSTE_BACKUP.txt</code> gebeurde.</li>
 <li>Werkt alles? Zet dan de backups weer aan: zie <a href="#reserve-stick">De backupstick na het herstel</a>.</li>
 </ol>
