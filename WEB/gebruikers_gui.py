@@ -72,6 +72,9 @@ class Formulier(QDialog):
                 i = self.printer.count() - 1
             self.printer.setCurrentIndex(i)
         f.addRow("Printer", self.printer)
+        self.mail = QLineEdit(g.get("mail", "") if g else "")
+        self.mail.setPlaceholderText("Office 365-adres (leeg = geen)")
+        f.addRow("Office 365", self.mail)
         self.beheerder = QCheckBox("mag BACKUP en GEBRUIKERS openen")
         self.beheerder.setChecked(bool(g and g["beheerder"]))
         f.addRow("Beheerder", self.beheerder)
@@ -94,13 +97,13 @@ class Formulier(QDialog):
         try:
             if self.g:
                 gebruikers.wijzigen(self.g["naam"], w or None, self.terminal.value(), self.printer.currentData(),
-                                    self.actief.isChecked(), self.beheerder.isChecked())
+                                    self.actief.isChecked(), self.beheerder.isChecked(), mail=self.mail.text())
                 # "(volgens terminal)" gekozen terwijl er een eigen printer was: die weghalen
                 if self.printer.currentData() is None and self.g["printer"] is not None:
                     gebruikers.printer_wissen(self.g["naam"])
             else:
                 gebruikers.toevoegen(self.naam.text(), w, self.terminal.value(), self.printer.currentData(),
-                                     beheerder=self.beheerder.isChecked())
+                                     beheerder=self.beheerder.isChecked(), mail=self.mail.text())
                 if self.printer.currentData() is None:
                     gebruikers.printer_wissen(self.naam.text())
         except gebruikers.Fout as e:

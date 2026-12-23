@@ -291,8 +291,17 @@ mark.nu { background: var(--mark-nu); }
 <li><i>MET verzendknop</i> kan in de browser geen Outlook-venster tonen: het scherm vraagt <i>MAIL NAAR ... VERSTUREN (1=JA/0=NEE)</i>.</li>
 <li>De bijlagen samen mogen hoogstens <b>3 MB</b> zijn (een factuur is veel kleiner).</li>
 <li><b>Teststand</b>: zolang BASIC2C nog getest wordt, gaat elke mail naar <b>je eigen adres</b>, nooit naar de klant. Zo kun je zonder risico proberen.</li>
+<li>Staat bij jou in GEBRUIKERS een <b>Office 365-adres</b>, dan moet je met dat adres aanmelden. Met een ander account weigert BASIC2C de koppeling (<i>AANGEMELD ALS ..., MOET ... ZIJN</i>).</li>
 <li><i>Fout bij versturen e-mail</i>: de mail is niet vertrokken en de factuur blijft in de lijst om te mailen. Probeer later opnieuw of meld het aan de beheerder.</li>
 </ul>
+<h3 id="docmail">Een dubbel van een factuur of leveringsbon mailen</h3>
+<p>Hoofdmenu (MENU'S) nummer <b>4 BONS EN FACTUREN MAILEN</b>. Handig om het mailen te testen of om een klant een dubbel te sturen. Er verandert niets in de boekhouding.</p>
+<ol class="stappen">
+<li>Kies <b>1</b> (factuur) of <b>2</b> (leveringsbon) en geef het nummer.</li>
+<li>Je ziet de bijlagen: bij een factuur de PDF en, als die er is, de XML; bij een leveringsbon de laatste afgedrukte PDF. Is er geen PDF, dan staat er <i>GEEN PDF GEVONDEN</i> (een factuur maak je eerst als PDF met FACTUREN CONVERTEREN NAAR PDF).</li>
+<li>Geef het e-mailadres. In de teststand toont het scherm naar welk adres de mail werkelijk gaat (je eigen adres). Het onderwerp begint dan met <i>TEST -</i>.</li>
+<li>Bevestig met <b>1</b>.</li>
+</ol>
 </section>
 
 <section id="problemen" data-trefwoorden="problemen, fout, foutmelding, fouten.log, Python werd niet gevonden, er gebeurt niets, printer verschijnt niet, traag, vastgelopen, slot, bezet">
@@ -330,12 +339,13 @@ mark.nu { background: var(--mark-nu); }
 <ol class="stappen">
 <li>Meld je aan in de webversie als beheerder.</li>
 <li>Klik bovenaan op <b>GEBRUIKERS</b> (naast BACKUP; enkel zichtbaar voor beheerders).</li>
-<li>Hier kun je gebruikers <b>toevoegen</b>, <b>wijzigen</b> (wachtwoord, terminalnummer, printer, beheerder ja/nee), op <b>ACTIEF / NONACTIEF</b> zetten of <b>VERWIJDEREN</b> (een tweede klik bevestigt).</li>
+<li>Hier kun je gebruikers <b>toevoegen</b>, <b>wijzigen</b> (wachtwoord, terminalnummer, printer, Office 365-adres, beheerder ja/nee), op <b>ACTIEF / NONACTIEF</b> zetten of <b>VERWIJDEREN</b> (een tweede klik bevestigt).</li>
 </ol>
 <ul>
 <li><b>Nonactief</b> = kan niet aanmelden, maar blijft bewaard. Handig voor iemand die tijdelijk niet werkt.</li>
 <li>Nonactief, verwijderd of een nieuw wachtwoord: die gebruiker wordt meteen afgemeld, zijn terminal sluit en zijn onthouden toestellen zijn niet meer geldig.</li>
 <li>Jezelf kun je niet nonactief zetten, verwijderen of het beheer afnemen.</li>
+<li><b>Office 365-adres</b>: het mailadres van de gebruiker. Hij moet met dat adres aanmelden bij het koppelen (zie <a href="#mailen">E-mails versturen</a>) en in de teststand gaat zijn mail naar dat adres. Wijzig je het adres, dan moet hij de volgende keer opnieuw koppelen.</li>
 </ul>
 <h3 id="gebruikers-pi">Op de Pi</h3>
 <pre><code>sudo basic2c-gebruikers          (keuzemenu)

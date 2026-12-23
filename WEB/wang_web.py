@@ -484,12 +484,13 @@ async def gebruikers_bewaren(request):
         if actie == "toevoegen":
             naam = await loop.run_in_executor(None, lambda: gebruikers.toevoegen(
                 naam, str(m.get("wachtwoord", "")), tekst("terminal"), tekst("printer"), tekst("station"),
-                bool(m.get("beheerder"))))
+                bool(m.get("beheerder")), mail=str(m.get("mail") or "")))
             if m.get("printer") == "":
                 gebruikers.printer_wissen(naam)   # "(volgens terminal)"
         elif actie == "wijzigen":
             await loop.run_in_executor(None, lambda: gebruikers.wijzigen(
-                naam, tekst("wachtwoord"), tekst("terminal"), tekst("printer"), m.get("actief"), m.get("beheerder")))
+                naam, tekst("wachtwoord"), tekst("terminal"), tekst("printer"), m.get("actief"), m.get("beheerder"),
+                mail=str(m["mail"] or "") if "mail" in m else None))
             if m.get("printer") == "":
                 gebruikers.printer_wissen(naam)   # "(volgens terminal)"
         elif actie == "verwijderen":

@@ -9,6 +9,9 @@ microsoft.com/devicelogin) enkel het vernieuwingstoken bewaard in <DATA_MAP>/geh
 (rechten 600, nooit in git). BASIC2C ziet of bewaart nooit een wachtwoord.
 Teststand ("mail_test", standaard aan): de mail gaat ALTIJD naar het eigen adres van het account, wat de
 oproeper ook als bestemming opgeeft.
+Webversie: staat bij de gebruiker in GEBRUIKERS een Office 365-adres ("mail" in gebruikers.json), dan moet hij
+met dat adres aanmelden; een koppeling met een ander account wordt geweigerd (en een oude koppeling met een
+ander adres opnieuw gevraagd).
 """
 import base64
 import json
@@ -42,6 +45,18 @@ def instellingen():
 
 def gebruiker():
     return (os.environ.get("WANG_GEBRUIKER") or config.STATION).strip().lower() or "onbekend"
+
+
+def verwacht_adres():
+    """Het Office 365-adres van deze gebruiker uit GEBRUIKERS (webversie), anders ""."""
+    naam = os.environ.get("WANG_GEBRUIKER", "").strip().upper()
+    if not naam:
+        return ""
+    try:
+        with open(os.path.join(config.DATA_MAP, "gebruikers.json"), encoding="utf-8") as f:
+            return (json.load(f).get(naam, {}).get("mail") or "").strip().lower()
+    except (OSError, ValueError, AttributeError):
+        return ""
 
 
 def _token_pad():
@@ -128,6 +143,7 @@ def _koppel(t, c):
     r = _post(basis + "/devicecode", {"client_id": c["client_id"], "scope": SCOPE})
     if "user_code" not in r:
         raise Fout("AANMELDEN BIJ MICROSOFT MISLUKT: " + str(r.get("error", ""))[:30])
+    verwacht = verwacht_adres()
     scherm = t.bewaar_scherm()
     try:
         einde = time.time() + int(r.get("expires_in", 900))
@@ -135,7 +151,8 @@ def _koppel(t, c):
             t.wis_rijen(17, 22)
             t.at(17, 0, 80).p("OFFICE 365 KOPPELEN (1 KEER PER GEBRUIKER): ", gebruiker().upper())
             t.at(18, 0, 80).p("Ga naar ", r.get("verification_uri", "https://microsoft.com/devicelogin"))
-            t.at(19, 0, 80).p("en geef de code ", r["user_code"], " in. Meld je aan met je EIGEN account.")
+            t.at(19, 0, 80).p("en geef de code ", r["user_code"], " in. Meld je aan met ",
+                              verwacht[:40] if verwacht else "je EIGEN account", ".")
             t.at(21, 0, 80)
             v = t.invoer("DRUK RETURN NA HET AANMELDEN (0=STOPPEN) : ", 4).strip()
             if v in ("0", "ESC", "END"):
@@ -147,6 +164,8 @@ def _koppel(t, c):
             if "access_token" in tk:
                 me = _graph("GET", "/me?$select=mail,userPrincipalName", tk["access_token"])
                 adres = me.get("mail") or me.get("userPrincipalName") or ""
+                if verwacht and adres.strip().lower() != verwacht:
+                    raise Fout(f"AANGEMELD ALS {adres[:30]}, MOET {verwacht[:30]} ZIJN")
                 _bewaar_token({"refresh_token": tk.get("refresh_token", ""), "adres": adres})
                 return tk["access_token"]
             fout = tk.get("error", "")
@@ -163,6 +182,9 @@ def token(t=None):
     if c is None:
         raise Fout("OFFICE 365 NIET INGESTELD (o365.json)")
     tok = _lees_token()
+    verwacht = verwacht_adres()
+    if verwacht and (tok.get("adres") or "").strip().lower() != verwacht:
+        tok = {}  # adres in GEBRUIKERS gewijzigd: opnieuw koppelen
     if tok.get("refresh_token"):
         a = _vernieuw(c, tok)
         if a:

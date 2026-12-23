@@ -117,7 +117,8 @@ def overzicht():
         st = config._lees_veilig(_station_pad(st_naam))
         uit.append({"naam": naam, "station": st_naam, "eigen_station": bool(g.get("station")),
                     "terminal": st.get("terminal"), "printer": st.get("printer"),
-                    "actief": bool(g.get("actief", True)), "beheerder": bool(g.get("beheerder"))})
+                    "actief": bool(g.get("actief", True)), "beheerder": bool(g.get("beheerder")),
+                    "mail": g.get("mail", "")})
     return uit
 
 
@@ -149,6 +150,15 @@ def _getal(waarde, wat, hoogste=99):
     return n
 
 
+def _mail(waarde):
+    """Office 365-adres van de gebruiker ("" = geen). Bij het koppelen van Office 365 (PYTHON/wang/o365.py)
+    moet de gebruiker met dit adres aanmelden; in de teststand gaat elke mail naar dit adres."""
+    m = (waarde or "").strip().lower()
+    if m and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", m):
+        raise Fout("Office 365-adres: geen geldig e-mailadres.")
+    return m
+
+
 def _heeft_beheerder(tabel):
     return any(g.get("beheerder") and g.get("actief", True) for g in tabel.values())
 
@@ -169,7 +179,7 @@ def _station_instellen(station, terminal, printer):
     return st
 
 
-def toevoegen(naam, wachtwoord, terminal=None, printer=None, station=None, beheerder=False):
+def toevoegen(naam, wachtwoord, terminal=None, printer=None, station=None, beheerder=False, mail=None):
     naam = normaal(naam)
     if not geldige_naam(naam):
         raise Fout("Naam: enkel letters, cijfers, _ . - (max. 30).")
@@ -185,13 +195,15 @@ def toevoegen(naam, wachtwoord, terminal=None, printer=None, station=None, behee
         g["station"] = normaal(station)
     if beheerder:
         g["beheerder"] = True
+    if _mail(mail):
+        g["mail"] = _mail(mail)
     tabel[naam] = g
     bewaar(tabel)
     _station_instellen(station_van({**g, "naam": naam}), terminal, printer)
     return naam
 
 
-def wijzigen(naam, wachtwoord=None, terminal=None, printer=None, actief=None, beheerder=None):
+def wijzigen(naam, wachtwoord=None, terminal=None, printer=None, actief=None, beheerder=None, mail=None):
     """Enkel wat niet None is wordt gewijzigd. Een nieuw wachtwoord of uitschakelen maakt de
     onthouden toestellen en open sessies van die gebruiker ongeldig (zie wang_web.ingelogd)."""
     naam = normaal(naam)
@@ -207,6 +219,11 @@ def wijzigen(naam, wachtwoord=None, terminal=None, printer=None, actief=None, be
         g["actief"] = bool(actief)
     if beheerder is not None:
         g["beheerder"] = bool(beheerder)
+    if mail is not None:
+        if _mail(mail):
+            g["mail"] = _mail(mail)
+        else:
+            g.pop("mail", None)
     _blijft_beheerder(had, tabel)
     terminal, printer = _getal(terminal, "Terminal"), _getal(printer, "Printer")
     bewaar(tabel)
@@ -300,7 +317,8 @@ def menu():
                 t = input("Terminal (leeg = 1): ").strip()
                 p = input("Printer (leeg = volgens terminal): ").strip()
                 b = _ja("Beheerder (BACKUP en GEBRUIKERS in de browser)")
-                print(f"{toevoegen(naam, w, t or None, p or None, beheerder=b)} toegevoegd.")
+                m = input("Office 365-adres (leeg = geen): ").strip()
+                print(f"{toevoegen(naam, w, t or None, p or None, beheerder=b, mail=m)} toegevoegd.")
             elif k == "2":
                 naam = _kies(lijst, "Wijzigen")
                 if not naam:
@@ -312,7 +330,9 @@ def menu():
                 t = input(f"Terminal [{g['terminal']}]: ").strip()
                 p = input(f"Printer [{g['printer'] if g['printer'] is not None else '-'}]: ").strip()
                 b = _ja("Beheerder", g["beheerder"])
-                wijzigen(naam, w, t or None, p or None, beheerder=b)
+                m = input(f"Office 365-adres [{g['mail'] or '-'}] (- = wissen): ").strip()
+                wijzigen(naam, w, t or None, p or None, beheerder=b,
+                         mail=("" if m == "-" else m) if m else None)
                 print("Bewaard.")
             elif k == "3":
                 naam = _kies(lijst, "Actief/nonactief")
