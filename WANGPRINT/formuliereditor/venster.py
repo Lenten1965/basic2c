@@ -274,6 +274,13 @@ class EditorVenster(QMainWindow):
         tb.addWidget(self.sp_stap)
         tb.addSeparator()
 
+        tb.addWidget(QLabel(" Afdruk "))
+        self.sp_afdruk = QSpinBox()
+        self.sp_afdruk.setRange(1, 9)
+        self.sp_afdruk.setToolTip("Welke afdruk (/k=) tonen: van belang bij formulieren "
+                                  "met een ander onderdeel per afdruk (verwittigingsbrief)")
+        self.sp_afdruk.valueChanged.connect(lambda _: self.herbouw_later())
+        tb.addWidget(self.sp_afdruk)
         self.a_kopie = self._actie("KOPIE", lambda: self.herbouw_later(),
                                    tip="KOPIE-stempel tonen en bewerken", checkbaar=True)
         tb.addAction(self.a_kopie)
@@ -319,6 +326,12 @@ class EditorVenster(QMainWindow):
         self.cb_briefhoofd.currentTextChanged.connect(
             lambda t: self.wijzig_formulier("briefhoofd", "" if t == "(geen)" else t))
         fl.addRow("Briefhoofd", self.cb_briefhoofd)
+        self.cb_pagina1 = QCheckBox("Briefhoofd enkel op pagina 1")
+        self.cb_pagina1.setToolTip("Volgende pagina's krijgen enkel de onderdelen "
+                                   "(bv. de voetregel), zoals bij een brief")
+        self.cb_pagina1.toggled.connect(
+            lambda aan: self.wijzig_formulier("briefhoofd_pagina1", True if aan else None))
+        fl.addRow("", self.cb_pagina1)
         self.lijst_overlays = QListWidget()
         self.lijst_overlays.setDragDropMode(QAbstractItemView.InternalMove)
         self.lijst_overlays.setToolTip("Aangevinkte onderdelen worden getekend, van boven "
@@ -581,7 +594,8 @@ class EditorVenster(QMainWindow):
     def zichtbare_onderdelen(self) -> list[str]:
         soort, naam = self.weergave
         if soort == "formulier":
-            return model.onderdelen_van(self.data, naam, self.a_kopie.isChecked())
+            return model.onderdelen_van(self.data, naam, self.a_kopie.isChecked(),
+                                        self.sp_afdruk.value() - 1)
         return [naam] if naam in self.data["overlay"] else []
 
     def papier_maat(self) -> tuple[float, float]:
@@ -675,6 +689,7 @@ class EditorVenster(QMainWindow):
             for s, le in self.form_getallen.items():
                 le.setText("" if f.get(s) is None else str(f.get(s)))
             self.cb_paginanr.setChecked(bool(f.get("paginanummer")))
+            self.cb_pagina1.setChecked(bool(f.get("briefhoofd_pagina1")))
             self.le_huiskleur.setText(self.huiskleur())
 
             # Actief onderdeel
@@ -1036,6 +1051,8 @@ class EditorVenster(QMainWindow):
                 if f.get("briefhoofd"):
                     f["briefhoofd"] = kopie(f["briefhoofd"])
                 f["overlays"] = [kopie(o) for o in f.get("overlays", [])]
+                if f.get("per_afdruk"):
+                    f["per_afdruk"] = [kopie(o) for o in f["per_afdruk"]]
             self.data["formulier"][code] = f
         self.weergave = ("formulier", code)
         self.wijzig("Formulier kopiëren", doe)
@@ -1095,8 +1112,9 @@ class EditorVenster(QMainWindow):
             for f in self.data["formulier"].values():
                 if f.get("briefhoofd") == naam:
                     f["briefhoofd"] = ""
-                if naam in f.get("overlays", []):
-                    f["overlays"] = [o for o in f["overlays"] if o != naam]
+                for sleutel in ("overlays", "per_afdruk"):
+                    if naam in f.get(sleutel, []):
+                        f[sleutel] = [o for o in f[sleutel] if o != naam]
         codes = sorted(self.data["formulier"], key=model._sorteer_code)
         self.weergave = ("formulier", codes[0]) if codes else ("onderdeel", "")
         self.wijzig("Onderdeel verwijderen", doe)
@@ -1129,7 +1147,8 @@ class EditorVenster(QMainWindow):
         uit = os.path.join(tempfile.gettempdir(), f"wangprint_formulier_{code}.pdf")
         f = int(code) + (20 if self.a_kopie.isChecked() else 0)
         bestand = self.voorbeeld_pad if self.a_wang.isChecked() else "GEEN"
-        args = [bestand, f"/f={f}", f"/pdf={uit}"]
+        per = self.data["formulier"].get(code, {}).get("per_afdruk") or []
+        args = [bestand, f"/f={f}", f"/pdf={uit}", f"/k={max(1, len(per))}"]
         if self.papier == "A3":
             args.append("/A3")
         if self.richting:

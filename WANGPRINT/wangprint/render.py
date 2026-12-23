@@ -424,12 +424,24 @@ class Tekenaar:
         p.setRenderHint(QPainter.SmoothPixmapTransform, True)
 
         self.achtergronden(paginanr)
-        if form.kopie_stempel or kopie_nr > 0:
+        # kopie_stempel_op_kopies = false: geen KOPIE-stempel op de 2de en 3de
+        # afdruk (v2 formulier 4: elke afdruk is een ander document). +20 blijft.
+        if form.kopie_stempel or (kopie_nr > 0
+                                  and form.cfg.get("kopie_stempel_op_kopies", True)):
             self.overlay("kopie")
-        if form.cfg.get("briefhoofd"):
+        # briefhoofd_pagina1 = true: briefhoofd enkel op de eerste pagina (brieven);
+        # de overlays (bv. een voetregel) komen wel op elke pagina.
+        if form.cfg.get("briefhoofd") and (paginanr == 0
+                                           or not form.cfg.get("briefhoofd_pagina1")):
             self.overlay(form.cfg["briefhoofd"])
         for naam in form.cfg.get("overlays", []):
             self.overlay(naam)
+        # per_afdruk = ["a", "b", "c"]: afdruk 1 krijgt onderdeel a, afdruk 2 b ...
+        # (v2 formulier 4: werkbon, attest, verwittigingsbrief). Meer afdrukken
+        # dan onderdelen: het laatste onderdeel.
+        per_afdruk = form.cfg.get("per_afdruk") or []
+        if per_afdruk:
+            self.overlay(per_afdruk[min(kopie_nr, len(per_afdruk) - 1)])
 
         # Paginanummer rechtsboven in lichtgrijs (formulier 0); telt per afdruk
         # opnieuw vanaf 1 (in v2 liep het door over de kopies).

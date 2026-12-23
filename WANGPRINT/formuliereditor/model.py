@@ -37,7 +37,8 @@ MAX_FORMULIER = 9
 ELEMENT_SLEUTELS = ["soort", "x", "y", "x1", "y1", "x2", "y2", "b", "h", "draai",
                     "draai_rond_oorsprong", "tekst", "font", "pt", "kleur", "vet",
                     "cursief", "onderlijnd", "dikte", "bestand", "lijnen"]
-FORMULIER_SLEUTELS = ["naam", "briefhoofd", "overlays", "tekst_x", "tekst_x_liggend",
+FORMULIER_SLEUTELS = ["naam", "briefhoofd", "briefhoofd_pagina1", "overlays", "per_afdruk",
+                      "kopie_stempel_op_kopies", "tekst_x", "tekst_x_liggend",
                       "tekst_y", "paginanummer", "cr_vanaf", "cr_naar", "pagina_einde"]
 
 KOP = """\
@@ -69,7 +70,11 @@ FORMULIER_UITLEG = """\
 # --------------------------------------------------------------------------
 # Formulieren: /f=N (N = 0 tot 9), +20 = KOPIE-stempel
 #   briefhoofd   : onderdeel met logo en firmanaam ("" = geen)
+#   briefhoofd_pagina1 : true = briefhoofd enkel op de eerste pagina
 #   overlays     : onderdelen die altijd getekend worden, in deze volgorde
+#   per_afdruk   : onderdeel per afdruk (/k=): 1ste afdruk het eerste, 2de het
+#                  tweede ... (zoals de verwittigingsbrief: werkbon, attest, brief)
+#   kopie_stempel_op_kopies : false = geen KOPIE-stempel op de 2de, 3de ... afdruk
 #   tekst_x/y    : verschuiving van de WANG-tekst (v2: -25 / 0 / 200 ...)
 #   tekst_x_liggend : verschuiving bij /LS en /LC (anders tekst_x)
 #   cr_vanaf/cr_naar : bij CR met Y >= cr_vanaf springt Y naar cr_naar (v2-gedrag)
@@ -219,7 +224,8 @@ def gebruikt_door(data: dict, naam: str) -> list[str]:
     uit = []
     for code in sorted(data.get("formulier", {}), key=_sorteer_code):
         f = data["formulier"][code]
-        if f.get("briefhoofd") == naam or naam in f.get("overlays", []):
+        if (f.get("briefhoofd") == naam or naam in f.get("overlays", [])
+                or naam in f.get("per_afdruk", [])):
             uit.append(code)
     return uit
 
@@ -392,13 +398,23 @@ def verschuif(el: dict, dx: float, dy: float):
     el["y"] = getal(el.get("y", 0) + dy)
 
 
-def onderdelen_van(data: dict, code: str, met_kopie: bool = False) -> list[str]:
-    """Onderdelen van een formulier in tekenvolgorde (zoals render.Tekenaar.pagina)."""
+def onderdelen_van(data: dict, code: str, met_kopie: bool = False,
+                   afdruk: int = 0) -> list[str]:
+    """Onderdelen van een formulier in tekenvolgorde (zoals render.Tekenaar.pagina).
+
+    afdruk = 0 voor de eerste afdruk, 1 voor de tweede ... (enkel van belang
+    voor formulieren met per_afdruk).
+    """
     f = data["formulier"].get(code, {})
     uit = [KOPIE] if met_kopie and KOPIE in data["overlay"] else []
     if f.get("briefhoofd"):
         uit.append(f["briefhoofd"])
     uit += [o for o in f.get("overlays", []) if o not in uit]
+    per = f.get("per_afdruk") or []
+    if per:
+        o = per[min(afdruk, len(per) - 1)]
+        if o not in uit:
+            uit.append(o)
     return [o for o in uit if o in data["overlay"]]
 
 
@@ -423,5 +439,6 @@ def hernoem_onderdeel(data: dict, oud: str, nieuw: str):
     for f in data["formulier"].values():
         if f.get("briefhoofd") == oud:
             f["briefhoofd"] = nieuw
-        if oud in f.get("overlays", []):
-            f["overlays"] = [nieuw if o == oud else o for o in f["overlays"]]
+        for sleutel in ("overlays", "per_afdruk"):
+            if oud in f.get(sleutel, []):
+                f[sleutel] = [nieuw if o == oud else o for o in f[sleutel]]

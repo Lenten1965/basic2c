@@ -11,6 +11,7 @@
 !/KENNIS_BASIC2C.md
 !/HANDLEIDING.txt
 !/HANDLEIDING.html
+!/backup.bat
 !/INSTALLEER.bat
 !/INSTALLEER.command
 !/INSTALLEER.sh
@@ -69,3 +70,4 @@ peppol_config.json
 *secret*
 *.env
 entra*.txt
+handtekening*

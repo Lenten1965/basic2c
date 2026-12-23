@@ -27,7 +27,11 @@ huiskleur = "limegreen"
 # --------------------------------------------------------------------------
 # Formulieren: /f=N (N = 0 tot 9), +20 = KOPIE-stempel
 #   briefhoofd   : onderdeel met logo en firmanaam ("" = geen)
+#   briefhoofd_pagina1 : true = briefhoofd enkel op de eerste pagina
 #   overlays     : onderdelen die altijd getekend worden, in deze volgorde
+#   per_afdruk   : onderdeel per afdruk (/k=): 1ste afdruk het eerste, 2de het
+#                  tweede ... (zoals de verwittigingsbrief: werkbon, attest, brief)
+#   kopie_stempel_op_kopies : false = geen KOPIE-stempel op de 2de, 3de ... afdruk
 #   tekst_x/y    : verschuiving van de WANG-tekst (v2: -25 / 0 / 200 ...)
 #   tekst_x_liggend : verschuiving bij /LS en /LC (anders tekst_x)
 #   cr_vanaf/cr_naar : bij CR met Y >= cr_vanaf springt Y naar cr_naar (v2-gedrag)
@@ -72,6 +76,17 @@ tekst_y = 0
 cr_vanaf = 1090
 cr_naar = 920
 
+[formulier.4]
+naam = "Verwittigingsbrief"
+briefhoofd = "briefhoofd_dd"
+overlays = ["voet_dd"]
+per_afdruk = ["verw_werkbon", "verw_attest", "verw_brief"]
+kopie_stempel_op_kopies = false
+tekst_x = -25
+tekst_y = 0
+cr_vanaf = 1090
+cr_naar = 920
+
 [formulier.5]
 naam = "Factuur met overschrijving"
 briefhoofd = "briefhoofd_klein"
@@ -80,6 +95,16 @@ tekst_x = -25
 tekst_y = 0
 cr_vanaf = 1090
 cr_naar = 200
+
+[formulier.6]
+naam = "Brief DD"
+briefhoofd = "briefhoofd_dd"
+briefhoofd_pagina1 = true
+overlays = ["voet_dd"]
+tekst_x = 0
+tekst_y = 170
+cr_vanaf = 1030
+pagina_einde = 1030
 
 # --------------------------------------------------------------------------
 # Onderdeel briefhoofd: gebruikt door formulier 1 (Factuur), 2 (Bon), 3 (Werkbon)
@@ -110,29 +135,11 @@ pt = 48
 
 [[overlay.briefhoofd]]
 soort = "tekst"
-x = 290
-y = 60
-tekst = ""
-font = "Arial"
-pt = 48
-kleur = "red"
-
-[[overlay.briefhoofd]]
-soort = "tekst"
 x = 185
 y = 146
 tekst = "Sint -Pieterskaai 17                                                                    8000 BRUGGE"
 font = "Arial"
 pt = 11
-
-[[overlay.briefhoofd]]
-soort = "tekst"
-x = 23
-y = 180
-tekst = ""
-font = "Brush Script MT"
-pt = 16
-cursief = true
 
 # --------------------------------------------------------------------------
 # Onderdeel briefhoofd_klein: gebruikt door formulier 5 (Factuur met overschrijving)
@@ -435,3 +442,214 @@ font = "Courier New"
 pt = 48
 kleur = "lightgray"
 vet = true
+
+# --------------------------------------------------------------------------
+# Onderdeel briefhoofd_dd: gebruikt door formulier 4 (Verwittigingsbrief), 6 (Brief DD)
+# --------------------------------------------------------------------------
+[[overlay.briefhoofd_dd]]
+soort = "afbeelding"
+x = 23
+y = 0
+b = 277
+h = 90
+bestand = "afbeeldingen/logo_dd.png"
+
+[[overlay.briefhoofd_dd]]
+soort = "tekst"
+x = 560
+y = 2
+b = 200
+tekst = """
+Sint-Pieterskaai 17
+8000 Brugge
+Tel. 050 31 80 56
+toonzaal@dhollander.be
+www.dhollander.be"""
+font = "Arial"
+pt = 9
+kleur = "#0C5099"
+
+[[overlay.briefhoofd_dd]]
+soort = "tekst"
+x = 23
+y = 112
+tekst = "Verwarming  ·  Sanitair  ·  Huishoudtoestellen   —   al meer dan 80 jaar in Brugge"
+font = "Arial"
+pt = 9
+kleur = "#0C5099"
+cursief = true
+
+[[overlay.briefhoofd_dd]]
+soort = "lijn"
+x1 = 23
+y1 = 105
+x2 = 758
+y2 = 105
+kleur = "#0C5099"
+dikte = 1.5
+
+# --------------------------------------------------------------------------
+# Onderdeel voet_dd: gebruikt door formulier 4 (Verwittigingsbrief), 6 (Brief DD)
+# --------------------------------------------------------------------------
+[[overlay.voet_dd]]
+soort = "lijn"
+x1 = 23
+y1 = 1078
+x2 = 758
+y2 = 1078
+kleur = "#0C5099"
+dikte = 1
+
+[[overlay.voet_dd]]
+soort = "tekst"
+x = 23
+y = 1084
+tekst = "DHOLLANDER DEPAGAS BV"
+font = "Arial"
+pt = 9
+kleur = "#0C5099"
+vet = true
+
+[[overlay.voet_dd]]
+soort = "tekst"
+x = 23
+y = 1100
+tekst = "Sint-Pieterskaai 17, 8000 Brugge   ·   Tel. 050 31 80 56   ·   toonzaal@dhollander.be   ·   www.dhollander.be   ·   BTW BE1 018 525 338"
+font = "Arial"
+pt = 8
+kleur = "#0C5099"
+
+# --------------------------------------------------------------------------
+# Onderdeel verw_werkbon: gebruikt door formulier 4 (Verwittigingsbrief)
+# --------------------------------------------------------------------------
+[[overlay.verw_werkbon]]
+soort = "tekst"
+x = 150
+y = 422
+b = 570
+tekst = """
+Geachte klant,
+
+
+Betreft:  - Onderhoudsabonnement
+          - Opstelling
+          - Toestellen
+
+
+
+
+
+
+
+
+
+
+Datum uitvoering : 
+
+
+Opmerkingen, gebruikte onderdelen:
+
+.  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .
+.  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .
+.  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .
+.  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .
+
+Situatieverslag opgemaakt en afgegeven:   Ja / Nee
+
+Ondergetekende verklaart dat het onderhoud is uitgevoerd zoals beschreven.
+
+Voor DHOLLANDER DEPAGAS,                  De bewoner,
+
+
+
+
+km-stand :"""
+font = "Courier New"
+pt = 11
+kleur = "black"
+
+# --------------------------------------------------------------------------
+# Onderdeel verw_attest: gebruikt door formulier 4 (Verwittigingsbrief)
+# --------------------------------------------------------------------------
+[[overlay.verw_attest]]
+soort = "tekst"
+x = 150
+y = 422
+b = 570
+tekst = """
+Geachte klant,
+
+
+Betreft:  - Onderhoudsabonnement
+          - Opstelling
+          - Toestellen
+
+
+
+
+
+
+
+
+
+
+Hierbij bevestigen wij dat het jaarlijks onderhoud van bovenstaande toestellen door onze diensten werd uitgevoerd op
+
+
+Dit attest, in één enkel exemplaar opgemaakt, is bestemd om aan de eigenaar of verzekeringsmaatschappij te worden voorgelegd. Het stemt overeen met het KB van 12-3-74, Hoofdstuk 3, paraaf 7.4.4 en 7.5.3 voor wat betreft de gastoestellen.
+
+
+
+
+
+
+      Hoogachtend,"""
+font = "Courier New"
+pt = 11
+kleur = "black"
+
+# --------------------------------------------------------------------------
+# Onderdeel verw_brief: gebruikt door formulier 4 (Verwittigingsbrief)
+# --------------------------------------------------------------------------
+[[overlay.verw_brief]]
+soort = "tekst"
+x = 150
+y = 422
+b = 570
+tekst = """
+Geachte klant,
+
+
+Betreft:  - Onderhoudsabonnement
+          - Opstelling
+          - Toestellen
+
+
+
+
+
+
+
+
+
+
+Hierbij delen wij U mee dat het jaarlijks onderhoud van bovenstaande toestellen door onze diensten zal uitgevoerd worden op
+
+
+Gelieve ons dringend te verwittigen indien deze datum U niet zou passen. Bij afwezigheid zal U een nutteloze verplaatsing in rekening worden gebracht volgens art. 14 van het onderhoudscontract.
+
+
+Wanneer U onze diensten contacteert gelieve Uw klantnummer, te vinden bovenaan deze brief, te vermelden. Zo kunnen wij U het best van dienst zijn.
+
+      Hoogachtend,"""
+font = "Courier New"
+pt = 11
+kleur = "black"
+
+[[overlay.verw_brief]]
+soort = "afbeelding"
+x = 180
+y = 973
+b = 160
+h = 61.5
+bestand = "afbeeldingen/handtekening.jpg"

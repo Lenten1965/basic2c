@@ -29,12 +29,15 @@ Aantal en formulier
                    1 = Factuur
                    2 = Bon
                    3 = Werkbon
+                   4 = Verwittigingsbrief (elke afdruk van /k= kan een
+                       ander onderdeel zijn: werkbon, attest, brief)
                    5 = Factuur met overschrijving
+                   6 = Brief DD (briefhoofd enkel op pagina 1)
                  +20 = met KOPIE-vermelding (bv. /f=21)
-                 Vervallen: 4 (Verwittigingsbrief), 6, 7, 8 -> wordt 3;
+                 Een nummer dat niet in formulieren.toml staat -> wordt 3;
                  +10 (zonder briefhoofd) -> wordt genegeerd.
-                 Nieuwe formulieren met nummer 4, 6, 7, 8 of 9 kunnen
-                 toegevoegd worden in formulieren.toml.
+                 Formulieren aanpassen of toevoegen (7, 8, 9):
+                 formuliereditor.exe.
 
 Printer en lade
 ---------------
