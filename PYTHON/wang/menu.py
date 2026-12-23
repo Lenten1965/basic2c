@@ -37,7 +37,7 @@ PROG_TZA = [
 
 
 # PROGR.MN op D52 (CAT\MENUINHOUD.TXT, menunummer 20): het hoofdmenu MENU.MN ("M E N U 'S")
-PROGR_MN = [("MENU.BH", "MENU BOEKHOUDING"), ("MENU.HC", "MENU HUUR EN CONTRACTEN"), ("MENU.ST", "MENU STOCKBEHEER")]     + [("DOCMAIL", "BONS EN FACTUREN MAILEN")] + [(".", ".")] * 5 + [("MENU.PS", "MENU PERSONEEL")] + [(".", ".")] * 3     + [("DATUMBH", "INGEVEN DATUM BOEKHOUDING"), ("DATUMIN", "INGEVEN DATUM SUBMENUS"), (".", "."),
+PROGR_MN = [("MENU.BH", "MENU BOEKHOUDING"), ("MENU.HC", "MENU HUUR EN CONTRACTEN"), ("MENU.ST", "MENU STOCKBEHEER")]     + [("DOCMAIL", "BONS EN FACTUREN MAILEN"), ("DOCPEPPOL", "FACTUUR VERSTUREN PEPPOL")] + [(".", ".")] * 4 + [("MENU.PS", "MENU PERSONEEL")] + [(".", ".")] * 3     + [("DATUMBH", "INGEVEN DATUM BOEKHOUDING"), ("DATUMIN", "INGEVEN DATUM SUBMENUS"), (".", "."),
        ("FREEPRNT", "INGEVEN PRINTERS"), ("TERMINAL", "INGEVEN TERMINALS"), (".", "."), (".", "."),
        ("MENU.DP", "MENU DEPAGAS"), (".", "."), (".", "."), (".", "."), ("MENU.TZA", "MENU TOONZAAL ALAIN"),
        (".", "."), (".", "."), (".", "."), ("MENU.JO", "MENU JOHAN"), (".", "."), ("MENU.AL", "MENU ALAIN"),
@@ -47,7 +47,7 @@ PROGR_MN = [("MENU.BH", "MENU BOEKHOUDING"), ("MENU.HC", "MENU HUUR EN CONTRACTE
 
 # Wang-programma -> Python-module in wang/taken
 PROG_MODULE = {
-    "DOCMAIL": "docmail", "PRIJSLS2": "prijslijst", "DATUMBH": "datumbh", "DATUMIN": "datumin", "UITFCBTY": "uitfcbty", "TOEDEPA": "toedepa", "ARTIDEM0": "artidem0", "STOCKLS0": "stocklijst", "LIJSTIN0": "lijstin", "WIJSTLI3": "wijstli",
+    "DOCMAIL": "docmail", "DOCPEPPOL": "docpeppol", "PRIJSLS2": "prijslijst", "DATUMBH": "datumbh", "DATUMIN": "datumin", "UITFCBTY": "uitfcbty", "TOEDEPA": "toedepa", "ARTIDEM0": "artidem0", "STOCKLS0": "stocklijst", "LIJSTIN0": "lijstin", "WIJSTLI3": "wijstli",
     "ZKART0": "zkart", "LIJSTCD0": "lijstcd", "KLIJALF": "klijalf", "SPLIJST0": "splijst", "PAKKU": "pakku",
     "MOTOR": "motor", "ZOEKKL5": "zoekkl5", "ZOEKLEV": "zoeklev", "BNLEVC5": "bnlevc5", "BONCOPY0": "boncopy0",
     "CONLBN6": "conlbn6", "LOOKFAC4": "lookfac4", "KASVERK0": "kasverk0", "LIJCH0": "lijch0",

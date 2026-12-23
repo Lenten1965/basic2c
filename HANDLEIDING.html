@@ -302,6 +302,14 @@ mark.nu { background: var(--mark-nu); }
 <li>Geef het e-mailadres. In de teststand toont het scherm naar welk adres de mail werkelijk gaat (je eigen adres). Het onderwerp begint dan met <i>TEST -</i>.</li>
 <li>Bevestig met <b>1</b>.</li>
 </ol>
+<h3 id="docpeppol">Een factuur versturen met PEPPOL</h3>
+<p>Hoofdmenu (MENU'S) nummer <b>5 FACTUUR VERSTUREN PEPPOL</b>. Er verandert niets in de boekhouding en er gaat geen mail mee.</p>
+<ol class="stappen">
+<li>Geef het factuurnummer en kies of de PDF mee moet (1 = wel, 2 = niet).</li>
+<li>BASIC2C kijkt de factuur eerst na zonder iets te versturen en toont de PEPPOL-ontvanger en de lijnen. Kan de factuur niet verstuurd worden, dan staat de reden op het scherm.</li>
+<li>Bevestig met <b>1</b>. Daarna staat er <i>VERSTUURD MET PEPPOL</i> of de reden waarom het mislukte.</li>
+</ol>
+<p><b>Teststand</b>: zolang BASIC2C getest wordt, gaat de factuur naar de <i>playground</i> (testomgeving) van recommand.eu en nooit naar de klant. Alles wat het PEPPOL-programma meldt staat ook in <code>uitvoer\&lt;station&gt;\wangprint\peppol_nnnnn.log</code> (op de Pi: <code>B:\PYTHON\uitvoer\WEB-&lt;NAAM&gt;\wangprint\</code>).</p>
 </section>
 
 <section id="problemen" data-trefwoorden="problemen, fout, foutmelding, fouten.log, Python werd niet gevonden, er gebeurt niets, printer verschijnt niet, traag, vastgelopen, slot, bezet">
