@@ -430,8 +430,8 @@ def _inhoud(map_):
 
 
 def _periodemap(naam):
-    """Mapnaam die een datum of jaartal is (2026, 2026-12, 20261223), van dit of vorig jaar."""
-    m = re.fullmatch(r"(20\d\d)(?:([-_.]?)(0[1-9]|1[0-2])(?:\2(0[1-9]|[12]\d|3[01]))?)?", naam)
+    """Mapnaam die een datum of jaartal is (2026, BJ2026, 2026-12, 20261223), van dit of vorig jaar."""
+    m = re.fullmatch(r"(?:BJ)?(20\d\d)(?:([-_.]?)(0[1-9]|1[0-2])(?:\2(0[1-9]|[12]\d|3[01]))?)?", naam)
     return bool(m) and int(m.group(1)) >= dt.date.today().year - 1
 
 
@@ -451,6 +451,8 @@ def _vul_aan(bron, doel, pad, nieuwe_mappen, alles=False):
     except OSError as e:
         log(f"  server: {pad} niet opgehaald: {e.strerror}")
         return 0, False
+    if b_srv and not b_hier and not alles:
+        log(f"  server: {pad}: {len(b_srv)} losse bestanden overgeslagen (op de Pi staan daar geen bestanden)")
     if b_hier or alles:
         nieuw = [n for k, n in sorted(b_srv.items())
                  if k not in b_hier and k not in SERVER_NIET and not k.startswith("~$")]
