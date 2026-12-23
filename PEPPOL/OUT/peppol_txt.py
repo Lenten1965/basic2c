@@ -545,22 +545,26 @@ def print_summary(payload):
 
 
 def process(nr, opts, config):
+    """True = verzonden (of droog), False = mislukt."""
     print(f"\nVerwerken {nr} (PDF={'Ja' if opts['pdf'] else 'Nee'})")
     try:
         payload = prepare(nr, opts["pdf"], config)
     except DocumentFout as e:
         log.error(f"Document {nr} - {e}")
         print(f"ERROR - document niet verwerkt: {e}")
-        return
+        return False
     if opts["test"] or opts["droog"]:
         print_summary(payload)
+    ok = True
     if opts["droog"]:
         print("DROOG - niets verzonden")
     elif send_document(payload, config, nr):
         print("SUCCESVOL VERZONDEN!")
     else:
         print("Verzending mislukt")
+        ok = False
     print("\n" + "=" * 70)
+    return ok
 
 
 def main(argv):
@@ -572,8 +576,8 @@ def main(argv):
     print(f"Mode: {'Test' if opts['test'] else 'Productie'}")
 
     if len(argv) >= 2 and argv[1].isdigit():
-        process(int(argv[1]), opts, config)
-        return
+        # afsluitcode 1 = mislukt: BASIC2C (FCTMAIL1) toont dan een fout op het scherm
+        sys.exit(0 if process(int(argv[1]), opts, config) else 1)
 
     next_nr = 1
     while True:
