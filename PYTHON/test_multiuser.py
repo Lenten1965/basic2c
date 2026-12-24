@@ -126,7 +126,8 @@ def main(aantal=4, n=25):
         # 3. startmenu en printer per terminal
         env = {**os.environ, "WANG_DATA": datamap, "WANG_STATION": "KASSA"}
         with open(os.path.join(datamap, "terminals.json"), "w") as f:
-            json.dump({"2": {"menu": "MENU.TZA", "printer": 3}, "5": {"menu": "MENU.MN", "printer": 1}}, f)
+            json.dump({"2": {"menu": "MENU.TZA", "printer": 3},
+                       "5": {"menu": "MENU.MN", "printer": 1, "pdf_test": False}}, f)
         os.makedirs(os.path.join(datamap, "stations"), exist_ok=True)
         code = ("from wang import config;s=config.station();"
                 "print(s['terminal'], config.startmenu(), s['printer'], s['pdf_test'])")
@@ -136,18 +137,38 @@ def main(aantal=4, n=25):
                                   capture_output=True, text=True).stdout.split()
 
         r0 = vraag()  # nieuw station: terminal 1, geen tabelregel -> standaard
+        with open(os.path.join(datamap, "stations", "KASSA.json")) as f:
+            if "pdf_test" in json.load(f):
+                fouten.append("nieuw stationsbestand bevat pdf_test (moet uit de terminaltabel komen)")
         with open(os.path.join(datamap, "stations", "KASSA.json"), "w") as f:
-            json.dump({"terminal": 5, "pdf_test": True}, f)
-        r1 = vraag()  # terminal 5 -> MENU.MN, printer 1
-        r2 = vraag({"WANG_TERMINAL": "2"})  # WANG_TERMINAL wint -> TZA, printer 3
+            json.dump({"terminal": 5}, f)
+        r1 = vraag()  # terminal 5 -> MENU.MN, printer 1, echt afdrukken (pdf_test false in de tabel)
+        r2 = vraag({"WANG_TERMINAL": "2"})  # WANG_TERMINAL wint -> TZA, printer 3, PDF (niet in de tabel)
         with open(os.path.join(datamap, "stations", "KASSA.json"), "w") as f:
-            json.dump({"terminal": 5, "printer": 7, "pdf_test": False}, f)
-        r3 = vraag()  # eigen printer wint van de tabel
+            json.dump({"terminal": 5, "printer": 7, "pdf_test": True}, f)
+        r3 = vraag()  # eigen printer en eigen PDF winnen van de tabel
         print(f"3. terminal/menu/printer/pdf: nieuw {r0}, T5 {r1}, WANG_TERMINAL=2 {r2}, eigen printer {r3}")
-        for kreeg, wil in ((r0, ["1", "MENU.TZA", "6", "True"]), (r1, ["5", "MENU.MN", "1", "True"]),
-                           (r2, ["2", "MENU.TZA", "3", "True"]), (r3, ["5", "MENU.MN", "7", "False"])):
+        for kreeg, wil in ((r0, ["1", "MENU.TZA", "6", "True"]), (r1, ["5", "MENU.MN", "1", "False"]),
+                           (r2, ["2", "MENU.TZA", "3", "True"]), (r3, ["5", "MENU.MN", "7", "True"])):
             if kreeg != wil:
                 fouten.append(f"station-instellingen: {kreeg} != {wil}")
+
+        # 4. afdrukopdracht: terminal 5 drukt echt af op zijn printer, terminal 2 maakt een PDF
+        with open(os.path.join(datamap, "printers.json"), "w") as f:
+            json.dump([{"nr": i, "omschrijving": f"P{i}", "windowsnaam": "Brother HL" if i == 1 else "", "lade": 5}
+                       for i in range(1, 21)], f)
+        with open(os.path.join(datamap, "stations", "KASSA.json"), "w") as f:
+            json.dump({"terminal": 5, "uitvoer_map": os.path.join(datamap, "uit")}, f)
+        code = ("from wang import afdruk, config;nr=config.station()['printer'];"
+                "pad,cmd=afdruk.druk_af(['TEST'],nr,'T',uitvoeren=False);print(repr(cmd))")
+        c5 = subprocess.run([sys.executable, "-c", code], env=env, cwd=HIER, capture_output=True, text=True)
+        c2 = subprocess.run([sys.executable, "-c", code], env={**env, "WANG_TERMINAL": "2"}, cwd=HIER,
+                            capture_output=True, text=True)
+        print(f"4. afdruk T5: {c5.stdout.strip()[-60:]}\n   afdruk T2: {c2.stdout.strip()[-60:]}")
+        if "/pn=Brother HL" not in c5.stdout or "/p=15" not in c5.stdout or "/pdf=" in c5.stdout:
+            fouten.append(f"terminal 5 drukt niet echt af: {c5.stdout}{c5.stderr}")
+        if "/pdf=" not in c2.stdout or "/pn=" in c2.stdout:
+            fouten.append(f"terminal 2 maakt geen PDF: {c2.stdout}{c2.stderr}")
         print(f"   ({aantal} stations x {n} bewerkingen in {duur:.1f} s)")
     finally:
         shutil.rmtree(datamap, ignore_errors=True)

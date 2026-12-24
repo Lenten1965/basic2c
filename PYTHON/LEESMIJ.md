@@ -103,11 +103,11 @@ Zoals op de Wang (server + terminals): één gedeelde datamap, per PC een termin
    (of omgevingsvariabele `WANG_DATA`). Staat het programma zelf op de share, dan geldt dit bestand voor alle PC's.
 3. Start op elke PC één keer het menu: `data_map\stations\<PCNAAM>.json` wordt aangemaakt (terminal 1).
 4. MENU.MN **18 = INGEVEN TERMINALS** (vanuit MENU.TZA: 40, dan 18):
-   1 = terminalnummer van deze PC, 2 = per terminal startmenu (TZA, MN, BH, ST, PS, AL) en standaardprinter,
-   3 = eigen printer voor deze PC (wint van de tabel), 4 = teststand PDF aan/uit.
+   1 = terminalnummer van deze PC, 2 = per terminal startmenu (TZA, MN, BH, ST, PS, AL), standaardprinter en
+   afdruk PDF/ECHT, 3 = eigen printer voor deze PC (wint van de tabel), 4 = eigen afdruk PDF/ECHT/volgens tabel.
    Dat komt in `terminals.json` (gedeeld) en `stations\<PC>.json`, bv.
-   `terminals.json` = `{"1": {"menu": "MENU.MN", "printer": 1}, "2": {"menu": "MENU.TZA", "printer": 3}}`
-   en `stations\TOONZAAL2.json` = `{"terminal": 2, "pdf_test": false}`.
+   `terminals.json` = `{"1": {"menu": "MENU.MN", "printer": 1, "pdf_test": false}, "2": {"menu": "MENU.TZA", "printer": 3}}`
+   en `stations\TOONZAAL2.json` = `{"terminal": 2}` (terminal 1 drukt echt af, terminal 2 maakt PDF's).
 5. MENU.MN **17 = INGEVEN PRINTERS** toont de printertabel (`printers.json` = PRINTERS van D11) en welke printers op deze PC gevonden worden.
 
 Stationnaam = `WANG_STATION`, anders in een Extern bureaublad-sessie `%CLIENTNAME%` (alle sessies op een
@@ -129,8 +129,11 @@ terminalnummer (bv. een tweede venster op dezelfde PC). Het venster toont menu, 
 (omschrijving, Windows-naam, lade); er wordt gecontroleerd of de Windows-printer op deze PC bestaat
 (zoals `wangprint printers`). Daarna `WANGprint bestand /k=1 /f=0 /p=1<lade> /pn=<naam> [/LC]`; printer 6 = voorbeeld.
 RETURN bij de printervraag = de standaardprinter van deze terminal.
-* **Teststand**: met `"pdf_test": true` in het stationsbestand (standaard voor een nieuw station) wordt niets afgedrukt
-  maar maakt WANGprint 3 (Python) een PDF in `BASIC2C\PDF`. Echt afdrukken: `"pdf_test": false` (of 18, keuze 4).
+* **PDF of echt, per terminal**: `"pdf_test"` in `terminals.json` (18, keuze 2, of INSTALLEER 3); een eigen
+  `"pdf_test"` in het stationsbestand wint (18, keuze 4). Ontbreekt het (standaard), dan wordt niets afgedrukt
+  maar maakt WANGprint 3 (Python) een PDF in `BASIC2C\PDF`. Met `"pdf_test": false` gaat de afdruk naar de
+  Windows-printer; een fout van WANGprint (printer niet gevonden, ...) komt in `fouten.log` van het station.
+  Facturen (KLIFAK5, einde) gaan naar de standaardprinter van de terminal (vroeger altijd voorbeeld).
 
 ## Platterkopieën en hulplagen
 

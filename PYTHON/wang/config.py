@@ -15,8 +15,9 @@ Instellingen (allemaal optioneel):
     = de tegenhanger van #TERM en de standaardprinter PN01 per terminal in de BASIC-programma's.
     Het bestand wordt bij de eerste start aangemaakt.
   * <data_map>\\terminals.json  (GEDEELD, zoals het programma TERMINAL "INGEVEN TERMINALS" in MENU.MN)
-    {"1": {"menu": "MENU.MN", "printer": 1}, "2": {"menu": "MENU.TZA", "printer": 3}, ...}
-    = per terminalnummer het startmenu en de standaardprinter.
+    {"1": {"menu": "MENU.MN", "printer": 1, "pdf_test": false}, "2": {"menu": "MENU.TZA", "printer": 3}, ...}
+    = per terminalnummer het startmenu, de standaardprinter en of die terminal echt afdrukt (pdf_test false)
+    of elke afdruk als PDF toont (pdf_test true, ook als het ontbreekt).
 
 Volgorde voor een instelling van dit station: stations\\<PC>.json  >  terminals.json[terminal]  >  standaard.
 Zo volstaat het om per PC enkel het terminalnummer te zetten; menu en printer volgen dan uit de
@@ -95,8 +96,9 @@ PRINTERS = os.path.join(DATA_MAP, "printers.json")
 TERMINALS = os.path.join(DATA_MAP, "terminals.json")
 
 STATION_STANDAARD = {"terminal": 1, "printer": 6, "menu": "MENU.TZA"}  # 6 = WINDOWS (Preview): veilig, niets gaat zomaar op papier
-# Voorlopig (Alain, 9-12-2026): op elk systeem gaat elke afdruk als PDF naar BASIC2C/PDF en wordt meteen
-# geopend met de standaard pdf-lezer. Terug naar echt afdrukken: "pdf_test": false in stations/<PC>.json.
+# Afdrukken als PDF of echt op papier, PER TERMINAL: "pdf_test" in terminals.json (INGEVEN TERMINALS /
+# INSTALLEER 3); een eigen "pdf_test" in stations/<PC>.json wint. Staat het nergens, dan PDF (veilig:
+# elke afdruk gaat als PDF naar BASIC2C/PDF en opent meteen in de standaard pdf-lezer).
 STATION_STANDAARD["pdf_test"] = True
 # Voorlopig (Alain, 11-12-2026): mails (FCTMAIL1) gaan via het standaard mailprogramma van de pc naar het eigen
 # adres van de pc ("mail_eigen_adres", wordt 1 keer gevraagd) i.p.v. naar de klant; PEPPOL altijd met --test.
@@ -104,8 +106,8 @@ STATION_STANDAARD["pdf_test"] = True
 STATION_STANDAARD["mail_test"] = True
 STATION_STANDAARD["peppol_test"] = True
 
-# Wat in een NIEUW stationsbestand komt: printer en menu niet, die volgen uit terminals.json.
-NIEUW_STATION = {"terminal": 1, "pdf_test": True}
+# Wat in een NIEUW stationsbestand komt: printer, menu en pdf_test niet, die volgen uit terminals.json.
+NIEUW_STATION = {"terminal": 1}
 
 def _station_bestand():
     p = os.path.join(STATIONS, STATION + ".json")
@@ -127,7 +129,7 @@ def _lees_veilig(p):
 
 
 def terminals():
-    """De terminaltabel {nr: {"menu": ..., "printer": ...}} (gedeeld)."""
+    """De terminaltabel {nr: {"menu": ..., "printer": ..., "pdf_test": ...}} (gedeeld)."""
     return {int(k): v for k, v in _lees_veilig(TERMINALS).items() if str(k).isdigit()}
 
 
