@@ -89,7 +89,7 @@ mark.nu { background: var(--mark-nu); }
 <button id="menuknop" type="button">&#9776; Inhoud</button>
 <nav id="zij" aria-label="Inhoudstafel">
   <div class="logo">BASIC2C</div>
-  <div class="sub">Handleiding &middot; bijgewerkt 22 december 2026</div>
+  <div class="sub">Handleiding &middot; bijgewerkt 24 december 2026</div>
   <input id="zoek" type="search" placeholder="Zoeken... (druk /)" autocomplete="off" aria-label="Zoeken in de handleiding">
   <div id="zoekinfo"></div>
   <div id="toc"><ol></ol></div>
@@ -109,8 +109,8 @@ mark.nu { background: var(--mark-nu); }
 <p>Er zijn twee manieren om het te gebruiken:</p>
 <table>
 <tr><th>Versie</th><th>Waar</th><th>Voor wie</th></tr>
-<tr><td><b>PC-versie</b></td><td>Een venster op een Windows-PC, Mac of Linux-PC (map <code>BASIC2C</code>, ook vanaf de USB-stick).</td><td>Werken op een eigen PC, ook zonder internet.</td></tr>
-<tr><td><b>Webversie</b></td><td>In de browser: <a href="https://hs-adcom.giradns.com/BASIC2C/">hs-adcom.giradns.com/BASIC2C</a>. Draait op de Raspberry Pi.</td><td>Met meerdere mensen tegelijk, van op elke PC, tablet of laptop.</td></tr>
+<tr><td><b>PC-versie</b></td><td>Een venster op een Windows-PC, Mac of Linux-PC (map <code>BASIC2C</code>, ook vanaf de USB-stick).</td><td>Alleen werken op een eigen PC, ook zonder internet. Heeft een <b>eigen</b> werkkopie, los van de Pi.</td></tr>
+<tr><td><b>Webversie</b></td><td>In de browser: <a href="https://hs-adcom.giradns.com/BASIC2C/">hs-adcom.giradns.com/BASIC2C</a>. Draait op de Raspberry Pi.</td><td>Met meerdere mensen tegelijk op dezelfde gegevens, van op elke PC, tablet of laptop. Op een PC ook als <a href="#multi-user">eigen venster op het bureaublad</a>.</td></tr>
 </table>
 <p>Beide versies gebruiken exact dezelfde programma's. Wat in deze handleiding staat, geldt voor allebei, tenzij er staat dat het enkel voor een van de twee is.</p>
 <div class="let">De gegevens van de oude Wang en van de server (J:) worden <b>nooit</b> gewijzigd. Alles wat je in BASIC2C bewaart, komt in een aparte <i>werkkopie</i> (zie <a href="#wijzigingen">Waar komen wijzigingen terecht?</a>).</div>
@@ -383,9 +383,20 @@ sudo basic2c-gebruikers lijst</code></pre>
 <p>Waar het staat: <code>PYTHON\terminals.json</code> (tabel per terminal, gedeeld) en <code>PYTHON\stations\&lt;naam van de PC&gt;.json</code> (per PC, bv. <code>{"terminal": 2, "pdf_test": false}</code>). Een webgebruiker heeft <code>stations\WEB-&lt;NAAM&gt;.json</code>.</p>
 </section>
 
-<section id="multi-user" data-trefwoorden="multi user, meerdere PC's, server, netwerk, gedeelde map, INSTALLEER keuze 2, INSTALLEER keuze 3, instellingen.json, data_map, bron_map, server_map, Extern bureaublad">
+<section id="multi-user" data-trefwoorden="multi user, meerdere PC's, BASIC2C_OP_DE_PI.bat, snelkoppeling BASIC2C Pi, server, netwerk, gedeelde map, INSTALLEER keuze 2, INSTALLEER keuze 3, instellingen.json, data_map, bron_map, server_map, Extern bureaublad">
 <h2>Meerdere PC's (multi user) <span class="beheer-label">BEHEERDER</span></h2>
-<p>Zoals op de Wang: één server met de gegevens, elke PC is een terminal.</p>
+<p>Zoals op de Wang: één server met de gegevens, elke PC is een terminal. Die server is de <b>Pi</b>: daar staan alle gegevens en daar draaien de programma's. Wie op een PC in ons netwerk werkt en wie van buiten komt, zit zo altijd op dezelfde werkkopie.</p>
+<h3 id="pc-op-pi">Een PC op de Pi laten werken</h3>
+<ol class="stappen">
+<li>Maak voor elke persoon een gebruiker aan (zie <a href="#gebruikers">Gebruikers</a>). Elke gebruiker heeft een eigen terminal; laat twee mensen dus niet dezelfde naam gebruiken.</li>
+<li>Dubbelklik op de PC op <code>BASIC2C_OP_DE_PI.bat</code>. Dat ene bestand volstaat: de map BASIC2C en Python zijn op die PC niet nodig.</li>
+<li>Start met de snelkoppeling <b>BASIC2C Pi</b> op het bureaublad. De eerste keer: aanmelden en <b>DIT TOESTEL ONTHOUDEN</b> aanvinken.</li>
+</ol>
+<p>Voor <a href="#qr-installeren">QR-betalingen</a> moet de kassa wel op die PC geïnstalleerd zijn.</p>
+<p>Internet uitgevallen, maar het eigen netwerk werkt nog? Open dan <code>http://ADRES-VAN-DE-PI:8000/BASIC2C/</code>.</p>
+<div class="let">Start <code>START_BASIC2C.bat</code> <b>niet</b> vanaf <code>B:</code> en laat <code>data_map</code> van een PC niet naar de Pi wijzen. Dan schrijven een PC en de webversie langs twee wegen in dezelfde bestanden, en over een netwerkschijf zijn de sloten minder betrouwbaar (bv. als de klok van de PC meer dan een minuut afwijkt).</div>
+<h3 id="multi-server">Andere manier: een gedeelde map op een Windows-server</h3>
+<p>Enkel als er geen Pi is, en niet samen met de webversie op dezelfde gegevens.</p>
 <ol class="stappen">
 <li>Zet de map <code>BASIC2C</code> op de server, bv. <code>\\server\wang\BASIC2C</code>.</li>
 <li>Op de server (of een PC die de share ziet): <code>INSTALLEER.bat</code> in die map, <b>keuze 2</b>. Bevestig of wijzig de voorgestelde mappen (gedeelde datamap, BACKUP/EXPORT, SERVER2012) en vul per terminal het startmenu en de printer in.</li>
@@ -778,6 +789,7 @@ Stationsbestanden: <code>PYTHON\stations\&lt;naam van de PC&gt;.json</code>, voo
 <table>
 <tr><th>Map / bestand</th><th>Inhoud</th></tr>
 <tr><td><code>START_BASIC2C.bat</code> (<code>.command</code>, <code>.sh</code>)</td><td>Programma starten (Windows, Mac, Linux).</td></tr>
+<tr><td><code>BASIC2C_OP_DE_PI.bat</code></td><td>Snelkoppeling maken om op de gegevens van de Pi te werken (<a href="#pc-op-pi">uitleg</a>).</td></tr>
 <tr><td><code>INSTALLEER.bat</code> (<code>.command</code>, <code>.sh</code>)</td><td>Eenmalig: controle, installatie en snelkoppeling.</td></tr>
 <tr><td><code>HANDLEIDING.html</code></td><td>Deze handleiding.</td></tr>
 <tr><td><code>backup.bat</code></td><td>Kopie naar de USB-stick en de Pi.</td></tr>
