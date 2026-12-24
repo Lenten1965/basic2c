@@ -180,6 +180,18 @@
 
   var versie = null;
 
+  // Alain 24-12: enkel de F-toetsen (en PG-toetsen) tonen die het lopende programma gebruikt
+  var vorigeF = null;
+  function toonFtoetsen(lijst) {
+    var sleutel = lijst.join(",");
+    if (sleutel === vorigeF) return;
+    vorigeF = sleutel;
+    document.querySelectorAll("#ftoetsen button[data-naam]").forEach(function (b) {
+      if (/^(F\d+|PGUP|PGDN)$/.test(b.dataset.naam)) b.hidden = lijst.indexOf(b.dataset.naam) < 0;
+    });
+    schaal();
+  }
+
   function verbind() {
     gesloten = false;
     // relatief adres: werkt ook onder een subpad achter nginx (bv. http://pi:8000/BASIC2C/)
@@ -193,6 +205,7 @@
       if (m.soort === "scherm") {
         var nieuweAfm = !beeld || beeld.afm[0] !== m.afm[0] || beeld.afm[1] !== m.afm[1];
         beeld = m;
+        if (m.ftoetsen) toonFtoetsen(m.ftoetsen);
         if (nieuweAfm) schaal(); else teken();
       } else if (m.soort === "open") {
         bestandKlaar(m);
@@ -254,7 +267,11 @@
   }, true);
   document.querySelectorAll("#ftoetsen button").forEach(function (b) {
     b.addEventListener("mousedown", function (e) { e.preventDefault(); });
-    b.addEventListener("click", function () { stuur({ soort: "toets", naam: b.dataset.naam }); focus(); });
+    b.addEventListener("click", function () {
+      stuur(b.dataset.tekst ? { soort: "toets", tekst: b.dataset.tekst } : { soort: "toets", naam: b.dataset.naam });
+      // cijfertoetsen (iPad): geen focus op het invoerveld, anders schuift het schermtoetsenbord open
+      if (!b.dataset.tekst) focus();
+    });
   });
 
   window.addEventListener("resize", schaal);

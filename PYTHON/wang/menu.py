@@ -9,6 +9,7 @@ Een programma wordt gestart via PROG_MODULE (naam van het Wang-programma -> wang
 """
 import datetime as dt
 import os
+import re
 import traceback
 
 from . import config
@@ -166,7 +167,8 @@ def menu(t, d, m):
     while True:
         scherm(t, d, m)
         t.at(22, 0, 79)
-        j1 = t.input("GEWENSTE JOB", 6, "").strip()
+        j1 = (t.cijfer_invoer("GEWENSTE JOB? ", 6, "") if hasattr(t, "cijfer_invoer")
+              else t.input("GEWENSTE JOB", 6, "")).strip()
         if j1 == "ESC":
             continue
         try:
@@ -204,6 +206,34 @@ def menu(t, d, m):
             return volgend
 
 
+_TOETS_RE = re.compile(r"""["']F(1[0-2]|[1-9])["']|\bF(1[0-2]|[1-9])=|["'](PGUP|PGDN)["']""")
+_IMPORT_RE = re.compile(r"from \.(\w+) import|from \. import ([\w, ]+)")
+
+
+def gebruikte_toetsen(f):
+    """De functietoetsen (F1..F12, PGUP, PGDN) die het programma van f echt gebruikt: letterlijk in zijn bron of
+    in de taken-modules die het importeert. De webversie toont enkel die knoppen (Alain 24-12-2026)."""
+    import importlib
+    gezien, toetsen = set(), set()
+    te_doen = [getattr(f, "__module__", "")]
+    while te_doen:
+        naam = te_doen.pop()
+        if not naam.startswith(__package__ + ".taken") or naam in gezien:
+            continue
+        gezien.add(naam)
+        try:
+            bron = open(importlib.import_module(naam).__file__, encoding="utf-8", errors="replace").read()
+        except (ImportError, OSError, TypeError):
+            continue
+        for m in _TOETS_RE.finditer(bron):
+            toetsen.add("F" + (m.group(1) or m.group(2)) if not m.group(3) else m.group(3))
+        for m in _IMPORT_RE.finditer(bron):
+            for x in (m.group(1) or m.group(2)).split(","):
+                if x.split():
+                    te_doen.append(f"{__package__}.taken.{x.split()[0]}")
+    return toetsen
+
+
 def _start(t, d, item):
     """Start een menu-item. Geeft een menucode (of None = einde) terug als het item een menu is, anders False."""
     naam, oms = item
@@ -236,6 +266,8 @@ def _start(t, d, item):
         druk_return(t, f"{naam} IS NOG NIET OMGEZET NAAR PYTHON", 22, 0)
         return False
     try:
+        t.ftoetsen = gebruikte_toetsen(f)
+        t.vuil = True
         f(t, d)
     except Afgebroken:
         raise
@@ -247,4 +279,7 @@ def _start(t, d, item):
             fl.write(f"--- {dt.datetime.now():%Y-%m-%d %H:%M:%S} {naam}\n{traceback.format_exc()}\n")
         t.hl(False).omgekeerd(False)
         druk_return(t, f"FOUT IN {naam}: {type(e).__name__} (zie uitvoer\\fouten.log)", 22, 0)
+    finally:
+        t.ftoetsen = set()  # terug in het menu: geen functietoetsen
+        t.vuil = True
     return False
