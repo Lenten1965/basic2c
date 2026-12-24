@@ -48,8 +48,9 @@ log = logging.getLogger("wang_web")
 class TerminalSessie:
     """Een draaiend terminalproces voor een gebruiker, met de browsers die ernaar kijken."""
 
-    def __init__(self, naam, station):
-        self.naam, self.station = naam, station
+    def __init__(self, naam, station, nr=1):
+        self.naam, self.station, self.nr = naam, station, nr
+        self.sleutel = terminal_sleutel(naam, nr)
         self.proc = None
         self.klanten = set()
         self.laatste_scherm = None
@@ -62,7 +63,7 @@ class TerminalSessie:
         self.proc = await asyncio.create_subprocess_exec(
             sys.executable, os.path.join(HIER, "terminal_proces.py"),
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, env=env, limit=2 ** 22)
-        log.info("terminal gestart voor %s (station %s, pid %s)", self.naam, self.station, self.proc.pid)
+        log.info("terminal %s gestart voor %s (station %s, pid %s)", self.nr, self.naam, self.station, self.proc.pid)
         asyncio.create_task(self._lees())
 
     async def _lees(self):
@@ -96,8 +97,8 @@ class TerminalSessie:
         self.klaar = True
         log.info("terminal van %s gestopt (code %s)", self.naam, self.proc.returncode)
         await self._naar_allen(json.dumps({"soort": "einde"}))
-        if TERMINALS.get(self.naam) is self:
-            del TERMINALS[self.naam]
+        if TERMINALS.get(self.sleutel) is self:
+            del TERMINALS[self.sleutel]
 
     async def _naar_allen(self, tekst):
         for ws in list(self.klanten):
@@ -127,7 +128,16 @@ class TerminalSessie:
 
 
 KOPIEEN = set()  # lopende kopieën van PDF's naar de eigen map
-TERMINALS = {}   # gebruikersnaam -> TerminalSessie
+TERMINALS = {}   # gebruikersnaam (1ste terminal) of naam#2 (2de terminal) -> TerminalSessie
+
+
+def terminal_sleutel(naam, nr=1):
+    """Alain 24-12-2026: elke gebruiker kan een 2de terminal openen (knop 2DE TERMINAL), bv. om iets op te zoeken."""
+    return naam if nr == 1 else f"{naam}#{nr}"
+
+
+def terminals_van(naam):
+    return [t for t in (TERMINALS.get(terminal_sleutel(naam, n)) for n in (1, 2)) if t]
 SESSIES = {}     # sha256(koekje) -> {"naam", "station", "tot", "onthouden", "pw"}
 FOUTEN = {}      # ip -> [aantal, sinds]
 # Onthouden toestellen overleven een herstart van de server/Pi. Enkel de hash van het koekje staat in het bestand.
@@ -447,8 +457,7 @@ async def gebruikers_pagina(request):
 def _gebruikers_gegevens(ik):
     lijst = gebruikers.overzicht()
     for g in lijst:
-        t = TERMINALS.get(g["naam"])
-        g["terminal_open"] = bool(t and not t.klaar)
+        g["terminal_open"] = any(not t.klaar for t in terminals_van(g["naam"]))
     return {"gebruikers": lijst, "ik": ik, "min_wachtwoord": gebruikers.MIN_WACHTWOORD, **gebruikers.keuzes()}
 
 
@@ -464,9 +473,9 @@ async def _afsluiten(naam):
         del SESSIES[k]
     if weg:
         bewaar_toestellen()
-    t = TERMINALS.get(naam)
-    if t and not t.klaar:
-        await t.stop()
+    for t in terminals_van(naam):
+        if not t.klaar:
+            await t.stop()
 
 
 async def gebruikers_bewaren(request):
@@ -518,10 +527,11 @@ async def websocket(request):
         raise web.HTTPForbidden()
     ws = web.WebSocketResponse(heartbeat=30, max_msg_size=64 * 1024)
     await ws.prepare(request)
-    term = TERMINALS.get(s["naam"])
+    nr = 2 if request.query.get("t") == "2" else 1
+    term = TERMINALS.get(terminal_sleutel(s["naam"], nr))
     if term is None or term.klaar:
-        term = TerminalSessie(s["naam"], s["station"])
-        TERMINALS[s["naam"]] = term
+        term = TerminalSessie(s["naam"], s["station"], nr)
+        TERMINALS[term.sleutel] = term
         await term.start()
     term.klanten.add(ws)
     # versie van de browserbestanden: na een update herlaadt de pagina zichzelf (terminal.js)
@@ -552,8 +562,8 @@ async def bestand(request):
     s = ingelogd(request)
     if not s:
         raise web.HTTPUnauthorized()
-    term = TERMINALS.get(s["naam"])
-    pad = term and term.bestanden.get(request.match_info["sleutel"])
+    pad = next((t.bestanden[request.match_info["sleutel"]] for t in terminals_van(s["naam"])
+                if request.match_info["sleutel"] in t.bestanden), None)
     if not pad or not os.path.isfile(pad):
         raise web.HTTPNotFound()
     naam = os.path.basename(pad)

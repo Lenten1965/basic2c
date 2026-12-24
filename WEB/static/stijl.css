@@ -26,6 +26,8 @@ header { display: flex; align-items: center; gap: 16px; padding: 4px 10px; backg
 header #wie { font-weight: bold; }
 header .status { flex: 1; color: #cdcdcd; font-size: .9rem; }
 header .status.fout { color: #ffdd55; }
+header .status { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+header .kopvink { font-size: .8rem; color: #cdcdcd; white-space: nowrap; cursor: pointer; }
 header button { background: transparent; color: #fafafa; border-color: #8080ff; padding: 2px 8px; }
 main { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
   border-left: 6px solid #0000a0; border-top: 6px solid #0000a0; }
