@@ -643,7 +643,7 @@ class Sluitafn:
     def email(self):
         t = self.t
         st = config.station()
-        if st.get("mail_test", True) and not st.get("mail_eigen_adres"):
+        if st.get("mail_test", True) and not st.get("mail_eigen_adres") and not mail.via_o365():
             while True:
                 t.at(22, 0, 80)
                 a = t.invoer("EIGEN E-MAILADRES VAN DEZE PC (TEST): ", 50).strip()
@@ -654,7 +654,7 @@ class Sluitafn:
             t.at(22, 0, 80)
         aan = st.get("mail_eigen_adres", "") if st.get("mail_test", True) else MAIL_AAN
         try:
-            mail.verstuur(aan, f"Afsluiten boekjaar: {self.nd}", MAIL_TEKST, [], tonen=False)
+            mail.verstuur(aan, f"Afsluiten boekjaar: {self.nd}", MAIL_TEKST, [], tonen=False, t=self.t)
         except mail.MailFout:
             self.melding("Fout bij versturen e-mail (DRUK RETURN): ")
 

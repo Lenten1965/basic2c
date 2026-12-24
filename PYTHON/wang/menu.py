@@ -9,6 +9,7 @@ Een programma wordt gestart via PROG_MODULE (naam van het Wang-programma -> wang
 """
 import datetime as dt
 import os
+import re
 import traceback
 
 from . import config
@@ -37,7 +38,7 @@ PROG_TZA = [
 
 
 # PROGR.MN op D52 (CAT\MENUINHOUD.TXT, menunummer 20): het hoofdmenu MENU.MN ("M E N U 'S")
-PROGR_MN = [("MENU.BH", "MENU BOEKHOUDING"), ("MENU.HC", "MENU HUUR EN CONTRACTEN"), ("MENU.ST", "MENU STOCKBEHEER")]     + [(".", ".")] * 6 + [("MENU.PS", "MENU PERSONEEL")] + [(".", ".")] * 3     + [("DATUMBH", "INGEVEN DATUM BOEKHOUDING"), ("DATUMIN", "INGEVEN DATUM SUBMENUS"), (".", "."),
+PROGR_MN = [("MENU.BH", "MENU BOEKHOUDING"), ("MENU.HC", "MENU HUUR EN CONTRACTEN"), ("MENU.ST", "MENU STOCKBEHEER")]     + [("DOCMAIL", "BONS EN FACTUREN MAILEN"), ("DOCPEPPOL", "FACTUUR VERSTUREN PEPPOL")] + [(".", ".")] * 4 + [("MENU.PS", "MENU PERSONEEL")] + [(".", ".")] * 3     + [("DATUMBH", "INGEVEN DATUM BOEKHOUDING"), ("DATUMIN", "INGEVEN DATUM SUBMENUS"), (".", "."),
        ("FREEPRNT", "INGEVEN PRINTERS"), ("TERMINAL", "INGEVEN TERMINALS"), (".", "."), (".", "."),
        ("MENU.DP", "MENU DEPAGAS"), (".", "."), (".", "."), (".", "."), ("MENU.TZA", "MENU TOONZAAL ALAIN"),
        (".", "."), (".", "."), (".", "."), ("MENU.JO", "MENU JOHAN"), (".", "."), ("MENU.AL", "MENU ALAIN"),
@@ -47,7 +48,7 @@ PROGR_MN = [("MENU.BH", "MENU BOEKHOUDING"), ("MENU.HC", "MENU HUUR EN CONTRACTE
 
 # Wang-programma -> Python-module in wang/taken
 PROG_MODULE = {
-    "PRIJSLS2": "prijslijst", "STOCKLS0": "stocklijst", "LIJSTIN0": "lijstin", "WIJSTLI3": "wijstli",
+    "DOCMAIL": "docmail", "DOCPEPPOL": "docpeppol", "PRIJSLS2": "prijslijst", "DATUMBH": "datumbh", "DATUMIN": "datumin", "UITFCBTY": "uitfcbty", "TOEDEPA": "toedepa", "ARTIDEM0": "artidem0", "STOCKLS0": "stocklijst", "LIJSTIN0": "lijstin", "WIJSTLI3": "wijstli",
     "ZKART0": "zkart", "LIJSTCD0": "lijstcd", "KLIJALF": "klijalf", "SPLIJST0": "splijst", "PAKKU": "pakku",
     "MOTOR": "motor", "ZOEKKL5": "zoekkl5", "ZOEKLEV": "zoeklev", "BNLEVC5": "bnlevc5", "BONCOPY0": "boncopy0",
     "CONLBN6": "conlbn6", "LOOKFAC4": "lookfac4", "KASVERK0": "kasverk0", "LIJCH0": "lijch0",
@@ -64,7 +65,18 @@ NIET_GEBRUIKT = {"WERKBN05", "LSTWRKB2", "CORWRKB0", "FACTWRK3", "FAKTHR", "FAKC
                  "WISSELS0", "CONSTUK0", "WRKSTAT0", "WERKST2", "WERKST3", "WERKST4",
                  # Alain 13-12-2026: voorlopig niet gebruikt (facturen wissen/hernummeren, verwarming)
                  "UITINK", "PRIJSOF", "PRINTOFF", "PRVLAKK", "PRIJSAKK", "DEFDEVN7",
-                 "PAYDISK3"}  # Alain 14-12-2026: betaalopdrachten sociaal bureau (2002), niet gebruikt
+                 "PAYDISK3",  # Alain 14-12-2026: betaalopdrachten sociaal bureau (2002), niet gebruikt
+                 "TOEDEPA"}  # 22-12-2026: stopt ook in global5 met TE VEEL GEGEVENS (anomalie 120), taken/toedepa.py bestaat
+
+# MENU.JO (Johan): gereedschap van de programmeur, zonder nut in Python (Alain 22-12-2026, "doe maar verder")
+NIET_VAN_TOEPASSING = {
+    "INDEXNM", "LISTHEX", "LSTPROG", "UNSCRA", "MOVEDADC", "MOVEALL", "MAPPEN",  # Wang-systeem / mappen op J:
+    "MAILDISK", "NEWART0", "PRSDISK0", "CHEQDISK", "ARTTEXT2", "UITREKS4",  # diskettes, oude structuren
+    "LINKFCTA", "LINKUITA",  # oude facturenstructuur D12/D13
+    "STANDAR0", "POSTCDS", "POSTCD",  # sjabloon / onaf
+    "LINKBON8", "LOOKBON0", "SERVICE", "HERSTEL2",  # werkbons en herstellingen
+    "LOOKBON1", "NOTFOUN0", "ARTNEW1", "ARTHAAL6", "PRNFILE",  # oude bonzone D1C, oude stocklijst D92, '0000', PRINTER.TXT
+}
 
 
 class Menu:
@@ -155,7 +167,8 @@ def menu(t, d, m):
     while True:
         scherm(t, d, m)
         t.at(22, 0, 79)
-        j1 = t.input("GEWENSTE JOB", 6, "").strip()
+        j1 = (t.cijfer_invoer("GEWENSTE JOB? ", 6, "") if hasattr(t, "cijfer_invoer")
+              else t.input("GEWENSTE JOB", 6, "")).strip()
         if j1 == "ESC":
             continue
         try:
@@ -193,6 +206,34 @@ def menu(t, d, m):
             return volgend
 
 
+_TOETS_RE = re.compile(r"""["']F(1[0-2]|[1-9])["']|\bF(1[0-2]|[1-9])=|["'](PGUP|PGDN)["']""")
+_IMPORT_RE = re.compile(r"from \.(\w+) import|from \. import ([\w, ]+)")
+
+
+def gebruikte_toetsen(f):
+    """De functietoetsen (F1..F12, PGUP, PGDN) die het programma van f echt gebruikt: letterlijk in zijn bron of
+    in de taken-modules die het importeert. De webversie toont enkel die knoppen (Alain 24-12-2026)."""
+    import importlib
+    gezien, toetsen = set(), set()
+    te_doen = [getattr(f, "__module__", "")]
+    while te_doen:
+        naam = te_doen.pop()
+        if not naam.startswith(__package__ + ".taken") or naam in gezien:
+            continue
+        gezien.add(naam)
+        try:
+            bron = open(importlib.import_module(naam).__file__, encoding="utf-8", errors="replace").read()
+        except (ImportError, OSError, TypeError):
+            continue
+        for m in _TOETS_RE.finditer(bron):
+            toetsen.add("F" + (m.group(1) or m.group(2)) if not m.group(3) else m.group(3))
+        for m in _IMPORT_RE.finditer(bron):
+            for x in (m.group(1) or m.group(2)).split(","):
+                if x.split():
+                    te_doen.append(f"{__package__}.taken.{x.split()[0]}")
+    return toetsen
+
+
 def _start(t, d, item):
     """Start een menu-item. Geeft een menucode (of None = einde) terug als het item een menu is, anders False."""
     naam, oms = item
@@ -217,11 +258,16 @@ def _start(t, d, item):
     if naam in NIET_GEBRUIKT:
         druk_return(t, f"{naam} WORDT NIET MEER GEBRUIKT - NIET OMGEZET", 22, 0)
         return False
+    if naam in NIET_VAN_TOEPASSING:
+        druk_return(t, f"{naam} IS NIET VAN TOEPASSING IN PYTHON - NIET OMGEZET", 22, 0)
+        return False
     f = f or _taak(naam)
     if f is None:
         druk_return(t, f"{naam} IS NOG NIET OMGEZET NAAR PYTHON", 22, 0)
         return False
     try:
+        t.ftoetsen = gebruikte_toetsen(f)
+        t.vuil = True
         f(t, d)
     except Afgebroken:
         raise
@@ -233,4 +279,7 @@ def _start(t, d, item):
             fl.write(f"--- {dt.datetime.now():%Y-%m-%d %H:%M:%S} {naam}\n{traceback.format_exc()}\n")
         t.hl(False).omgekeerd(False)
         druk_return(t, f"FOUT IN {naam}: {type(e).__name__} (zie uitvoer\\fouten.log)", 22, 0)
+    finally:
+        t.ftoetsen = set()  # terug in het menu: geen functietoetsen
+        t.vuil = True
     return False

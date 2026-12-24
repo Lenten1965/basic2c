@@ -26,6 +26,8 @@ header { display: flex; align-items: center; gap: 16px; padding: 4px 10px; backg
 header #wie { font-weight: bold; }
 header .status { flex: 1; color: #cdcdcd; font-size: .9rem; }
 header .status.fout { color: #ffdd55; }
+header .status { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+header .kopvink { font-size: .8rem; color: #cdcdcd; white-space: nowrap; cursor: pointer; }
 header button { background: transparent; color: #fafafa; border-color: #8080ff; padding: 2px 8px; }
 main { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
   border-left: 6px solid #0000a0; border-top: 6px solid #0000a0; }
@@ -38,6 +40,12 @@ canvas { display: block; cursor: text; }
 .melding a { color: #60b040; }
 nav#ftoetsen { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 6px; background: #0a0a0a; }
 nav#ftoetsen button { padding: 3px 8px; font-size: .85rem; }
+/* cijfertoetsen naast de F-toetsen: enkel op een aanraakscherm (iPad), groter om te tikken */
+#cijfertoetsen { display: none; gap: 4px; margin-left: 12px; }
+@media (pointer: coarse) {
+  #cijfertoetsen { display: inline-flex; flex-wrap: wrap; }
+  nav#ftoetsen button { padding: 8px 12px; font-size: 1rem; min-width: 2.6em; }
+}
 .melding a.kassaknop { display: inline-block; margin: 0 8px; padding: 4px 12px; background: #60b040; color: #000;
   font-weight: bold; text-decoration: none; border-radius: 3px; }
 

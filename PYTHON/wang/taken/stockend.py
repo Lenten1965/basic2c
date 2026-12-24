@@ -188,7 +188,7 @@ class Stockend:
         os.makedirs(os.path.dirname(self.fl2), exist_ok=True)
         _bewaar(w, self.fl2)
         try:
-            mail.verstuur(MAIL_AAN, "Stock-info", "", [self.fl2], tonen=False)
+            mail.verstuur(MAIL_AAN, "Stock-info", "", [self.fl2], tonen=False, t=self.t)
         except Exception:
             t.at(20, 0, 79)
             t.invoer("Fout bij versturen e-mail (DRUK RETURN): ", 2)

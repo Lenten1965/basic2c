@@ -85,7 +85,12 @@ def _oud(p, oud):
 
 
 def _ruim_op(p, oud):
-    if _oud(p, oud):
+    # Is het slot intussen verdwenen, dan niets wissen: een ander station kan net een nieuw slot gemaakt hebben.
+    try:
+        leeftijd = time.time() - os.path.getmtime(p)
+    except OSError:
+        return
+    if leeftijd > oud:
         _verwijder(p)
 
 
@@ -145,9 +150,8 @@ def slot(naam=None, wacht=10.0, oud=60.0):
                     break
                 _verwijder(p)
                 raise SlotBezet(f"WERKKOPIE BEZET DOOR {door(bezet[0])}")
-            # recordslot: het hele slot heeft voorrang, behalve als dit station al een ander recordslot houdt
-            # (bv. bons_klanten binnen bons_TEST): het hele slot wacht dan op ons, en terugtreden gaf een
-            # impasse tot de wachttijd om was (gevonden met test_multiuser.py, 4 stations).
+            # recordslot: het hele slot heeft voorrang. Behalve als wij al een recordslot hebben (bv. bons_X en
+            # dan bons_klanten): wie het hele slot wil, wacht dan op ons; terugtreden zou elkaar blokkeren.
             if gehouden or not os.path.exists(heel) or _oud(heel, oud):
                 break
             _verwijder(p)  # terugtreden

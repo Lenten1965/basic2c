@@ -112,6 +112,13 @@ Multi user (gebouwd 9-12-2026):
 - **Test**: `python PYTHON/test_multiuser.py [stations] [bewerkingen]` start meerdere stations als aparte
   processen op een tijdelijke gedeelde map. Nog te doen: test met twee echte PC's op de netwerkmap.
 
+### PC's en web op dezelfde gegevens (24-12-2026)
+
+De Pi is de enige server: PC's in het netwerk werken ook via de webversie, in een eigen venster (Edge/Chrome `--app`),
+met de snelkoppeling van `BASIC2C_OP_DE_PI.bat`. Zo zijn alle sloten lokaal op de Pi. `data_map` van een PC NIET naar de
+Samba-share van de Pi laten wijzen: `sloten.py` vergelijkt de klok van het station met de bestandstijd van de server
+(slot ouder dan 60 s wordt opgeruimd) en Windows bewaart bestandsinfo van een share even in een cache.
+
 ### Multi user in de browser (map WEB)
 
 - `WEB/wang_web.py` (aiohttp): aanmelden met naam + wachtwoord (`WEB/gebruikers.py`, `<data_map>/gebruikers.json`,

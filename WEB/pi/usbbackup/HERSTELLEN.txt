@@ -68,9 +68,11 @@ werd, moet opnieuw.
 
 STAP 5 - Afwerken (mag later)
 -----------------------------
-1. Router: geef de nieuwe Pi het vaste adres van de oude (10.0.1.148). Verwijder de oude reservatie
-   en maak een nieuwe voor de nieuwe Pi. Dan werken de Samba-share \\10.0.1.148\basic2c en de
-   kopie vanaf Windows (global5 MENU.MN 35) weer zoals vroeger. Herstart daarna de Pi:  sudo reboot
+1. Adres: kies een van de twee (stap voor stap in HANDLEIDING.html, "Nieuw adres of het oude behouden").
+   A. Het nieuwe adres gebruiken (hostname -I): koppel op de Windows-PC's B: opnieuw naar
+      \\<nieuw adres>\basic2c en pas de favorieten aan.
+   B. Het oude adres (10.0.1.148) behouden: verwijder in de router de oude reservatie en maak een
+      nieuwe voor de nieuwe Pi. Herstart daarna de Pi:  sudo reboot
 2. Tailscale-console (login.tailscale.com): zet bij de nieuwe machine "Disable key expiry".
    Staat de oude machine er nog dubbel in, verwijder die.
 3. Zei je NEE bij Tailscale overnemen: typ  sudo tailscale up --ssh , meld aan, en zet op damme-rpi

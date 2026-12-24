@@ -26,7 +26,7 @@
     sel.value = keuze;
     $("pwuitleg").textContent = "minstens " + g.min_wachtwoord + " tekens";
     var body = $("rijen"); body.textContent = "";
-    if (!g.gebruikers.length) { var tr0 = document.createElement("tr"); cel(tr0, "(nog geen gebruikers)").colSpan = 7; body.appendChild(tr0); }
+    if (!g.gebruikers.length) { var tr0 = document.createElement("tr"); cel(tr0, "(nog geen gebruikers)").colSpan = 8; body.appendChild(tr0); }
     g.gebruikers.forEach(function (u) {
       var tr = document.createElement("tr");
       if (!u.actief) tr.className = "nonactief";
@@ -35,6 +35,7 @@
       var menu = u.terminal !== null && g.terminals ? g.terminals[String(u.terminal)] : "";
       cel(tr, u.terminal === null ? "-" : u.terminal + (menu ? " " + menu : ""));
       cel(tr, printerNaam(u.printer));
+      cel(tr, u.mail || "-");
       cel(tr, u.beheerder ? "JA" : "");
       cel(tr, (u.actief ? "ACTIEF" : "NONACTIEF") + (u.terminal_open ? " · terminal open" : ""), u.actief ? "goed" : "slecht");
       var td = cel(tr, ""); td.className = "acties";
@@ -89,6 +90,7 @@
       var o = document.createElement("option"); o.value = prn; o.textContent = prn; $("printer").appendChild(o);
     }
     $("printer").value = prn;
+    $("mail").value = u ? (u.mail || "") : "";
     $("beheerder").checked = !!(u && u.beheerder);
     $("actief").checked = !u || u.actief;
     var ik = u && u.naam === gegevens.ik;
@@ -108,7 +110,7 @@
     }
     var m = { actie: bewerkt ? "wijzigen" : "toevoegen", naam: bewerkt || $("naam").value.trim().toUpperCase(),
               wachtwoord: w, terminal: $("terminal").value, printer: $("printer").value,
-              beheerder: $("beheerder").checked };
+              beheerder: $("beheerder").checked, mail: $("mail").value.trim() };
     if (bewerkt && m.naam !== gegevens.ik) m.actief = $("actief").checked;
     if (bewerkt && m.naam === gegevens.ik) delete m.beheerder;
     bewaar(m, m.naam + (bewerkt ? " bewaard." : " toegevoegd.")).then(function (ok) { if (ok) $("vorm").hidden = true; });

@@ -17,6 +17,9 @@
   var status = document.getElementById("status");
   var melding = document.getElementById("melding");
   var beeld = null, knipper = true, ws = null, gesloten = false, pogingen = 0;
+  // Alain 24-12: ?t=2 = de 2de terminal van dezelfde gebruiker (knop 2DE TERMINAL)
+  var NR = new URLSearchParams(location.search).get("t") === "2" ? 2 : 1;
+  var sel = null, slepen = null;   // geselecteerde tekst op het scherm (kopiëren): {a: {r, k}, b: {r, k}}
   var maat = { cw: 10, ch: 20, x0: 0, y0: 0, fs: 16, asc: 14 };
 
   function zetStatus(tekst, fout) {
@@ -94,6 +97,11 @@
       if (hh <= 0 || b <= 0) return;
       ctx.strokeRect(x0 + k * cw + cw * 0.35, y0 + r * ch + ch * 0.06, b * cw - cw * 0.2, hh * ch - ch * 0.12);
     });
+    if (sel) {
+      var g = grenzen(sel);
+      ctx.fillStyle = "rgba(96,176,64,0.40)";
+      ctx.fillRect(x0 + g.k0 * cw, y0 + g.r0 * ch, (g.k1 - g.k0 + 1) * cw, (g.r1 - g.r0 + 1) * ch);
+    }
     var c = beeld.cursor;
     if (c && knipper && c[1] < beeld.afm[1]) {
       ctx.fillStyle = KLEUR.wit;
@@ -180,10 +188,22 @@
 
   var versie = null;
 
+  // Alain 24-12: enkel de F-toetsen (en PG-toetsen) tonen die het lopende programma gebruikt
+  var vorigeF = null;
+  function toonFtoetsen(lijst) {
+    var sleutel = lijst.join(",");
+    if (sleutel === vorigeF) return;
+    vorigeF = sleutel;
+    document.querySelectorAll("#ftoetsen button[data-naam]").forEach(function (b) {
+      if (/^(F\d+|PGUP|PGDN)$/.test(b.dataset.naam)) b.hidden = lijst.indexOf(b.dataset.naam) < 0;
+    });
+    schaal();
+  }
+
   function verbind() {
     gesloten = false;
     // relatief adres: werkt ook onder een subpad achter nginx (bv. http://pi:8000/BASIC2C/)
-    var url = new URL("ws", location.href);
+    var url = new URL(NR === 2 ? "ws?t=2" : "ws", location.href);
     url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
     ws = new WebSocket(url.href);
     zetStatus("VERBINDEN...");
@@ -193,6 +213,7 @@
       if (m.soort === "scherm") {
         var nieuweAfm = !beeld || beeld.afm[0] !== m.afm[0] || beeld.afm[1] !== m.afm[1];
         beeld = m;
+        if (m.ftoetsen) toonFtoetsen(m.ftoetsen);
         if (nieuweAfm) schaal(); else teken();
       } else if (m.soort === "open") {
         bestandKlaar(m);
@@ -245,7 +266,90 @@
   });
 
   function focus() { invoer.focus({ preventScroll: true }); }
-  canvas.addEventListener("mousedown", function (e) { e.preventDefault(); focus(); });
+
+  // ------------------------------------------------------------------ kopiëren (Alain 24-12)
+  // Slepen met de muis selecteert een blok tekst, dubbelklikken een woord (bv. een klantnummer);
+  // de tekst gaat meteen naar het klembord. Plakken: Ctrl+V (gaat als getypte tekst naar de terminal).
+  function grenzen(s) {
+    return { r0: Math.min(s.a.r, s.b.r), r1: Math.max(s.a.r, s.b.r), k0: Math.min(s.a.k, s.b.k), k1: Math.max(s.a.k, s.b.k) };
+  }
+  function celOp(e) {
+    var rect = canvas.getBoundingClientRect(), rijen = beeld ? beeld.afm[0] : 24, kol = beeld ? beeld.afm[1] : 80;
+    var r = Math.floor((e.clientY - rect.top - maat.y0) / maat.ch), k = Math.floor((e.clientX - rect.left - maat.x0) / maat.cw);
+    return { r: Math.max(0, Math.min(rijen - 1, r)), k: Math.max(0, Math.min(kol - 1, k)) };
+  }
+  function tekstVan(s) {
+    var g = grenzen(s), regels = [];
+    for (var r = g.r0; r <= g.r1; r++) regels.push(beeld.rijen[r][0].substring(g.k0, g.k1 + 1).replace(/\s+$/, ""));
+    return regels.join("\n").replace(/^\s+|\s+$/g, "");
+  }
+  function naarKlembord(t) {
+    if (!t) return;
+    var gelukt = false;
+    var ta = document.createElement("textarea");   // werkt ook zonder https (navigator.clipboard niet)
+    ta.value = t;
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { gelukt = document.execCommand("copy"); } catch (x) { gelukt = false; }
+    ta.remove();
+    if (!gelukt && navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(t); gelukt = true; }
+    var oud = status.textContent, oudKlasse = status.className;
+    zetStatus(gelukt ? "GEKOPIEERD: " + (t.length > 30 ? t.substring(0, 30) + "..." : t) : "KOPIËREN NIET GELUKT", !gelukt);
+    setTimeout(function () { if (status.textContent.indexOf("KOPI") === 0 || status.textContent.indexOf("GEKOPIEERD") === 0) { status.textContent = oud; status.className = oudKlasse; } }, 2500);
+    focus();
+  }
+  function wisSelectie() { if (sel) { sel = null; teken(); } }
+  canvas.addEventListener("mousedown", function (e) {
+    e.preventDefault();
+    focus();
+    if (e.button !== 0 || !beeld) return;
+    wisSelectie();
+    slepen = celOp(e);
+  });
+  canvas.addEventListener("mousemove", function (e) {
+    if (!slepen) return;
+    var c = celOp(e);
+    if (sel || c.r !== slepen.r || c.k !== slepen.k) { sel = { a: slepen, b: c }; teken(); }
+  });
+  window.addEventListener("mouseup", function () {
+    if (!slepen) return;
+    slepen = null;
+    if (sel) naarKlembord(tekstVan(sel));
+  });
+  canvas.addEventListener("dblclick", function (e) {
+    if (!beeld) return;
+    var c = celOp(e), rij = beeld.rijen[c.r][0];
+    if (rij.charAt(c.k) === " ") return;
+    var a = c.k, b = c.k;
+    while (a > 0 && rij.charAt(a - 1) !== " ") a--;
+    while (b < rij.length - 1 && rij.charAt(b + 1) !== " ") b++;
+    sel = { a: { r: c.r, k: a }, b: { r: c.r, k: b } };
+    teken();
+    naarKlembord(tekstVan(sel));
+  });
+  invoer.addEventListener("keydown", wisSelectie, true);
+
+  // ------------------------------------------------------------------ 2de terminal (Alain 24-12)
+  var vink = document.getElementById("tweedescherm"), knop2 = document.getElementById("tweedeterminal");
+  if (NR === 2) {
+    document.getElementById("tweedeschermvak").hidden = true;
+    knop2.hidden = true;
+  } else {
+    try { vink.checked = localStorage.getItem("basic2c_tweedescherm") === "1"; } catch (x) { /* privé venster */ }
+    vink.addEventListener("change", function () {
+      try { localStorage.setItem("basic2c_tweedescherm", vink.checked ? "1" : "0"); } catch (x) { /* */ }
+      focus();
+    });
+    knop2.addEventListener("click", function () {
+      var url = new URL("./?t=2", location.href).href;
+      // apart venster: dat sleep je naar het tweede beeldscherm; anders een nieuw tabblad
+      var w = vink.checked
+        ? window.open(url, "basic2c_t2", "popup=yes,width=" + Math.round(screen.availWidth * 0.6) + ",height=" + Math.round(screen.availHeight * 0.7))
+        : window.open(url, "basic2c_t2");
+      if (w) w.focus();
+    });
+  }
   canvas.addEventListener("touchend", function () { focus(); });
   document.addEventListener("keydown", function (e) {
     // toetsen buiten het invoerveld (bv. na een klik op de kop) toch naar de terminal
@@ -254,7 +358,11 @@
   }, true);
   document.querySelectorAll("#ftoetsen button").forEach(function (b) {
     b.addEventListener("mousedown", function (e) { e.preventDefault(); });
-    b.addEventListener("click", function () { stuur({ soort: "toets", naam: b.dataset.naam }); focus(); });
+    b.addEventListener("click", function () {
+      stuur(b.dataset.tekst ? { soort: "toets", tekst: b.dataset.tekst } : { soort: "toets", naam: b.dataset.naam });
+      // cijfertoetsen (iPad): geen focus op het invoerveld, anders schuift het schermtoetsenbord open
+      if (!b.dataset.tekst) focus();
+    });
   });
 
   window.addEventListener("resize", schaal);
@@ -265,12 +373,13 @@
     return r.json();
   }).then(function (w) {
     if (!w) return;
-    document.getElementById("wie").textContent = "WANG BASIC-2C · " + w.naam + " · " + w.station;
+    document.getElementById("wie").textContent = "WANG BASIC-2C · " + w.naam + " · " + w.station + (NR === 2 ? " · TERMINAL 2" : "");
+    if (w.bestanden) { document.getElementById("bestandenlink").hidden = false; }
     if (w.beheerder) {
       document.getElementById("backuplink").hidden = false;
       document.getElementById("gebruikerslink").hidden = false;
     }
-    document.title = "BASIC2C - " + w.naam;
+    document.title = "BASIC2C - " + w.naam + (NR === 2 ? " (2)" : "");
     schaal();
     verbind();
     focus();

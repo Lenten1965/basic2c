@@ -227,7 +227,7 @@ class Terminal:
         r, k = self.r, self.k
         while True:
             self.at(r, k)
-            s = self.invoer(prompt, lengte, voorstel)
+            s = self.cijfer_invoer(prompt, lengte, voorstel)
             if s.startswith("F") and s[1:].isdigit() or s == "ESC":
                 return s
             s = s.strip().replace(",", ".")
@@ -240,6 +240,15 @@ class Terminal:
                 return int(v) if v.is_integer() else v
             except ValueError:
                 self.at(r, k, len(prompt or "") + lengte)
+
+    def cijfer_invoer(self, prompt=None, lengte=None, voorstel=""):
+        """invoer waar een getal verwacht wordt: andere tekens dan 0-9 . , - + worden genegeerd
+        (Alain 23-12-2026, cijfertoetsen op de iPad). Functietoetsen, ESC en RETURN werken gewoon."""
+        self.inv_cijfers = True
+        try:
+            return self.invoer(prompt, lengte, voorstel)
+        finally:
+            self.inv_cijfers = False
 
     @property
     def inv_cursor(self):
@@ -278,6 +287,9 @@ class Terminal:
                     naam = "ESC"  # END = EINDE (Alain 17-12): overal hetzelfde als ESC; de ingaveloop kent END zelf
                 self.invoer_actief = False
                 self.q.put(naam)
+            elif tekst and getattr(self, "inv_cijfers", False) and \
+                    not (tekst := "".join(c for c in tekst if c in "0123456789.,-+")):
+                pass  # cijferinvoer: letters en andere tekens negeren
             elif tekst and self.inv_vers:
                 self.inv_vers = False  # eerste toets vervangt het voorstel
                 self.inv_tekst = tekst[:self.inv_max]

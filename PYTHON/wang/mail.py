@@ -2,6 +2,8 @@
 Mail versturen via het standaard mailprogramma van deze pc (Simple MAPI), met het eigen adres van de pc als
 afzender. In global5 deed c:\\wangprint\\emailFacturen.vbs dat via Outlook (venster tonen, en bij
 "zonder verzendknop" meteen versturen).
+Webversie (Pi) en elke pc met "mail_via": "o365" in het stationsbestand: via het eigen Office 365-account van de
+gebruiker (o365.py, Microsoft Graph).
 """
 import ctypes
 import os
@@ -37,11 +39,22 @@ def _structuren():
     return Recip, Bestand, Bericht
 
 
-def verstuur(aan, onderwerp, tekst, bijlagen=(), tonen=True):
+def via_o365():
+    """Office 365 (Graph) i.p.v. het standaard mailprogramma: altijd buiten Windows, anders met "mail_via": "o365"."""
+    from . import config
+    return sys.platform != "win32" or str(config.station().get("mail_via", "")).lower() == "o365"
+
+
+def verstuur(aan, onderwerp, tekst, bijlagen=(), tonen=True, t=None):
     """Maakt de mail in het standaard mailprogramma. tonen=True: het venster blijft open en de gebruiker
-    verstuurt zelf (MET verzendknop); tonen=False: meteen versturen. Fout -> MailFout."""
-    if sys.platform != "win32":
-        raise MailFout("MAIL ENKEL ONDER WINDOWS")
+    verstuurt zelf (MET verzendknop); tonen=False: meteen versturen. Fout -> MailFout.
+    Via Office 365 (via_o365): t = de terminal (aanmelden en bevestigen op het scherm)."""
+    if via_o365():
+        from . import o365
+        try:
+            return o365.verstuur(aan, onderwerp, tekst, bijlagen, tonen, t)
+        except o365.Fout as e:
+            raise MailFout(str(e)) from e
     Recip, Bestand, Bericht = _structuren()
     ontv = (Recip * 1)()
     ontv[0].ulRecipClass = MAPI_TO

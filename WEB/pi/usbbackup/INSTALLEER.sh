@@ -98,6 +98,12 @@ for f in "$SYS"/systemd/*; do
     install -m 644 "$f" "$R/etc/systemd/system/"
     echo "   $(basename "$f")"
 done
+# automatisch bijwerken vanaf GitHub: altijd, ook als de timer op de oude Pi nog niet geinstalleerd was
+for f in basic2c-bijwerken.service basic2c-bijwerken.timer; do
+    [ -f "$DOEL/WEB/pi/$f" ] || continue
+    install -m 644 "$DOEL/WEB/pi/$f" "$R/etc/systemd/system/"
+    echo "   $f"
+done
 if [ -f "$DOEL/WEB/pi/usbbackup.py" ]; then
     mkdir -p "$R/usr/local/sbin" "$R/var/lib/basic2c-usb"
     install -m 755 "$DOEL/WEB/pi/usbbackup.py" "$R/usr/local/sbin/basic2c-usbbackup"
@@ -151,7 +157,13 @@ fi
 stap "9/9 Starten"
 if [ -z "$PROEF" ]; then
     systemctl daemon-reload
+    # knop BESTANDEN (filebrowser met de aanmelding van BASIC2C): stond die aan op de oude Pi, dan hieronder terugzetten.
+    # filebrowser niet vooraf starten: zonder databank kiest het zelf poort 8080, die van de webversie.
+    BESTANDEN=0
+    grep -qs filebrowser-basic2c.db "$SYS/systemd/filebrowser.service" && BESTANDEN=1
     while read -r u; do
+        [ $BESTANDEN = 1 ] && [ "$u" = filebrowser.service ] && continue
+        [ "$u" = basic2c-bijwerken.timer ] && continue      # hieronder, als laatste
         [ -n "$u" ] && systemctl enable --now "$u" && echo "   $u aan"
     done < <(cat "$SYS/ingeschakeld.txt" 2>/dev/null || echo basic2c-web.service)
     systemctl is-enabled --quiet basic2c-web || systemctl enable --now basic2c-web
@@ -161,12 +173,25 @@ if [ -z "$PROEF" ]; then
     else
         echo; echo "De webversie antwoordt nog niet: journalctl -u basic2c-web -n 50"
     fi
+    if [ $BESTANDEN = 1 ]; then
+        echo; echo "De knop BESTANDEN terugzetten:"
+        if id alain >/dev/null 2>&1; then
+            bash "$DOEL/WEB/pi/bestanden_activeren.sh" || echo "   LET OP: de knop BESTANDEN werkt nog niet; BASIC2C zelf wel."
+        else
+            echo "   LET OP: gebruiker alain ontbreekt. Maak die aan en typ: sudo $DOEL/WEB/pi/bestanden_activeren.sh"
+        fi
+    fi
+    # als laatste: de timer kan de webversie meteen bijwerken en herstarten
+    if [ -f /etc/systemd/system/basic2c-bijwerken.timer ]; then
+        systemctl enable --now basic2c-bijwerken.timer && echo "   basic2c-bijwerken.timer aan (automatisch bijwerken)" || \
+            echo "   LET OP: automatisch bijwerken kon niet aangezet worden; bijwerken kan altijd met bijwerken.sh"
+    fi
     IP="$(hostname -I | awk '{print $1}')"
     echo "   binnen het netwerk:  http://$IP:8000/BASIC2C/"
     [ $TS = 1 ] && echo "   extern:              https://hs-adcom.giradns.com/BASIC2C/"
     echo
     echo "Nog te doen (zie HERSTELLEN.txt):"
-    echo " - geef deze Pi in de router het vaste adres van de oude ($(grep -m1 -oE '10\.[0-9.]+' "$SYS/info.txt" 2>/dev/null || echo 10.0.1.148))"
+    echo " - adres: koppel B: op de PC's naar \\\\$IP\\basic2c, of geef deze Pi in de router het adres van de oude ($(grep -m1 -oE '10\.[0-9.]+' "$SYS/info.txt" 2>/dev/null || echo 10.0.1.148))"
     [ $TS = 1 ] || echo " - sudo tailscale up --ssh, en het nieuwe 100.x-adres in nginx op damme-rpi (INSTALLEER.md stap 8)"
     echo " - op Windows: robocopy/Samba gebruikt het IP-adres van de Pi"
 else

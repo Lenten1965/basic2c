@@ -26,8 +26,9 @@ import secrets
 import ssl
 import sys
 import time
+from urllib.parse import quote
 
-from aiohttp import WSMsgType, web
+from aiohttp import ClientError, ClientSession, ClientTimeout, WSMsgType, web
 
 import gebruikers
 
@@ -47,8 +48,9 @@ log = logging.getLogger("wang_web")
 class TerminalSessie:
     """Een draaiend terminalproces voor een gebruiker, met de browsers die ernaar kijken."""
 
-    def __init__(self, naam, station):
-        self.naam, self.station = naam, station
+    def __init__(self, naam, station, nr=1):
+        self.naam, self.station, self.nr = naam, station, nr
+        self.sleutel = terminal_sleutel(naam, nr)
         self.proc = None
         self.klanten = set()
         self.laatste_scherm = None
@@ -57,11 +59,11 @@ class TerminalSessie:
         self.klaar = False
 
     async def start(self):
-        env = dict(os.environ, WANG_STATION=self.station, PYTHONIOENCODING="utf-8")
+        env = dict(os.environ, WANG_STATION=self.station, WANG_GEBRUIKER=self.naam, PYTHONIOENCODING="utf-8")
         self.proc = await asyncio.create_subprocess_exec(
             sys.executable, os.path.join(HIER, "terminal_proces.py"),
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, env=env, limit=2 ** 22)
-        log.info("terminal gestart voor %s (station %s, pid %s)", self.naam, self.station, self.proc.pid)
+        log.info("terminal %s gestart voor %s (station %s, pid %s)", self.nr, self.naam, self.station, self.proc.pid)
         asyncio.create_task(self._lees())
 
     async def _lees(self):
@@ -79,6 +81,10 @@ class TerminalSessie:
             elif m.get("soort") == "open":
                 sleutel = secrets.token_urlsafe(16)
                 self.bestanden[sleutel] = m["pad"]
+                if m["pad"].lower().endswith(".pdf"):
+                    taak = asyncio.create_task(pdf_naar_eigen_map(self.naam, m["pad"]))
+                    KOPIEEN.add(taak)               # vasthouden tot de kopie klaar is
+                    taak.add_done_callback(KOPIEEN.discard)
                 await self._naar_allen(json.dumps({"soort": "open", "url": f"bestand/{sleutel}",
                                                    "naam": os.path.basename(m["pad"])}))
             elif m.get("soort") == "kassa":
@@ -91,8 +97,8 @@ class TerminalSessie:
         self.klaar = True
         log.info("terminal van %s gestopt (code %s)", self.naam, self.proc.returncode)
         await self._naar_allen(json.dumps({"soort": "einde"}))
-        if TERMINALS.get(self.naam) is self:
-            del TERMINALS[self.naam]
+        if TERMINALS.get(self.sleutel) is self:
+            del TERMINALS[self.sleutel]
 
     async def _naar_allen(self, tekst):
         for ws in list(self.klanten):
@@ -121,7 +127,17 @@ class TerminalSessie:
                 self.proc.kill()
 
 
-TERMINALS = {}   # gebruikersnaam -> TerminalSessie
+KOPIEEN = set()  # lopende kopieën van PDF's naar de eigen map
+TERMINALS = {}   # gebruikersnaam (1ste terminal) of naam#2 (2de terminal) -> TerminalSessie
+
+
+def terminal_sleutel(naam, nr=1):
+    """Alain 24-12-2026: elke gebruiker kan een 2de terminal openen (knop 2DE TERMINAL), bv. om iets op te zoeken."""
+    return naam if nr == 1 else f"{naam}#{nr}"
+
+
+def terminals_van(naam):
+    return [t for t in (TERMINALS.get(terminal_sleutel(naam, n)) for n in (1, 2)) if t]
 SESSIES = {}     # sha256(koekje) -> {"naam", "station", "tot", "onthouden", "pw"}
 FOUTEN = {}      # ip -> [aantal, sinds]
 # Onthouden toestellen overleven een herstart van de server/Pi. Enkel de hash van het koekje staat in het bestand.
@@ -245,7 +261,8 @@ async def wie(request):
     if not s:
         raise web.HTTPUnauthorized()
     return web.json_response({"naam": s["naam"], "station": s["station"],
-                              "beheerder": gebruikers.is_beheerder(s["naam"])})
+                              "beheerder": gebruikers.is_beheerder(s["naam"]),
+                              "bestanden": bestanden_aan(request)})
 
 
 # ---- pagina BACKUP (enkel beheerders): instellingen van de USB-backup, toestand, NU BACKUP MAKEN ----
@@ -331,6 +348,103 @@ async def handleiding_pagina(request):
                         headers={"Content-Security-Policy": csp, "Cache-Control": "no-cache"})
 
 
+# ---- knop BESTANDEN: filebrowser met de aanmelding van BASIC2C (pi/bestanden_activeren.sh) ----
+# nginx vraagt bij elk verzoek aan /bestanden-wie wie er aangemeld is en geeft die naam door aan filebrowser
+# (auth.method=proxy). Geen tweede wachtwoord, en wie nonactief wordt of afmeldt, is er meteen uit.
+# Gewone gebruikers: filebrowser maakt hun map <archief>/<NAAM> en toont enkel die. Beheerders delen een
+# filebrowser-gebruiker die het hele archief ziet; de knop opent hun eigen map.
+
+FB_PAD = "/BASIC2C/BESTANDEN"     # baseURL van filebrowser
+FB_ADRES = "http://127.0.0.1:8081" + FB_PAD
+FB_KOP = "X-Basic2c-Gebruiker"
+FB_BEHEERDER = "beheerder"      # kleine letters: kan nooit een BASIC2C-naam zijn (die zijn in hoofdletters)
+
+
+def bestanden_aan(request):
+    """nginx zet X-Bestanden op 1 als filebrowser geactiveerd is en de bezoeker erbij mag (intern)."""
+    return request.headers.get("X-Bestanden") == "1"
+
+
+def fb_naam(naam):
+    return FB_BEHEERDER if gebruikers.is_beheerder(naam) else gebruikers.normaal(naam)
+
+
+def _token_naam(token):
+    """De gebruiker in een token van filebrowser; de handtekening kijkt filebrowser zelf na."""
+    try:
+        deel = token.split(".")[1]
+        return json.loads(base64.urlsafe_b64decode(deel + "=" * (-len(deel) % 4)))["user"]["username"]
+    except (IndexError, KeyError, TypeError, ValueError):
+        return None
+
+
+async def bestanden_wie(request):
+    s = ingelogd(request)
+    if not s:
+        raise web.HTTPUnauthorized()
+    naam = fb_naam(s["naam"])
+    pad = request.headers.get("X-Bestanden-Pad", "")
+    if pad.startswith(FB_PAD + "/api/") and pad != FB_PAD + "/api/login":
+        # een tabblad dat nog openstaat van een vorige gebruiker van deze browser: weigeren
+        for token in (request.headers.get("X-Auth"), request.cookies.get("auth")):
+            if token and _token_naam(token) != naam:
+                raise web.HTTPUnauthorized()
+    return web.Response(status=204, headers={FB_KOP: naam})
+
+
+def pdf_naam(pad):
+    """Naam in de eigen map. Uit SERVER2012 met de map ervoor (LEVBON-039988.pdf): hetzelfde nummer kan ook
+    een offerte of factuur zijn."""
+    naam, map_ = os.path.basename(pad), os.path.dirname(pad)
+    boven = os.path.dirname(map_)
+    if os.path.basename(map_).upper() == "PDF" and os.path.realpath(boven) != os.path.realpath(os.path.dirname(HIER)):
+        return f"{os.path.basename(boven)}-{naam}"
+    return naam
+
+
+async def pdf_naar_eigen_map(naam, pad):
+    """Een kopie van elke gemaakte PDF in <archief>/<NAAM>/PDF. Het origineel blijft waar het staat. Loopt via
+    filebrowser (de mappen zijn van alain, deze server draait als wang). Lukt het niet, of is BESTANDEN niet
+    geactiveerd, dan merkt de gebruiker daar niets van: enkel een regel in het logboek."""
+    fb = fb_naam(naam)
+    doel = ("/" + gebruikers.normaal(naam) if fb == FB_BEHEERDER else "") + "/PDF/" + pdf_naam(pad)
+    try:
+        async with ClientSession(timeout=ClientTimeout(total=60, connect=5)) as c:
+            async with c.post(FB_ADRES + "/api/login", headers={FB_KOP: fb}) as r:
+                r.raise_for_status()
+                kop = {"X-Auth": await r.text(), FB_KOP: fb}
+            with open(pad, "rb") as f:
+                async with c.post(f"{FB_ADRES}/api/resources{quote(doel)}?override=true", headers=kop, data=f) as r:
+                    r.raise_for_status()
+    except (ClientError, asyncio.TimeoutError, OSError, ValueError) as e:
+        log.warning("PDF niet gekopieerd naar de map van %s (%s): %s", naam, os.path.basename(pad), e)
+
+
+async def bestanden(request):
+    s = ingelogd(request)
+    if not s:
+        raise web.HTTPFound("login")
+    if not bestanden_aan(request):
+        raise web.HTTPForbidden(text="BESTANDEN is hier niet beschikbaar.")
+    if not gebruikers.is_beheerder(s["naam"]):
+        raise web.HTTPFound("BESTANDEN/files/")
+    eigen = gebruikers.normaal(s["naam"])
+    try:
+        async with ClientSession(timeout=ClientTimeout(total=10)) as c:
+            async with c.post(FB_ADRES + "/api/login", headers={FB_KOP: FB_BEHEERDER}) as r:
+                r.raise_for_status()
+                kop = {"X-Auth": await r.text(), FB_KOP: FB_BEHEERDER}
+            async with c.get(f"{FB_ADRES}/api/resources/{eigen}/", headers=kop) as r:
+                bestaat = r.status == 200
+            if not bestaat:
+                async with c.post(f"{FB_ADRES}/api/resources/{eigen}/", headers=kop) as r:
+                    r.raise_for_status()
+    except (ClientError, asyncio.TimeoutError) as e:
+        log.warning("BESTANDEN: filebrowser antwoordt niet goed: %s", e)
+        raise web.HTTPBadGateway(text="filebrowser antwoordt niet. Vraag de beheerder.")
+    raise web.HTTPFound(f"BESTANDEN/files/{eigen}/")
+
+
 # ---- pagina GEBRUIKERS (enkel beheerders): toevoegen, wijzigen, actief/nonactief, verwijderen ----
 
 async def gebruikers_pagina(request):
@@ -343,8 +457,7 @@ async def gebruikers_pagina(request):
 def _gebruikers_gegevens(ik):
     lijst = gebruikers.overzicht()
     for g in lijst:
-        t = TERMINALS.get(g["naam"])
-        g["terminal_open"] = bool(t and not t.klaar)
+        g["terminal_open"] = any(not t.klaar for t in terminals_van(g["naam"]))
     return {"gebruikers": lijst, "ik": ik, "min_wachtwoord": gebruikers.MIN_WACHTWOORD, **gebruikers.keuzes()}
 
 
@@ -360,9 +473,9 @@ async def _afsluiten(naam):
         del SESSIES[k]
     if weg:
         bewaar_toestellen()
-    t = TERMINALS.get(naam)
-    if t and not t.klaar:
-        await t.stop()
+    for t in terminals_van(naam):
+        if not t.klaar:
+            await t.stop()
 
 
 async def gebruikers_bewaren(request):
@@ -380,12 +493,13 @@ async def gebruikers_bewaren(request):
         if actie == "toevoegen":
             naam = await loop.run_in_executor(None, lambda: gebruikers.toevoegen(
                 naam, str(m.get("wachtwoord", "")), tekst("terminal"), tekst("printer"), tekst("station"),
-                bool(m.get("beheerder"))))
+                bool(m.get("beheerder")), mail=str(m.get("mail") or "")))
             if m.get("printer") == "":
                 gebruikers.printer_wissen(naam)   # "(volgens terminal)"
         elif actie == "wijzigen":
             await loop.run_in_executor(None, lambda: gebruikers.wijzigen(
-                naam, tekst("wachtwoord"), tekst("terminal"), tekst("printer"), m.get("actief"), m.get("beheerder")))
+                naam, tekst("wachtwoord"), tekst("terminal"), tekst("printer"), m.get("actief"), m.get("beheerder"),
+                mail=str(m["mail"] or "") if "mail" in m else None))
             if m.get("printer") == "":
                 gebruikers.printer_wissen(naam)   # "(volgens terminal)"
         elif actie == "verwijderen":
@@ -413,10 +527,11 @@ async def websocket(request):
         raise web.HTTPForbidden()
     ws = web.WebSocketResponse(heartbeat=30, max_msg_size=64 * 1024)
     await ws.prepare(request)
-    term = TERMINALS.get(s["naam"])
+    nr = 2 if request.query.get("t") == "2" else 1
+    term = TERMINALS.get(terminal_sleutel(s["naam"], nr))
     if term is None or term.klaar:
-        term = TerminalSessie(s["naam"], s["station"])
-        TERMINALS[s["naam"]] = term
+        term = TerminalSessie(s["naam"], s["station"], nr)
+        TERMINALS[term.sleutel] = term
         await term.start()
     term.klanten.add(ws)
     # versie van de browserbestanden: na een update herlaadt de pagina zichzelf (terminal.js)
@@ -447,8 +562,8 @@ async def bestand(request):
     s = ingelogd(request)
     if not s:
         raise web.HTTPUnauthorized()
-    term = TERMINALS.get(s["naam"])
-    pad = term and term.bestanden.get(request.match_info["sleutel"])
+    pad = next((t.bestanden[request.match_info["sleutel"]] for t in terminals_van(s["naam"])
+                if request.match_info["sleutel"] in t.bestanden), None)
     if not pad or not os.path.isfile(pad):
         raise web.HTTPNotFound()
     naam = os.path.basename(pad)
@@ -496,6 +611,8 @@ def maak_app(inactief=240):
     app.router.add_get("/backup/gegevens", backup_gegevens)
     app.router.add_post("/backup/bewaren", backup_bewaren)
     app.router.add_get("/handleiding", handleiding_pagina)
+    app.router.add_get("/bestanden", bestanden)
+    app.router.add_get("/bestanden-wie", bestanden_wie)
     app.router.add_get("/gebruikers", gebruikers_pagina)
     app.router.add_get("/gebruikers/lijst", gebruikers_gegevens)
     app.router.add_post("/gebruikers/bewaren", gebruikers_bewaren)

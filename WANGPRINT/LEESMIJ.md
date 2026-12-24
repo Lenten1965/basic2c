@@ -17,7 +17,7 @@ wangprint printers | lades<n> | papier<n>
 |---|---|---|
 | `<bestand>` | WANG-bestand. Zonder pad: in Mijn documenten (instelbaar). Een leidende `\` valt weg zoals in v2. `GEEN` = enkel het formulier | ingebouwde testbon |
 | `/k=n` | Aantal afdrukken (origineel + kopies) | 1 |
-| `/f=n` | Formulier 0, 1, 2, 3, 5 (of een ander nummer 0-9 dat in `formulieren.toml` staat); +20 KOPIE | 2 (Bon) |
+| `/f=n` | Formulier 0-9 zoals in `formulieren.toml` (nu 0 Blanco, 1 Factuur, 2 Bon, 3 Werkbon, 4 Verwittigingsbrief, 5 Factuur met overschrijving, 6 Brief DD); +20 KOPIE | 2 (Bon) |
 | `/p` | Eerst een voorbeeld (alle afdrukken); de knop Afdrukken drukt af zoals zonder voorbeeld (origineel op `/p=`, kopies op `/q=`), Sluiten drukt niets af | |
 | `/p=pl` | Printer p, lade l (v2). Nieuw: `/p=12,3` of `/p=123` voor printer 12 lade 3, `/p=12,` zonder lade | standaardprinter |
 | `/q=pl` | Printer en lade voor de kopies, zelfde schrijfwijze | zie `kopie_printer_zonder_q` |
@@ -34,9 +34,8 @@ wangprint printers | lades<n> | papier<n>
 | `printers`, `lades<n>`, `papier<n>` | Lijst printers, lades of papierformaten van printer n | |
 
 Meerdere afbeeldingen mogen; ze worden in volgorde getekend, onder de tekst.
-Formulieren 4, 6, 7 en 8 bestaan niet meer. Die nummers mogen opnieuw
-gebruikt worden voor een nieuw formulier in `formulieren.toml` (bv. met de
-formulier-editor). Een nummer dat daar niet staat geeft
+Formulieren staan in `formulieren.toml` en worden aangepast met de
+formulier-editor. Een nummer dat daar niet staat geeft
 formulier 3 (enkel briefhoofd) en een regel in het logbestand. Ook +10 (zonder
 briefhoofd) is weggelaten: /f=11 wordt afgedrukt als /f=1, met briefhoofd en
 een regel in het logbestand.

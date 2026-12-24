@@ -10,10 +10,13 @@
 !/.gitattributes
 !/KENNIS_BASIC2C.md
 !/HANDLEIDING.txt
+!/HANDLEIDING.html
+!/backup.bat
 !/INSTALLEER.bat
 !/INSTALLEER.command
 !/INSTALLEER.sh
 !/START_BASIC2C.bat
+!/BASIC2C_OP_DE_PI.bat
 !/START_BASIC2C.command
 !/START_BASIC2C.sh
 !/wangtype.py
@@ -44,6 +47,14 @@
 # --- SCRIPTS ---
 !/SCRIPTS/
 
+# --- PEPPOL: enkel het programma, NOOIT peppol_config.json (API-sleutels; zelf kopieren) ---
+!/PEPPOL/
+/PEPPOL/*
+!/PEPPOL/OUT/
+/PEPPOL/OUT/*
+!/PEPPOL/OUT/peppol_txt.py
+!/PEPPOL/OUT/peppol_config.voorbeeld.json
+
 # --- Overal uitsluiten ---
 __pycache__/
 *.pyc
@@ -56,6 +67,8 @@ instellingen.json
 printers.json
 gebruikers.json
 api_key*
+peppol_config.json
 *secret*
 *.env
 entra*.txt
+handtekening*

@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BASIC2C - Handleiding</title>
+<style>
+:root {
+  --groen: #1f8a4c; --groen-licht: #e8f5ee; --tekst: #1d2329; --zacht: #5b6670; --lijn: #dfe3e7;
+  --vlak: #ffffff; --achter: #f5f7f8; --mark: #ffe58a; --mark-nu: #ffb347; --waarschuw: #fff4e0; --waarschuw-rand: #e0a03a;
+  --scherm: #0b0f0c; --scherm-tekst: #4dff88;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --groen: #4cc27f; --groen-licht: #16261d; --tekst: #e3e7ea; --zacht: #9aa5ae; --lijn: #2c343b;
+          --vlak: #161b20; --achter: #0f1317; --mark: #8a6d00; --mark-nu: #b65c00; --waarschuw: #2b2414; --waarschuw-rand: #a37625; }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+body { margin: 0; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--tekst); background: var(--achter); }
+a { color: var(--groen); }
+#zij { position: fixed; top: 0; left: 0; bottom: 0; width: 300px; overflow-y: auto; background: var(--vlak); border-right: 1px solid var(--lijn); padding: 20px 16px 40px; }
+#zij .logo { font: 700 20px/1.2 ui-monospace, Consolas, monospace; color: var(--groen); letter-spacing: 1px; }
+#zij .sub { color: var(--zacht); font-size: 13px; margin: 2px 0 14px; }
+#zoek { width: 100%; padding: 9px 12px; font-size: 15px; border: 1px solid var(--lijn); border-radius: 8px; background: var(--achter); color: var(--tekst); }
+#zoek:focus { outline: 2px solid var(--groen); border-color: transparent; }
+#zoekinfo { font-size: 13px; color: var(--zacht); min-height: 20px; margin: 6px 2px 4px; }
+#zoekinfo button { font-size: 12px; margin-left: 4px; padding: 1px 7px; border: 1px solid var(--lijn); border-radius: 5px; background: var(--vlak); color: var(--tekst); cursor: pointer; }
+#toc ol { list-style: none; margin: 0; padding: 0; }
+#toc li a { display: block; padding: 4px 8px; border-radius: 6px; text-decoration: none; color: var(--tekst); font-size: 14px; }
+#toc li a:hover { background: var(--groen-licht); }
+#toc li a.actief { background: var(--groen-licht); color: var(--groen); font-weight: 600; }
+#toc li.h3 a { padding-left: 24px; font-size: 13px; color: var(--zacht); }
+#toc li.deel { margin: 14px 0 4px; padding: 0 8px; font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--zacht); }
+#toc li.verborgen { display: none; }
+main { margin-left: 300px; padding: 32px 48px 120px; max-width: 1000px; }
+header.titel h1 { font-size: 34px; margin: 0 0 4px; }
+header.titel p { color: var(--zacht); margin: 0 0 24px; }
+section { background: var(--vlak); border: 1px solid var(--lijn); border-radius: 12px; padding: 8px 28px 20px; margin: 0 0 20px; }
+section.verborgen { display: none; }
+h2 { font-size: 24px; margin: 18px 0 8px; padding-bottom: 6px; border-bottom: 2px solid var(--groen-licht); }
+h2 .nr, h3 .nr { color: var(--groen); margin-right: 6px; }
+h3 { font-size: 18px; margin: 22px 0 6px; }
+.deelkop { margin: 36px 0 14px; font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--groen); }
+.deelkop.verborgen { display: none; }
+code, kbd { font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 0.92em; }
+code { background: var(--achter); border: 1px solid var(--lijn); border-radius: 4px; padding: 0 4px; }
+kbd { display: inline-block; min-width: 1.6em; text-align: center; padding: 0 6px; border: 1px solid var(--lijn); border-bottom-width: 3px; border-radius: 5px; background: var(--vlak); }
+pre { background: var(--scherm); color: var(--scherm-tekst); padding: 12px 16px; border-radius: 8px; overflow-x: auto; line-height: 1.4; }
+pre code { background: none; border: 0; padding: 0; color: inherit; }
+table { border-collapse: collapse; width: 100%; margin: 8px 0 14px; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 6px 10px; border-bottom: 1px solid var(--lijn); }
+th { background: var(--groen-licht); }
+.tip, .let { border-left: 4px solid var(--groen); background: var(--groen-licht); padding: 8px 14px; border-radius: 0 8px 8px 0; margin: 12px 0; }
+.let { border-color: var(--waarschuw-rand); background: var(--waarschuw); }
+.tip::before { content: "Tip  "; font-weight: 700; color: var(--groen); }
+.let::before { content: "Let op  "; font-weight: 700; color: var(--waarschuw-rand); }
+.beheer-label { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 1px; padding: 1px 8px; border-radius: 20px; background: var(--waarschuw-rand); color: #fff; vertical-align: middle; margin-left: 8px; }
+ol.stappen { counter-reset: stap; list-style: none; padding-left: 0; }
+ol.stappen > li { counter-increment: stap; position: relative; padding-left: 40px; margin: 10px 0; }
+ol.stappen > li::before { content: counter(stap); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--groen); color: #fff; font-weight: 700; text-align: center; line-height: 28px; font-size: 14px; }
+mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 1px; }
+mark.nu { background: var(--mark-nu); }
+#register .letters { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+#register .groep { min-width: 260px; flex: 1 1 260px; }
+#register h3 { margin-bottom: 2px; }
+#register ul { list-style: none; padding: 0; margin: 0; }
+#register li { font-size: 14px; }
+#menuknop { display: none; }
+#boven { position: fixed; right: 20px; bottom: 20px; width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--groen); color: #fff; font-size: 20px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+@media (max-width: 900px) {
+  #zij { transform: translateX(-100%); transition: transform .2s; z-index: 10; width: 85%; max-width: 320px; }
+  body.toc-open #zij { transform: none; box-shadow: 0 0 20px rgba(0,0,0,.3); }
+  table { display: block; overflow-x: auto; }
+  main { margin-left: 0; padding: 64px 14px 100px; }
+  section { padding: 6px 16px 16px; }
+  #menuknop { display: block; position: fixed; top: 10px; left: 10px; z-index: 11; padding: 8px 14px; border: 0; border-radius: 8px; background: var(--groen); color: #fff; font-weight: 600; }
+}
+@media print {
+  #zij, #menuknop, #boven { display: none !important; }
+  main { margin: 0; padding: 0; max-width: none; }
+  section { border: 0; padding: 0; break-inside: auto; }
+  section.verborgen, .deelkop.verborgen { display: block; }
+  pre { background: #fff; color: #000; border: 1px solid #999; }
+  a { color: #000; text-decoration: none; }
+}
+</style>
+</head>
+<body>
+<button id="menuknop" type="button">&#9776; Inhoud</button>
+<nav id="zij" aria-label="Inhoudstafel">
+  <div class="logo">BASIC2C</div>
+  <div class="sub">Handleiding &middot; bijgewerkt 24 december 2026</div>
+  <input id="zoek" type="search" placeholder="Zoeken... (druk /)" autocomplete="off" aria-label="Zoeken in de handleiding">
+  <div id="zoekinfo"></div>
+  <div id="toc"><ol></ol></div>
+</nav>
+<main>
+<header class="titel">
+  <h1>Handleiding BASIC2C</h1>
+  <p>De programma's van de oude Wang-computer (global5), omgezet naar Python, op de PC en in de browser.</p>
+</header>
+
+<!-- ===================================================================== -->
+<div class="deelkop" data-deel="Voor iedereen">Deel 1 &middot; Voor iedereen</div>
+
+<section id="wat-is-het" data-trefwoorden="global5, Wang, BASIC2C, Python, overzicht, versies, webversie, PC-versie">
+<h2>Wat is BASIC2C?</h2>
+<p>BASIC2C is een getrouwe kopie van global5, het programma dat op de Wang-computer draaide. Dezelfde menu's, dezelfde schermen, dezelfde toetsen: wie global5 kent, kan meteen verder. Het werkt zonder de oude computer, zonder de J:-schijf en zonder de server.</p>
+<p>Er zijn twee manieren om het te gebruiken:</p>
+<table>
+<tr><th>Versie</th><th>Waar</th><th>Voor wie</th></tr>
+<tr><td><b>PC-versie</b></td><td>Een venster op een Windows-PC, Mac of Linux-PC (map <code>BASIC2C</code>, ook vanaf de USB-stick).</td><td>Alleen werken op een eigen PC, ook zonder internet. Heeft een <b>eigen</b> werkkopie, los van de Pi.</td></tr>
+<tr><td><b>Webversie</b></td><td>In de browser: <a href="https://hs-adcom.giradns.com/BASIC2C/">hs-adcom.giradns.com/BASIC2C</a>. Draait op de Raspberry Pi.</td><td>Met meerdere mensen tegelijk op dezelfde gegevens, van op elke PC, tablet of laptop. Op een PC ook als <a href="#multi-user">eigen venster op het bureaublad</a>.</td></tr>
+</table>
+<p>Beide versies gebruiken exact dezelfde programma's. Wat in deze handleiding staat, geldt voor allebei, tenzij er staat dat het enkel voor een van de twee is.</p>
+<div class="let">De gegevens van de oude Wang en van de server (J:) worden <b>nooit</b> gewijzigd. Alles wat je in BASIC2C bewaart, komt in een aparte <i>werkkopie</i> (zie <a href="#wijzigingen">Waar komen wijzigingen terecht?</a>).</div>
+</section>
+
+<section id="installeren-windows" data-trefwoorden="installeren, INSTALLEER.bat, Windows, USB-stick, kopiëren, snelkoppeling, bureaublad, Windows heeft uw pc beveiligd, SmartScreen">
+<h2>Installeren op een Windows-PC</h2>
+<p>Je hebt nodig: Windows 10 of 11 (64 bit) en ongeveer 30 GB vrije ruimte (waarvan 25 GB voor <code>SERVER2012</code>, de kopie van de serverbestanden). Internet is <b>niet</b> nodig: Python zit mee in de map <code>RUNTIME</code>.</p>
+<h3 id="stap-map">De map op de PC zetten</h3>
+<ol class="stappen">
+<li>Steek de USB-stick in de PC.</li>
+<li>Kopieer de <b>volledige</b> map <code>BASIC2C</code> naar de PC, bv. naar <code>C:\BASIC2C</code> of <code>Documenten\BASIC2C</code>. Het kopiëren van <code>SERVER2012</code> duurt lang (heel veel kleine bestanden): reken op een half uur tot enkele uren.</li>
+<li>Je mag ook rechtstreeks vanaf de stick starten, maar dat is trager.</li>
+</ol>
+<div class="tip">De map mag om het even waar staan en om het even hoe heten, maar de mappen erin (<code>PYTHON</code>, <code>RUNTIME</code>, <code>BACKUP</code>, <code>EXPORT</code>, <code>WANGPRINT</code>, ...) moeten samen blijven.</div>
+<h3 id="stap-installeer">Eenmalig: INSTALLEER.bat</h3>
+<ol class="stappen">
+<li>Open de map <code>BASIC2C</code> en dubbelklik op <code>INSTALLEER.bat</code>.</li>
+<li>Een zwart venster test of alles werkt. Zie je <i>"OK: de meegeleverde Python werkt"</i>, dan wordt er niets geïnstalleerd. Werkt die niet, dan installeert het script Python 3.13 en de nodige onderdelen; daarvoor is wel internet nodig.</li>
+<li>Het script vraagt de <b>soort installatie</b>: typ <kbd>1</kbd> en <kbd>Enter</kbd> voor een losse PC of de USB-stick. (Keuze 2 en 3 zijn voor meerdere PC's, zie <a href="#multi-user">Meerdere PC's</a>.)</li>
+<li>Er komt een snelkoppeling <b>BASIC2C</b> op het bureaublad. Druk op een toets om het venster te sluiten.</li>
+</ol>
+<div class="tip">Krijg je een blauw venster <i>"Windows heeft uw pc beveiligd"</i>? Klik op <b>Meer informatie</b> en dan op <b>Toch uitvoeren</b>.</div>
+</section>
+
+<section id="installeren-mac-linux" data-trefwoorden="Mac, iMac, Linux, Ubuntu, Debian, INSTALLEER.command, INSTALLEER.sh, onbekende ontwikkelaar">
+<h2>Installeren op een Mac of Linux-PC</h2>
+<p>De meegeleverde Python is voor Windows. Op een Mac of Linux-PC installeert één script eenmalig alles wat nodig is (internet nodig). Het herkent zelf het systeem (Mac, Ubuntu/Debian, Fedora, openSUSE, Arch).</p>
+<h3 id="mac">Mac</h3>
+<ol class="stappen">
+<li>Kopieer de map <code>BASIC2C</code> naar de Mac (bv. naar Documenten).</li>
+<li>Dubbelklik op <code>INSTALLEER.command</code>. Zegt de Mac dat het bestand van een <i>onbekende ontwikkelaar</i> komt: <kbd>Control</kbd> + klik, kies <b>Open</b> en nog eens <b>Open</b>. Ontbreekt Python, typ dan je Mac-wachtwoord als daarom gevraagd wordt (de tekens verschijnen niet).</li>
+<li>Starten: dubbelklik op <b>BASIC2C</b> op het bureaublad (of <code>START_BASIC2C.command</code>).</li>
+</ol>
+<h3 id="linux">Linux</h3>
+<ol class="stappen">
+<li>Kopieer de map <code>BASIC2C</code> naar je persoonlijke map.</li>
+<li>Open een terminal in de map en typ <code>bash INSTALLEER.sh</code>.</li>
+<li>Starten: <b>BASIC2C</b> in het programmamenu of <code>bash START_BASIC2C.sh</code>.</li>
+</ol>
+<p>Lukt dubbelklikken niet ("geen toestemming")? Open Terminal en typ <code>bash ~/Documents/BASIC2C/INSTALLEER.command</code>.</p>
+<p>Afdrukken op een echte printer kan op Mac en Linux nog niet: elke afdruk wordt een PDF die je zelf kan afdrukken.</p>
+</section>
+
+<section id="starten" data-trefwoorden="starten, START_BASIC2C.bat, menu, GEWENSTE JOB, eerste keer, zoekindex">
+<h2>Starten en het menu</h2>
+<p>Dubbelklik op de snelkoppeling <b>BASIC2C</b> op het bureaublad (of op <code>START_BASIC2C.bat</code> in de map). De eerste keer duurt het even (± 10 seconden): de zoekindex van de artikels wordt opgebouwd.</p>
+<p>Je krijgt het vertrouwde zwarte Wang-scherm met het menu. Typ het nummer van de taak achter <code>GEWENSTE JOB?</code> en druk <kbd>Enter</kbd>.</p>
+<pre><code> M E N U   TOONZAAL     ALAIN   D52
+  1 PRIJSLIJSTEN              21 VERPLAATSEN ARTIKELS
+  2 STOCKLIJSTEN              22 STAT UITG FACT
+  ...                         ...
+                              40 HOOFDMENU
+ GEWENSTE JOB? _</code></pre>
+<p>Elke PC (terminal) start in zijn eigen startmenu, zoals op de Wang. Standaard is dat het <b>Toonzaalmenu</b> (MENU.TZA).</p>
+</section>
+
+<section id="toetsen" data-trefwoorden="toetsen, toetsenbord, ESC, End, END, einde, 0, Return, Enter, F-toetsen, F1, F4, F9, PgUp, PgDn, pijltoetsen, Backspace, Delete, plakken">
+<h2>Toetsen</h2>
+<table>
+<tr><th>Toets</th><th>Wat het doet</th></tr>
+<tr><td><kbd>Enter</kbd> / <kbd>Return</kbd></td><td>Invoer bevestigen. Bij een voorstel: het voorstel aannemen.</td></tr>
+<tr><td><kbd>0</kbd></td><td>In een menu of keuzescherm: terug / einde.</td></tr>
+<tr><td><kbd>Esc</kbd> of <kbd>End</kbd></td><td>EINDE: terug naar het vorige scherm of menu, in alle programma's.</td></tr>
+<tr><td><kbd>F1</kbd> ... <kbd>F12</kbd></td><td>Zoals op de Wang, bv. <kbd>F4</kbd> prijzen aan/uit en <kbd>F9</kbd> in Consulteren artikels.</td></tr>
+<tr><td><kbd>PgUp</kbd> / <kbd>PgDn</kbd></td><td>Vorige / volgende blad in keuzelijsten (bv. per 10 klanten).</td></tr>
+<tr><td><kbd>&uarr;</kbd> <kbd>&darr;</kbd></td><td>Waar het programma ze gebruikt (zoals de Wang).</td></tr>
+<tr><td><kbd>Backspace</kbd> / <kbd>Delete</kbd></td><td>Teken wissen in het invoerveld.</td></tr>
+</table>
+<div class="tip">Bij een voorgesteld antwoord staat de cursor op het eerste teken: gewoon typen vervangt het voorstel.</div>
+</section>
+
+<section id="menus" data-trefwoorden="menu's, hoofdmenu, MENU.MN, MENU.TZA, toonzaal, boekhouding, stockbeheer, personeel, depagas, Johan, Alain, 40, niet omgezet, niet gebruikt">
+<h2>Overzicht van de menu's</h2>
+<p>Vanuit het Toonzaalmenu brengt <kbd>40</kbd> je naar het <b>hoofdmenu</b> (MENU.MN, "M E N U 'S"). Van daaruit:</p>
+<table>
+<tr><th>Nr in hoofdmenu</th><th>Menu</th></tr>
+<tr><td>1</td><td>MENU BOEKHOUDING (MENU.BH; met 40 naar het hulpmenu boekhouding MENU.AF)</td></tr>
+<tr><td>3</td><td>MENU STOCKBEHEER (MENU.ST)</td></tr>
+<tr><td>10</td><td>MENU PERSONEEL (MENU.PS)</td></tr>
+<tr><td>17 / 18</td><td>INGEVEN PRINTERS / INGEVEN TERMINALS (<a href="#terminals-printers">beheer</a>)</td></tr>
+<tr><td>21</td><td>MENU DEPAGAS (MENU.DP)</td></tr>
+<tr><td>25</td><td>MENU TOONZAAL ALAIN (MENU.TZA)</td></tr>
+<tr><td>29</td><td>MENU JOHAN (MENU.JO)</td></tr>
+<tr><td>31</td><td>MENU ALAIN (MENU.AL, o.a. jaarwerk)</td></tr>
+<tr><td>35</td><td>Data-backup naar BASIC2C (enkel in global5, zie <a href="#actualiseren">Gegevens actualiseren</a>)</td></tr>
+</table>
+<p>Een taak die (nog) niet bestaat, toont een melding:</p>
+<ul>
+<li><b>NOG NIET OMGEZET</b>: bestaat in global5 maar nog niet in BASIC2C.</li>
+<li><b>NIET GEBRUIKT</b>: bewust niet omgezet omdat het niet meer gebruikt wordt (werkbons, verhuur, onderhoud en herstellingen, cheques, verwarming, ...).</li>
+</ul>
+</section>
+
+<section id="uitvoer" data-trefwoorden="afdrukken, printer, uitvoer, SCHERM, TXT, EXCEL, CSV, PDF, WANGprint, Preview, printer 6, KEUZE PRINTER, Documenten">
+<h2>Afdrukken en uitvoer</h2>
+<p>Waar global5 vroeg naar de printer, vraagt BASIC2C:</p>
+<pre><code>UITVOER : 1=SCHERM 2=TXT 3=EXCEL 4=PRINTER</code></pre>
+<table>
+<tr><th>Keuze</th><th>Resultaat</th></tr>
+<tr><td><kbd>1</kbd> SCHERM</td><td>Bladeren op het scherm (<kbd>Enter</kbd> = verder).</td></tr>
+<tr><td><kbd>2</kbd> TXT</td><td>Een tekstbestand, dat meteen opent.</td></tr>
+<tr><td><kbd>3</kbd> EXCEL</td><td>Een CSV-bestand (puntkomma, komma als decimaalteken) dat meteen opent in Excel.</td></tr>
+<tr><td><kbd>4</kbd> PRINTER (of gewoon <kbd>Enter</kbd>)</td><td>Afdrukken met WANGprint, met dezelfde formulieren als global5.</td></tr>
+</table>
+<p><b>Voorlopig wordt elke afdruk een PDF</b> (teststand): niets gaat echt naar een printer. De PDF opent meteen in je pdf-lezer; daar kun je hem afdrukken of bewaren.</p>
+<h3 id="waar-pdf">Waar komen de PDF's?</h3>
+<table>
+<tr><th>Soort</th><th>Map</th></tr>
+<tr><td>Leveringsbons</td><td><code>SERVER2012\...\LEVBON\PDF</code></td></tr>
+<tr><td>Bestelbons, offertes</td><td><code>SERVER2012\...\BESTELBON\PDF</code>, <code>OFFERTE\PDF</code></td></tr>
+<tr><td>Facturen</td><td><code>SERVER2012\...\UITGFACT\PDF</code></td></tr>
+<tr><td>Alle andere afdrukken</td><td><code>BASIC2C\PDF\&lt;naam&gt;_&lt;tijd&gt;.pdf</code></td></tr>
+<tr><td>TXT en CSV</td><td><code>PYTHON\uitvoer\&lt;naam van de PC&gt;</code></td></tr>
+</table>
+<p>In de <b>webversie</b> wordt elk bestand meteen gedownload en een PDF opent in een nieuw tabblad (zie <a href="#web">De webversie</a>).</p>
+</section>
+
+<section id="wijzigingen" data-trefwoorden="werkkopie, wijzigingen, bewaren, gegevens, BACKUP, EXPORT, SERVER2012, opnieuw beginnen, NIET BEWAARD, INTUSSEN GEWIJZIGD">
+<h2>Waar komen wijzigingen terecht?</h2>
+<ul>
+<li>De gegevens in <code>BACKUP</code>, <code>EXPORT</code> en <code>SERVER2012</code> zijn een kopie van global5 en worden <b>nooit</b> gewijzigd.</li>
+<li>Alles wat je wijzigt of bijmaakt (prijslijsten, bons, bestelbrieven, offertes, kasboek, ...) komt in de <b>werkkopie</b>: <code>PYTHON\werkkopie</code>. Een scherm dat in de werkkopie schrijft, toont onderaan de balk <b>WERKKOPIE</b>.</li>
+<li>Werkt iemand anders tegelijk aan hetzelfde (op een andere PC of in de webversie), dan krijg je <i>"NIET BEWAARD ... INTUSSEN GEWIJZIGD"</i>. Open het opnieuw en doe je wijziging nog eens.</li>
+</ul>
+<div class="let">Bij elke <a href="#actualiseren">actualisatie</a> wordt de werkkopie opzij gezet (naar <code>BASIC2C\OUD</code>) en begint BASIC2C opnieuw van de verse gegevens uit global5.</div>
+</section>
+
+<section id="web" data-trefwoorden="webversie, browser, aanmelden, wachtwoord, DIT TOESTEL ONTHOUDEN, afmelden, nieuwe terminal, downloads, tablet, knoppen, F-toetsen, geblokkeerd">
+<h2>De webversie</h2>
+<ol class="stappen">
+<li>Ga naar <a href="https://hs-adcom.giradns.com/BASIC2C/">hs-adcom.giradns.com/BASIC2C</a>.</li>
+<li>Meld je aan met je <b>naam</b> en <b>wachtwoord</b>. Vink <b>DIT TOESTEL ONTHOUDEN</b> aan op je eigen toestel: dan blijf je 90 dagen aangemeld (telkens verlengd als je het gebruikt).</li>
+<li>Je komt in je eigen Wang-terminal, met hetzelfde menu als op de PC.</li>
+</ol>
+<h3 id="web-werken">Werken in de browser</h3>
+<ul>
+<li><b>Toetsen</b>: zoals op de PC. Omdat de browser zelf sommige F-toetsen gebruikt, staat onderaan een rij knoppen: ESC, END, RETURN en de F-toetsen en PG&uarr;/PG&darr; die het programma op het scherm gebruikt (in het menu dus geen F-toetsen).</li>
+<li><b>2de terminal</b>: de knop <b>2DE TERMINAL</b> bovenaan opent een tweede terminal van jezelf, bv. om een klantnummer op te zoeken terwijl je een bon maakt. Vink <b>OP TWEEDE BEELDSCHERM</b> aan, dan opent ze in een apart venster dat je naar je tweede scherm sleept; anders in een nieuw tabblad. Bovenaan staat dan <i>TERMINAL 2</i>. Ze gebruikt dezelfde terminal en printer als de eerste.</li>
+<li><b>Kopiëren en plakken</b>: <b>dubbelklik</b> op een woord of nummer, of <b>sleep</b> met de muis over een stuk tekst: het gaat meteen naar het klembord (bovenaan staat <i>GEKOPIEERD</i>). Plakken in BASIC2C met <kbd>Ctrl</kbd>+<kbd>V</kbd>: de tekst wordt getypt waar de cursor staat.</li>
+<li><b>iPad / tablet</b>: naast die knoppen staan cijfertoetsen (0-9, punt, min en &larr; om te wissen), zodat het schermtoetsenbord niet open moet. Waar een getal gevraagd wordt (bv. GEWENSTE JOB, bedragen, aantallen) worden letters en andere tekens genegeerd.</li>
+<li><b>Plakken</b> (<kbd>Ctrl</kbd>+<kbd>V</kbd>) werkt. Op een tablet opent een tik op het scherm het toetsenbord.</li>
+<li><b>Je terminal blijft aan</b>: browser dicht en later opnieuw aanmelden (ook op een ander toestel) brengt je terug op hetzelfde scherm. <kbd>0</kbd> in het startmenu sluit de terminal; de knop NIEUWE TERMINAL start een nieuwe. Zonder browser stopt een terminal na 4 uur.</li>
+<li><b>Bestanden</b>: elke PDF, TXT of CSV wordt meteen gedownload; onderaan staat 30 seconden <i>GEDOWNLOAD</i>. Een PDF opent ook in een nieuw tabblad (knop OPENEN als pop-ups geblokkeerd zijn).</li>
+<li><b>AFMELDEN</b> (rechtsboven) meldt je af en vergeet dit toestel.</li>
+<li>De knop <b>BESTANDEN</b> bovenaan opent je eigen map in het archief, zonder opnieuw aan te melden. Gewone gebruikers zien enkel hun eigen map, beheerders het hele archief. De knop verschijnt enkel op het eigen netwerk of via Tailscale, niet via de externe link.</li>
+<li>Elke <b>PDF</b> die je in de webversie maakt, komt ook als kopie in je eigen map, in de submap <code>PDF</code>. Leveringsbons, offertes en facturen krijgen de naam van hun map ervoor, bv. <code>LEVBON-039988.pdf</code>. Wis je de kopie, dan blijft het origineel bestaan.</li>
+<li>De knop <b>HANDLEIDING</b> bovenaan opent deze handleiding.</li>
+</ul>
+<div class="tip">In Chrome of Edge: klik in de downloads op een PDF en kies <i>"Bestanden van dit type altijd openen"</i>, dan openen ze voortaan vanzelf.</div>
+<div class="tip">Na een update van het programma herlaadt de pagina zichzelf. Lijkt iets toch oud: AFMELDEN en opnieuw aanmelden, of het ronde pijltje naast de adresbalk. (<kbd>F5</kbd> en <kbd>Ctrl</kbd>+<kbd>F5</kbd> werken niet: de terminal vangt die toetsen op.)</div>
+<p>Vijf keer een fout wachtwoord vanaf hetzelfde adres = 5 minuten geblokkeerd. Wachtwoord vergeten? Vraag het aan de beheerder.</p>
+</section>
+
+<section id="qr" data-trefwoorden="QR-betaling, betaalcode 7, Bancontact, BancontactKassa, KASSA STARTEN, bckassa, betalen, kassa">
+<h2>QR-betaling (betaalcode 7)</h2>
+<p>Bij een leveringsbon of bonbetaling kies je betaalcode <kbd>7</kbd> = QR CODE. Het programma start dan de Bancontact-kassa op deze PC met het bedrag en de referentie <code>BON&lt;nr&gt;</code>.</p>
+<ul>
+<li><b>PC-versie</b>: de kassa start vanzelf.</li>
+<li><b>Webversie</b>: klik op de groene knop <b>KASSA STARTEN</b> (een browser mag geen programma starten zonder klik). De eerste keer vraagt de browser toestemming: kies <i>altijd toestaan</i>. Daarna vraagt het programma <i>BETALING GELUKT (J/N)</i>.</li>
+</ul>
+<p>De knop werkt enkel op een PC waar de kassa geïnstalleerd is (eenmalig <code>QR-Betaling\installeer.bat</code>, zie <a href="#qr-installeren">beheer</a>).</p>
+</section>
+
+<section id="mailen" data-trefwoorden="mail, e-mail, mailen, facturen mailen, FCTMAIL1, HULPMENU BOEKHOUDING 23, rekeninguittreksel, Office 365, Outlook, devicelogin, code, koppelen, teststand, 3 MB">
+<h2>E-mails versturen (facturen, uittreksels)</h2>
+<p>Facturen mailen (HULPMENU BOEKHOUDING 23), rekeninguittreksels en de mail bij het afsluiten van het boekjaar gaan:</p>
+<ul>
+<li><b>PC-versie</b>: via Outlook op de PC, met het mailadres van die PC. Kies je <i>MET verzendknop</i>, dan opent het Outlook-venster en verstuur je zelf.</li>
+<li><b>Webversie</b>: via <b>je eigen Office 365-account</b>. De mail vertrekt vanaf jouw adres en staat daarna in je <i>Verzonden items</i>.</li>
+</ul>
+<h3>De eerste keer in de webversie: je account koppelen</h3>
+<ol>
+<li>Begin gewoon te mailen. Onderaan het scherm staat <i>OFFICE 365 KOPPELEN</i> met een code van enkele letters en cijfers.</li>
+<li>Ga in een ander tabblad (of op je gsm) naar <code>https://microsoft.com/devicelogin</code> en geef die code in.</li>
+<li>Meld je aan met <b>je eigen</b> Office 365-account en bevestig.</li>
+<li>Ga terug naar BASIC2C en druk <kbd>Return</kbd>. Staat er <i>NOG NIET AANGEMELD</i>, maak dan eerst het aanmelden af en druk opnieuw <kbd>Return</kbd>. Met <kbd>0</kbd> stop je.</li>
+</ol>
+<p>Dat gebeurt één keer per gebruiker. BASIC2C bewaart geen wachtwoord. De code is 15 minuten geldig.</p>
+<ul>
+<li><i>MET verzendknop</i> kan in de browser geen Outlook-venster tonen: het scherm vraagt <i>MAIL NAAR ... VERSTUREN (1=JA/0=NEE)</i>.</li>
+<li>De bijlagen samen mogen hoogstens <b>3 MB</b> zijn (een factuur is veel kleiner).</li>
+<li><b>Teststand</b>: zolang BASIC2C nog getest wordt, gaat elke mail naar <b>je eigen adres</b>, nooit naar de klant. Zo kun je zonder risico proberen.</li>
+<li>Staat bij jou in GEBRUIKERS een <b>Office 365-adres</b>, dan moet je met dat adres aanmelden. Met een ander account weigert BASIC2C de koppeling (<i>AANGEMELD ALS ..., MOET ... ZIJN</i>).</li>
+<li><i>Fout bij versturen e-mail</i>: de mail is niet vertrokken en de factuur blijft in de lijst om te mailen. Probeer later opnieuw of meld het aan de beheerder.</li>
+</ul>
+<h3 id="docmail">Een dubbel van een factuur of leveringsbon mailen</h3>
+<p>Hoofdmenu (MENU'S) nummer <b>4 BONS EN FACTUREN MAILEN</b>. Handig om het mailen te testen of om een klant een dubbel te sturen. Er verandert niets in de boekhouding.</p>
+<ol class="stappen">
+<li>Kies <b>1</b> (factuur) of <b>2</b> (leveringsbon) en geef het nummer.</li>
+<li>Je ziet de bijlagen: bij een factuur de PDF en, als die er is, de XML; bij een leveringsbon de laatste afgedrukte PDF. Is er geen PDF, dan staat er <i>GEEN PDF GEVONDEN</i> (een factuur maak je eerst als PDF met FACTUREN CONVERTEREN NAAR PDF).</li>
+<li>Geef het e-mailadres. In de teststand toont het scherm naar welk adres de mail werkelijk gaat (je eigen adres). Het onderwerp begint dan met <i>TEST -</i>.</li>
+<li>Bevestig met <b>1</b>.</li>
+</ol>
+<h3 id="docpeppol">Een factuur versturen met PEPPOL</h3>
+<p>Hoofdmenu (MENU'S) nummer <b>5 FACTUUR VERSTUREN PEPPOL</b>. Er verandert niets in de boekhouding en er gaat geen mail mee.</p>
+<ol class="stappen">
+<li>Geef het factuurnummer en kies of de PDF mee moet (1 = wel, 2 = niet).</li>
+<li>BASIC2C kijkt de factuur eerst na zonder iets te versturen en toont de PEPPOL-ontvanger en de lijnen. Kan de factuur niet verstuurd worden, dan staat de reden op het scherm.</li>
+<li>Bevestig met <b>1</b>. Daarna staat er <i>VERSTUURD MET PEPPOL</i> of de reden waarom het mislukte.</li>
+</ol>
+<p><b>Teststand</b>: zolang BASIC2C getest wordt, gaat de factuur naar de <i>playground</i> (testomgeving) van recommand.eu en nooit naar de klant. Alles wat het PEPPOL-programma meldt staat ook in <code>uitvoer\&lt;station&gt;\wangprint\peppol_nnnnn.log</code> (op de Pi: <code>B:\PYTHON\uitvoer\WEB-&lt;NAAM&gt;\wangprint\</code>).</p>
+</section>
+
+<section id="problemen" data-trefwoorden="problemen, fout, foutmelding, fouten.log, Python werd niet gevonden, er gebeurt niets, printer verschijnt niet, traag, vastgelopen, slot, bezet">
+<h2>Problemen oplossen</h2>
+<table>
+<tr><th>Probleem</th><th>Oplossing</th></tr>
+<tr><td>"Python werd niet gevonden"</td><td>Start <code>INSTALLEER.bat</code>.</td></tr>
+<tr><td>Er gebeurt niets bij het starten</td><td>Open een opdrachtprompt in <code>BASIC2C\PYTHON</code> en typ <code>..\RUNTIME\python\python.exe wang_menu.py</code>: dan zie je de foutmelding. Fouten komen ook in <code>PYTHON\uitvoer\&lt;naam van de PC&gt;\fouten.log</code>.</td></tr>
+<tr><td>"NIET BEWAARD ... INTUSSEN GEWIJZIGD"</td><td>Iemand anders bewaarde hetzelfde net. Open het opnieuw en doe je wijziging nog eens.</td></tr>
+<tr><td>Een taak blijft wachten op een slot</td><td>Sloten ouder dan 60 seconden worden vanzelf opgeruimd. Anders: Toonzaalmenu taak 12 (VRIJMAKEN ARTIKELS), keuze 3.</td></tr>
+<tr><td>"WANGPRINT MAAKTE GEEN PDF"</td><td>De oorzaak staat in <code>fouten.log</code> (zie hierboven). Geef die door aan de beheerder.</td></tr>
+<tr><td>Webversie: scherm reageert niet</td><td>AFMELDEN en opnieuw aanmelden. Helpt dat niet, vraag de beheerder de webserver te herstarten.</td></tr>
+</table>
+</section>
+
+<!-- ===================================================================== -->
+<div class="deelkop" data-deel="Voor de beheerder">Deel 2 &middot; Voor de beheerder</div>
+
+<section id="beheerder" data-trefwoorden="beheerder, beheer, rechten, afspraken, nooit J:, regels">
+<h2>Wat doet de beheerder? <span class="beheer-label">BEHEERDER</span></h2>
+<p>De beheerder (nu: Alain) houdt BASIC2C draaiende: gebruikers, terminals en printers, de wekelijkse actualisatie van de gegevens, de backups en de webversie op de Pi.</p>
+<h3 id="gouden-regels">De gouden regels</h3>
+<ul>
+<li><b>Nooit schrijven naar J:</b> of naar de live Wang-platters. BASIC2C leest enkel kopieën.</li>
+<li>Gegevens wijzigen of verwijderen gebeurt enkel in de werkkopie.</li>
+<li>Na elke wijziging aan BASIC2C: de <b>USB-stick</b> insteken en <code>backup.bat</code> draaien, zodat de stick en de Pi mee zijn (zie <a href="#backup-pc">Backup van de PC</a>).</li>
+<li>De USB-sticks bevatten klantgegevens en sleutels: bewaar ze veilig.</li>
+</ul>
+</section>
+
+<section id="gebruikers" data-trefwoorden="gebruikers, gebruiker toevoegen, wachtwoord, wachtwoord vergeten, nonactief, actief, verwijderen, beheerder maken, GEBRUIKERS, basic2c-gebruikers, GEBRUIKERS.bat">
+<h2>Gebruikers van de webversie <span class="beheer-label">BEHEERDER</span></h2>
+<p>Drie manieren, met dezelfde regels: een wachtwoord heeft minstens 8 tekens en er blijft altijd minstens één actieve beheerder.</p>
+<h3 id="gebruikers-browser">In de browser (gemakkelijkst)</h3>
+<ol class="stappen">
+<li>Meld je aan in de webversie als beheerder.</li>
+<li>Klik bovenaan op <b>GEBRUIKERS</b> (naast BACKUP; enkel zichtbaar voor beheerders).</li>
+<li>Hier kun je gebruikers <b>toevoegen</b>, <b>wijzigen</b> (wachtwoord, terminalnummer, printer, Office 365-adres, beheerder ja/nee), op <b>ACTIEF / NONACTIEF</b> zetten of <b>VERWIJDEREN</b> (een tweede klik bevestigt).</li>
+</ol>
+<ul>
+<li><b>Nonactief</b> = kan niet aanmelden, maar blijft bewaard. Handig voor iemand die tijdelijk niet werkt.</li>
+<li>Nonactief, verwijderd of een nieuw wachtwoord: die gebruiker wordt meteen afgemeld, zijn terminal sluit en zijn onthouden toestellen zijn niet meer geldig.</li>
+<li>Jezelf kun je niet nonactief zetten, verwijderen of het beheer afnemen.</li>
+<li><b>Office 365-adres</b>: het mailadres van de gebruiker. Hij moet met dat adres aanmelden bij het koppelen (zie <a href="#mailen">E-mails versturen</a>) en in de teststand gaat zijn mail naar dat adres. Wijzig je het adres, dan moet hij de volgende keer opnieuw koppelen.</li>
+</ul>
+<h3 id="gebruikers-pi">Op de Pi</h3>
+<pre><code>sudo basic2c-gebruikers          (keuzemenu)
+sudo basic2c-gebruikers lijst</code></pre>
+<p>Werkt die opdracht niet: <code>sudo /opt/basic2c/WEB/pi/gebruikers.sh</code>.</p>
+<h3 id="gebruikers-pc">Op een PC (multi user)</h3>
+<p>Dubbelklik <code>WEB\GEBRUIKERS.bat</code>: een venster op de gebruikerslijst van die installatie.</p>
+</section>
+
+<section id="terminals-printers" data-trefwoorden="terminals, terminalnummer, printers, INGEVEN TERMINALS, INGEVEN PRINTERS, startmenu, standaardprinter, pdf_test, teststand, echt afdrukken, stations, MENU.MN 17, MENU.MN 18">
+<h2>Terminals en printers <span class="beheer-label">BEHEERDER</span></h2>
+<p>Zoals op de Wang heeft elke PC (en elke webgebruiker) een <b>terminalnummer</b>, met een eigen startmenu en standaardprinter.</p>
+<h3 id="mn18">Hoofdmenu 18 - INGEVEN TERMINALS</h3>
+<table>
+<tr><th>Keuze</th><th>Wat</th></tr>
+<tr><td>1</td><td>Terminalnummer van deze PC.</td></tr>
+<tr><td>2</td><td>Per terminal: startmenu (TZA, MN, BH, AF, ST, PS, AL) en standaardprinter.</td></tr>
+<tr><td>3</td><td>Een eigen printer voor deze PC (wint van de tabel).</td></tr>
+<tr><td>4</td><td>Teststand PDF aan/uit. <b>Aan</b> = elke afdruk wordt een PDF; <b>uit</b> = echt afdrukken.</td></tr>
+</table>
+<h3 id="mn17">Hoofdmenu 17 - INGEVEN PRINTERS</h3>
+<p>Toont de printertabel (dezelfde als PRINTERS in global5) en welke printers op deze PC gevonden worden. Printer <b>6 = WINDOWS (Preview)</b> maakt altijd een PDF.</p>
+<div class="let">Voorlopig staat elke PC in de <b>teststand</b> (alles naar PDF). Dat is één van de instellingen die vóór het echte gebruik opnieuw bekeken moeten worden.</div>
+<p>Waar het staat: <code>PYTHON\terminals.json</code> (tabel per terminal, gedeeld) en <code>PYTHON\stations\&lt;naam van de PC&gt;.json</code> (per PC, bv. <code>{"terminal": 2, "pdf_test": false}</code>). Een webgebruiker heeft <code>stations\WEB-&lt;NAAM&gt;.json</code>.</p>
+</section>
+
+<section id="multi-user" data-trefwoorden="multi user, meerdere PC's, BASIC2C_OP_DE_PI.bat, snelkoppeling BASIC2C Pi, server, netwerk, gedeelde map, INSTALLEER keuze 2, INSTALLEER keuze 3, instellingen.json, data_map, bron_map, server_map, Extern bureaublad">
+<h2>Meerdere PC's (multi user) <span class="beheer-label">BEHEERDER</span></h2>
+<p>Zoals op de Wang: één server met de gegevens, elke PC is een terminal. Die server is de <b>Pi</b>: daar staan alle gegevens en daar draaien de programma's. Wie op een PC in ons netwerk werkt en wie van buiten komt, zit zo altijd op dezelfde werkkopie.</p>
+<h3 id="pc-op-pi">Een PC op de Pi laten werken</h3>
+<ol class="stappen">
+<li>Maak voor elke persoon een gebruiker aan (zie <a href="#gebruikers">Gebruikers</a>). Elke gebruiker heeft een eigen terminal; laat twee mensen dus niet dezelfde naam gebruiken.</li>
+<li>Dubbelklik op de PC op <code>BASIC2C_OP_DE_PI.bat</code>. Dat ene bestand volstaat: de map BASIC2C en Python zijn op die PC niet nodig.</li>
+<li>Start met de snelkoppeling <b>BASIC2C Pi</b> op het bureaublad. De eerste keer: aanmelden en <b>DIT TOESTEL ONTHOUDEN</b> aanvinken.</li>
+</ol>
+<p>Voor <a href="#qr-installeren">QR-betalingen</a> moet de kassa wel op die PC geïnstalleerd zijn.</p>
+<p>Internet uitgevallen, maar het eigen netwerk werkt nog? Open dan <code>http://ADRES-VAN-DE-PI:8000/BASIC2C/</code>.</p>
+<div class="let">Start <code>START_BASIC2C.bat</code> <b>niet</b> vanaf <code>B:</code> en laat <code>data_map</code> van een PC niet naar de Pi wijzen. Dan schrijven een PC en de webversie langs twee wegen in dezelfde bestanden, en over een netwerkschijf zijn de sloten minder betrouwbaar (bv. als de klok van de PC meer dan een minuut afwijkt).</div>
+<h3 id="multi-server">Andere manier: een gedeelde map op een Windows-server</h3>
+<p>Enkel als er geen Pi is, en niet samen met de webversie op dezelfde gegevens.</p>
+<ol class="stappen">
+<li>Zet de map <code>BASIC2C</code> op de server, bv. <code>\\server\wang\BASIC2C</code>.</li>
+<li>Op de server (of een PC die de share ziet): <code>INSTALLEER.bat</code> in die map, <b>keuze 2</b>. Bevestig of wijzig de voorgestelde mappen (gedeelde datamap, BACKUP/EXPORT, SERVER2012) en vul per terminal het startmenu en de printer in.</li>
+<li>Op elke PC: <code>INSTALLEER.bat</code> <b>vanuit de map op de server</b>, <b>keuze 3</b>. Kies het terminalnummer; staat het nog niet in de tabel, kies dan startmenu en printer. De snelkoppeling start het programma van de server.</li>
+<li>Later wijzigen: <a href="#terminals-printers">hoofdmenu 17 en 18</a>.</li>
+</ol>
+<p>De keuzes komen in <code>PYTHON\instellingen.json</code>:</p>
+<table>
+<tr><th>Instelling</th><th>Betekenis</th></tr>
+<tr><td><code>data_map</code></td><td>Gedeelde map met werkkopie, cache, printers, terminals en stations.</td></tr>
+<tr><td><code>bron_map</code></td><td>Map met <code>BACKUP</code> en <code>EXPORT</code> (alleen lezen).</td></tr>
+<tr><td><code>server_map</code></td><td>Kopie van de J:-share (<code>SERVER2012</code>).</td></tr>
+</table>
+<p>Twee PC's die tegelijk bewaren, hinderen elkaar niet: er is een slot per lijst en per afdeling bons, en bewaren twee PC's tegelijk een bon in dezelfde afdeling, dan krijgt de tweede het volgende vrije bonnummer. In een Extern bureaublad-sessie geldt de naam van de PC van de gebruiker (<code>%CLIENTNAME%</code>).</p>
+</section>
+
+<section id="actualiseren" data-trefwoorden="actualiseren, verversen, data-backup, CL-B2C, MENU.MN 35, wekelijks, vernieuwdata, ACTUALISEREN.LOG, LAATSTE_ACTUALISATIE, verse gegevens, OUD">
+<h2>Gegevens actualiseren (wekelijks) <span class="beheer-label">BEHEERDER</span></h2>
+<p>De gegevens in BASIC2C zijn een momentopname van global5 (zie <code>BACKUP\LAATSTE_ACTUALISATIE.TXT</code>). Zolang global5 nog in gebruik is, ververs je ze elke week:</p>
+<ol class="stappen">
+<li>Start global5 op de PC van Alain en ga naar het hoofdmenu (MENU.MN, "M E N U 'S").</li>
+<li>Kies <b>35 - Data-backup naar BASIC2C</b>. Het duurt ± 4 minuten; de voortgang staat op het scherm (33 stappen).</li>
+<li>Het programma kopieert de platters, maakt de export opnieuw, werkt <code>SERVER2012</code> bij, zet de werkkopie opzij (naar <code>BASIC2C\OUD</code>) en zet ook de Pi op de verse gegevens.</li>
+<li>Draai daarna <a href="#backup-pc"><code>backup.bat</code></a> om de USB-stick bij te werken.</li>
+</ol>
+<p>Verslag: <code>BASIC2C\ACTUALISEREN.LOG</code>.</p>
+<div class="let">Wat in de werkkopie stond (bons, gewijzigde lijsten, ...) gaat bij het actualiseren naar <code>OUD</code> en telt niet meer mee. Zolang global5 het echte systeem is, zijn wijzigingen in BASIC2C dus enkel om te testen.</div>
+</section>
+
+<section id="backup-pc" data-trefwoorden="backup, backup.bat, USB-stick, stick, label BASIC2C, Pi, B:, robocopy, global_data.zip, backup.log, kopie, archief, BASIC2C_ARCHIEF, oude jaren, PDF_basis, scans, TEST">
+<h2>Backup van de PC: backup.bat <span class="beheer-label">BEHEERDER</span></h2>
+<p><code>BASIC2C\backup.bat</code> kopieert de map BASIC2C naar de USB-stick en naar de Pi. Je start het zelf (dubbelklik).</p>
+<ol class="stappen">
+<li>Steek de USB-stick met label <b>BASIC2C</b> in de PC.</li>
+<li>Dubbelklik <code>backup.bat</code>.</li>
+<li>Het zoekt zelf de stick en kopieert <b>enkel wat nieuw of gewijzigd is</b> of er nog niet op staat. Daarna kopieert het naar de Pi (<code>B:</code>, zonder iets te wissen).</li>
+</ol>
+<p>Wat er met <code>SERVER2012</code> gebeurt (afspraak 18-12-2026):</p>
+<ul>
+<li><b>Oude jaarmappen</b> (van vóór vorig jaar) en de mappen <code>fact-oud-*</code> veranderen niet meer. Ze gaan <b>één keer</b> als zip naar <code>BASIC2C_ARCHIEF</code> op de stick. Staat die zip er al, dan worden ze overgeslagen.</li>
+<li><b>Factuur-PDF's</b> (<code>UITGFACT\PDF</code>): de eerste keer gaan ze allemaal in <code>BASIC2C_ARCHIEF\UITGFACT\PDF_basis.zip</code>. Daarna gaan enkel de nieuwe PDF's mee naar <code>PDF_na_basis</code>.</li>
+<li>De <b>rest van global_data</b> gaat in <code>BASIC2C_ZIP\global_data.zip</code>, maar enkel als er sinds de vorige keer iets nieuw of gewijzigd is.</li>
+<li><b>Scans</b> (<code>gebruikers\Desk\office\scans</code>): enkel de bestanden die nog niet op de stick staan.</li>
+<li><code>nplplat_historiek</code>: enkel nieuwe of gewijzigde bestanden.</li>
+<li>De eerste keer duurt lang (± 25 GB naar de stick). Daarna gaat het snel.</li>
+<li><code>backup.bat TEST</code> (in een opdrachtvenster) toont enkel welke mappen als archief gelden. Het kopieert niets.</li>
+</ul>
+<ul>
+<li>Geen stick gevonden? Dan wordt de stick overgeslagen en gaat enkel de Pi mee.</li>
+<li>Verslag: <code>BASIC2C\backup.log</code>. Bij <i>** FOUTEN</i> staat daar wat misliep.</li>
+<li>Op de Pi blijft een <b>nieuwer bestand</b> staan. Een ouder bestand van de PC overschrijft het niet.</li>
+<li><code>backup.bat</code> schrijft nooit naar J: of naar de Wang-platters.</li>
+</ul>
+</section>
+
+<section id="backup-pi" data-trefwoorden="USB-backup Pi, BASIC2C-USB, basic2c-usbbackup, BACKUP-knop, NU BACKUP MAKEN, woensdag, vrijdag, voorbereiden, WISSEN, stick 64 GB, SERVER2012 ophalen, server-instellen, server-nu, documenten van de server">
+<h2>Backup van de webversie (stick in de Pi) <span class="beheer-label">BEHEERDER</span></h2>
+<p>In de Pi zit een USB-stick met de naam <b>BASIC2C-USB</b>. Daarop zet de Pi een volledige kopie: programma's, alle gegevens, de gebruikers en wachtwoorden, de instellingen en de instellingen van de Pi zelf.</p>
+<p><b>Wanneer</b>: standaard woensdag en vrijdag vanaf 20:00. Werkt er dan nog iemand, dan wacht de Pi tot alle terminals gesloten zijn, ten laatste tot 23:30. Stond de Pi uit, dan volgt de backup zodra hij weer aan is.</p>
+<h3 id="backup-instellen">Instellen en nakijken</h3>
+<ul>
+<li>In de webversie: knop <b>BACKUP</b> bovenaan. Daar staan de dagen, het uur, wat mee moet (SERVER2012, PDF's, ...), of de stick gevonden is, wanneer de laatste backup lukte en de knop <b>NU BACKUP MAKEN</b>.</li>
+<li>Of in de terminal van de Pi: <code>sudo basic2c-usbbackup --instellen</code></li>
+<li>Met de hand een backup: <code>sudo basic2c-usbbackup --nu</code></li>
+</ul>
+<h3 id="backup-server">Nieuwe documenten van SERVER2012 eerst ophalen</h3>
+<p>De Pi kan vlak vóór elke backup de nieuwe documenten van SERVER2012 ophalen. Enkel de mappen en submappen waar op de Pi al bestanden staan, worden aangevuld (in <code>global_data</code>, bv. <code>UITGFACT</code>, en in <code>gebruikers\Desk\office\scans</code>). Losse bestanden in de hoofdmap <code>scans</code> blijven weg. Alles onder <code>peppol-in</code> en <code>peppol-uit</code> komt mee, ook nieuwe mappen. Nieuwe mappen per dag, maand of jaar (bv. <code>KLANT\2027</code>) komen ook vanzelf mee. Een andere nieuwe map op de server komt niet mee: zet ze eerst zelf één keer op de Pi, met minstens één bestand erin. Het logboek noemt de overgeslagen mappen. Een bestand dat al op de Pi staat, wordt niet vervangen. Er wordt niets gewist en nooit iets op de server geschreven. Lukt het niet (server uit), dan gaat de backup gewoon door en staat het in het logboek.</p>
+<ol class="stappen">
+<li>Eenmalig op de Pi: <code>sudo basic2c-usbbackup --server-instellen</code>. Geef de gebruiker en het wachtwoord van de server in en wacht op <code>GELUKT</code>.</li>
+<li>Meteen ophalen zonder backup: <code>sudo basic2c-usbbackup --server-nu</code></li>
+</ol>
+<p>De aanmelding staat enkel op de Pi zelf, niet op de stick. Voer stap 1 dus opnieuw uit na een herstel op een andere Pi, of als het wachtwoord van de server wijzigt.</p>
+<h3 id="backup-nieuwe-stick">Een nieuwe stick</h3>
+<p>Minstens 64 GB. Steek hem in de Pi en typ <code>sudo basic2c-usbbackup --voorbereiden</code>. Kies de stick en typ <code>WISSEN</code>. <b>Alles</b> op die stick wordt gewist en Windows kan hem daarna niet meer lezen (dat is normaal). Twee sticks om beurten gebruiken kan: bereid ze allebei voor.</p>
+</section>
+
+<section id="pi-herstellen" data-trefwoorden="Pi stuk, herstellen, nieuwe Pi, Raspberry Pi OS, Trixie, INSTALLEER.sh, HERSTELLEN.txt, mount">
+<h2>Als de Pi stuk is <span class="beheer-label">BEHEERDER</span></h2>
+<p>Staat de reserve-Pi klaar? Volg dan <a href="#reserve-crash">De Pi 5 neemt over</a>, dat gaat sneller. De stappen hieronder zijn voor een nieuwe, lege Pi.</p>
+<ol class="stappen">
+<li>Neem een nieuwe Raspberry Pi (4 of 5, minstens 4 GB) met Raspberry Pi OS (Trixie, 64-bit), hostnaam DHOLLANDER, je gebruiker <code>alain</code> en SSH aan.</li>
+<li>Steek de backup-stick erin en typ:
+<pre><code>sudo mount LABEL=BASIC2C-USB /mnt
+sudo bash /mnt/INSTALLEER.sh</code></pre></li>
+<li>Alles wordt naar de nieuwe Pi gekopieerd (de site draait niet van de stick). Daarna werkt de webversie meteen.</li>
+</ol>
+<p>De volledige uitleg staat op de stick in <code>HERSTELLEN.txt</code>, en in <code>BASIC2C\WEB\pi\usbbackup\HERSTELLEN.txt</code>.</p>
+</section>
+
+<section id="reserve-pi" data-trefwoorden="reserve-Pi, Pi 5, knop BESTANDEN, bestanden_activeren.sh, dhollander2, archief, archiefmap, Documents, filebrowser, BESTANDEN, nginx, Samba, share, smbpasswd, Tailscale, crash, damme, damme-rpi, proxy_pass, externe link, 502, 504, herstelstick, tweede stick">
+<h2>Reserve-Pi klaarzetten (Pi 5) <span class="beheer-label">BEHEERDER</span></h2>
+<p>Een tweede Pi die klaarstaat voor als dhollander stukgaat. Na deze stappen draaien nginx, filebrowser en Samba, met <code>/home/alain/Documents</code> als archief. Stap 9 zet er BASIC2C op. Is dhollander gecrasht, ga dan meteen naar <a href="#reserve-crash">De Pi 5 neemt over</a>.</p>
+<p>Nodig: een Pi 5 met Raspberry Pi OS (Trixie, 64-bit), de gebruiker <code>alain</code> en een netwerkkabel. Meld aan als <code>alain</code>, plak één blok per keer en wacht tot het klaar is.</p>
+
+<h3 id="reserve-nakijken">Stap 1: nakijken</h3>
+<pre><code>grep CODENAME /etc/os-release
+uname -m
+df -h /
+hostname -I</code></pre>
+<p>Er moet <code>trixie</code> en <code>aarch64</code> staan. Voor BASIC2C is later ongeveer 60 GB vrij nodig, plus de plaats voor het archief. Noteer het eerste adres: hieronder heet dat <b>IP-PI5</b>. Het mag niet het adres van dhollander zijn (10.0.1.148).</p>
+
+<h3 id="reserve-naam">Stap 2: naam en updates</h3>
+<pre><code>sudo raspi-config nonint do_hostname dhollander2
+sudo apt update &amp;&amp; sudo apt full-upgrade -y
+sudo reboot</code></pre>
+<p>Meld daarna opnieuw aan.</p>
+
+<h3 id="reserve-programmas">Stap 3: programma's installeren</h3>
+<pre><code>sudo apt install -y nginx samba curl
+curl -fsSL https://raw.githubusercontent.com/filebrowser/get/master/get.sh | sudo bash</code></pre>
+
+<h3 id="reserve-samba">Stap 4: Samba, de share "archief"</h3>
+<p>Plak dit blok maar één keer, anders staat de share er dubbel in.</p>
+<pre><code>mkdir -p /home/alain/Documents
+sudo tee -a /etc/samba/smb.conf &gt;/dev/null &lt;&lt;'EOF'
+
+[archief]
+   path = /home/alain/Documents
+   valid users = alain
+   read only = no
+   create mask = 0660
+   directory mask = 0770
+   hosts allow = 127.0.0.1 10.0.0.0/8 192.168.0.0/16 100.64.0.0/10
+EOF
+sudo systemctl restart smbd</code></pre>
+<p>Kies nu het wachtwoord voor de share:</p>
+<pre><code>sudo smbpasswd -a alain</code></pre>
+
+<h3 id="reserve-filebrowser">Stap 5: filebrowser</h3>
+<pre><code>cd /home/alain
+filebrowser -d /home/alain/.filebrowser.db config init --address 127.0.0.1 --port 8081 --root /home/alain/Documents --baseURL /BESTANDEN --minimumPasswordLength 6</code></pre>
+<p>Plak de volgende regel apart en typ dan een wachtwoord van minstens 6 tekens. Je ziet niets verschijnen. Bekende wachtwoorden zoals 123456 weigert filebrowser.</p>
+<pre><code>read -rsp 'Wachtwoord voor filebrowser: ' WW; echo</code></pre>
+<p>Gebruiker aanmaken en filebrowser automatisch laten starten:</p>
+<pre><code>filebrowser -d /home/alain/.filebrowser.db users add alain "$WW" --perm.admin --locale nl; unset WW
+chmod 600 /home/alain/.filebrowser.db
+sudo tee /etc/systemd/system/filebrowser.service &gt;/dev/null &lt;&lt;'EOF'
+[Unit]
+Description=filebrowser voor het archief
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=alain
+Group=alain
+ExecStart=/usr/local/bin/filebrowser -d /home/alain/.filebrowser.db
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target
+EOF
+sudo systemctl daemon-reload
+sudo systemctl enable --now filebrowser</code></pre>
+
+<h3 id="reserve-nginx">Stap 6: nginx</h3>
+<pre><code>sudo tee /etc/nginx/sites-available/bestanden &gt;/dev/null &lt;&lt;'EOF'
+server {
+    listen 80 default_server;
+    server_name _;
+
+    location = / {
+        return 302 /BESTANDEN/;
+    }
+    location ~* ^/bestanden(/|$) {
+        return 302 /BESTANDEN/;
+    }
+    location ^~ /BESTANDEN/ {
+        allow 192.168.0.0/16;
+        allow 10.0.0.0/8;
+        allow 172.16.0.0/12;
+        allow 100.64.0.0/10;
+        deny all;
+        proxy_pass http://127.0.0.1:8081;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        client_max_body_size 2g;
+        proxy_request_buffering off;
+    }
+}
+EOF
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo ln -sf /etc/nginx/sites-available/bestanden /etc/nginx/sites-enabled/bestanden
+sudo nginx -t &amp;&amp; sudo systemctl restart nginx
+systemctl is-active nginx filebrowser smbd</code></pre>
+<p>Op het einde moet er drie keer <code>active</code> staan. Poort 8000 blijft vrij voor BASIC2C.</p>
+
+<h3 id="reserve-tailscale">Stap 7: Tailscale</h3>
+<pre><code>curl -fsSL https://tailscale.com/install.sh | sh
+sudo tailscale up --ssh</code></pre>
+<p>Open de link en meld aan. Zet daarna in de Tailscale-console bij dhollander2 "Disable key expiry" aan.</p>
+
+<h3 id="reserve-testen">Stap 8: testen vanaf een PC</h3>
+<ul>
+<li><code>http://IP-PI5/BESTANDEN/</code>: aanmelden als alain met het wachtwoord van stap 5.</li>
+<li>In Verkenner <code>\\IP-PI5\archief</code>: aanmelden als alain met het wachtwoord van stap 4.</li>
+<li>Zet een testbestand in archief: het verschijnt ook in filebrowser.</li>
+<li>Herstart de Pi 5 en probeer de eerste twee opnieuw.</li>
+</ul>
+
+<h3 id="reserve-basic2c">Stap 9: BASIC2C installeren vanaf de stick</h3>
+<ol class="stappen">
+<li>Op <b>dhollander</b>: verse backup maken. Wacht op <code>GELUKT</code> en trek dan de stick uit.
+<pre><code>sudo basic2c-usbbackup --nu</code></pre></li>
+<li>Stick in de <b>Pi 5</b>, alleen-lezen koppelen. Er moet minstens 60 GB vrij zijn en de datum van vandaag moet er staan.
+<pre><code>df -h /
+sudo umount LABEL=BASIC2C-USB 2&gt;/dev/null
+sudo mount -o ro LABEL=BASIC2C-USB /mnt
+cat /mnt/LAATSTE_BACKUP.txt</code></pre></li>
+<li>Installeren. Antwoord <b>twee keer N</b> (hostnaam en Tailscale), want dhollander draait nog. Wacht op <code>KLAAR: de webversie draait.</code>
+<pre><code>sudo bash /mnt/INSTALLEER.sh</code></pre></li>
+<li>Met de stick er nog in. Kies voor wang hetzelfde Samba-wachtwoord als op dhollander.
+<pre><code>sudo systemctl disable --now basic2c-usbbackup.timer
+sudo umount /mnt
+sudo systemctl start filebrowser
+sudo smbpasswd -a wang</code></pre></li>
+<li>Trek de stick uit en steek hem vóór 20:00 terug in dhollander.</li>
+<li>Test <code>http://IP-PI5:8000/BASIC2C/</code>: aanmelden en een klant opzoeken, maar geen bons ingeven. Leg de webversie daarna stil, zodat niemand er per ongeluk op werkt:
+<pre><code>sudo systemctl disable --now basic2c-web</code></pre></li>
+</ol>
+<div class="let">Sla de regel met <code>basic2c-usbbackup.timer</code> niet over: anders overschrijft de Pi 5 de backup van dhollander op de stick.</div>
+<p>Herhaal stap 9 liefst elke maand. Enkel wat veranderde, wordt dan gekopieerd.</p>
+
+<h3 id="reserve-crash">Dhollander is gecrasht: de Pi 5 neemt over</h3>
+<ol class="stappen">
+<li>Trek bij <b>dhollander</b> de stroom en de netwerkkabel uit. Hij mag niet meer aangaan zolang de Pi 5 zijn plaats inneemt. Wis zijn SSD niet: daarop kan nog werk staan van na de laatste backup.</li>
+<li>Steek de backupstick in de <b>Pi 5</b>. Meld aan met een scherm en toetsenbord of via het gewone netwerkadres, niet via Tailscale. Typ:
+<pre><code>sudo umount LABEL=BASIC2C-USB 2&gt;/dev/null
+sudo mount -o ro LABEL=BASIC2C-USB /mnt
+cat /mnt/LAATSTE_BACKUP.txt
+sudo bash /mnt/INSTALLEER.sh</code></pre>
+Antwoord nu <b>twee keer J</b> (hostnaam en Tailscale) en wacht op <code>KLAAR: de webversie draait.</code> Zie je onderweg <code>Job for basic2c-usbbackup.service failed</code>? Dat is normaal: de stick is alleen-lezen gekoppeld, dus de Pi kan er geen backup op zetten.</li>
+<li>Met de stick er nog in:
+<pre><code>sudo systemctl disable --now basic2c-usbbackup.timer
+sudo umount /mnt
+sudo systemctl start filebrowser</code></pre>
+Trek de stick uit en leg hem weg. <b>Steek hem niet terug in de Pi 5</b>: het is je enige backup.</li>
+<li>Test de externe link: <code>https://hs-adcom.giradns.com/BASIC2C/</code>. Die werkt al via de wifi, zonder netwerkkabel. Werkt ze niet, zie dan <a href="#reserve-damme">nginx op damme-rpi</a>.</li>
+<li>Steek de netwerkkabel in de Pi 5, wacht een halve minuut en vraag de adressen op:
+<pre><code>hostname -I</code></pre>
+Je ziet er meerdere naast elkaar, bv. <code>10.0.0.60 192.168.3.185 100.111.108.83</code>. Het adres dat met <b>10.0.</b> begint, is dat van de kabel. 192.168.3.x is de wifi en 100.x is Tailscale. Een pc op de kabel bereikt het wifi-adres niet.</li>
+<li>Kies: werk je verder met dit <b>nieuwe adres</b>, of wil je het oude <b>10.0.1.148 behouden</b>? Volg <a href="#reserve-adres">Nieuw adres of het oude behouden</a>. Hieronder heet het adres dat je kiest <b>ADRES</b>.</li>
+<li>Samba. Kies voor wang het wachtwoord van dhollander:
+<pre><code>sudo smbpasswd -a wang
+grep -q 'ntlm auth' /etc/samba/smb.conf || sudo sed -i '/^\[global\]/a\   ntlm auth = ntlmv1-permitted' /etc/samba/smb.conf
+sudo systemctl restart smbd</code></pre></li>
+<li>Test vanaf een PC: <code>http://ADRES:8000/BASIC2C/</code>, <code>\\ADRES\basic2c</code> en <code>\\ADRES\archief</code>.</li>
+<li>Zet de knop <b>BESTANDEN</b> terug (filebrowser met de aanmelding van BASIC2C). Doe dit als niemand aan het werk is:
+<pre><code>sudo /opt/basic2c/WEB/pi/bijwerken.sh
+sudo /opt/basic2c/WEB/pi/bestanden_activeren.sh</code></pre>
+De eerste regel haalt de nieuwste versie op en eindigt met <code>Bijgewerkt naar:</code> en een nummer. Bij de tweede wacht je op <code>KLAAR</code>. Krijg je een foutmelding, stop dan. Meld daarna af en opnieuw aan in BASIC2C en klik op BESTANDEN. Stond de knop al aan toen de backup gemaakt werd, dan zet <code>INSTALLEER.sh</code> hem vanzelf terug. De twee regels nog eens uitvoeren kan geen kwaad. Lukt het niet, dan komen de vorige instellingen terug en blijft BASIC2C gewoon werken.
+<div class="let">Dit zet de knop en de aanmeldingen terug, niet de bestanden. Het archief <code>/home/alain/Documents</code> zit niet in de backup.</div></li>
+<li>Zet het <b>automatisch bijwerken</b> aan. Een nieuwere <code>INSTALLEER.sh</code> doet dit vanzelf, maar nog eens uitvoeren kan geen kwaad:
+<pre><code>sudo cp /opt/basic2c/WEB/pi/basic2c-bijwerken.* /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now basic2c-bijwerken.timer
+systemctl is-active basic2c-bijwerken.timer</code></pre>
+De laatste regel moet <code>active</code> tonen.</li>
+<li>Haalde de oude Pi documenten van SERVER2012 op? Geef de aanmelding dan opnieuw in: zie <a href="#backup-server">Nieuwe documenten van SERVER2012</a>.</li>
+<li>Geef opnieuw in wat na de datum van <code>LAATSTE_BACKUP.txt</code> gebeurde.</li>
+<li>Werkt alles? Zet dan de backups weer aan: zie <a href="#reserve-stick">De backupstick na het herstel</a>.</li>
+</ol>
+
+<h3 id="reserve-adres">Nieuw adres of het oude behouden</h3>
+<table>
+<tr><th></th><th>A. Nieuw adres gebruiken</th><th>B. 10.0.1.148 behouden</th></tr>
+<tr><td>In de router</td><td>Niets</td><td>Reservatie omzetten naar de Pi 5</td></tr>
+<tr><td>Op de PC's</td><td>B:, bewaard wachtwoord en favorieten aanpassen</td><td>Niets</td></tr>
+<tr><td>Later</td><td>Het adres kan opnieuw veranderen</td><td>Het adres blijft altijd hetzelfde</td></tr>
+</table>
+<p>De externe link en damme-rpi werken via Tailscale. Daar verandert niets, welke weg je ook kiest.</p>
+<h4>A. Het nieuwe adres gebruiken</h4>
+<ol class="stappen">
+<li>Vervang in de volgende stappen <code>10.0.0.60</code> door het adres dat <code>hostname -I</code> toonde.</li>
+<li>Koppel op elke PC die station B: gebruikt B: opnieuw. Open een gewone opdrachtprompt (<code>cmd</code>, niet als beheerder) en plak dit regel per regel. Bij de derde regel typ je het Samba-wachtwoord van wang:
+<pre><code>net use B: /delete
+cmdkey /delete:10.0.1.148
+cmdkey /add:10.0.0.60 /user:wang /pass
+net use B: \\10.0.0.60\basic2c /persistent:yes
+dir B:\WEB</code></pre>
+"Element niet gevonden" bij de tweede regel is niet erg. De laatste regel moet bestanden tonen. Doe dit pas nadat je op de Pi het Samba-wachtwoord van wang instelde.</li>
+<li>Pas favorieten en snelkoppelingen aan naar <code>http://10.0.0.60:8000/BASIC2C/</code>.</li>
+<li>Werkt BASIC2C of B: later plots niet meer op het eigen netwerk? Kijk dan met <code>hostname -I</code> op de Pi of het adres veranderd is en herhaal stap 2 en 3. Gebeurt dat vaak, kies dan voor B.</li>
+</ol>
+<h4>B. Het oude adres 10.0.1.148 behouden</h4>
+<ol class="stappen">
+<li>dhollander moet uit blijven. Vraag op de Pi 5 het nummer van de netwerkkaart op (het MAC-adres, bv. <code>d8:3a:dd:12:34:56</code>):
+<pre><code>cat /sys/class/net/eth0/address</code></pre></li>
+<li>Zoek in de router de DHCP-reservaties (soms "vaste IP-adressen" of "static lease"). <b>Verwijder eerst</b> de oude reservatie van 10.0.1.148: de meeste routers weigeren hetzelfde adres twee keer.</li>
+<li>Maak een nieuwe reservatie met het MAC-adres van stap 1 en het adres <code>10.0.1.148</code>. Bewaar.</li>
+<li>Trek de netwerkkabel 10 seconden uit de Pi 5 en steek hem weer in.</li>
+<li>Controleer op de Pi met <code>hostname -I</code>: 10.0.1.148 moet er nu bij staan. Zo niet, herstart de Pi met <code>sudo reboot</code> en kijk opnieuw.</li>
+<li>Had je de PC's al op het nieuwe adres gezet (weg A)? Doe daar dan stap 2 en 3 van A opnieuw, nu met 10.0.1.148.</li>
+</ol>
+
+<h3 id="reserve-stick">De backupstick na het herstel</h3>
+<p>Straks komt er weer een stick in de Pi 5 voor de volgende backups, maar <b>pas als alles werkt</b>. Tot dan is de herstelstick je enige backup, en een nieuwe backup overschrijft wat erop staat.</p>
+<ol class="stappen">
+<li>Kijk eerst na: kun je aanmelden, een klant opzoeken, en kloppen de laatste bons en facturen van vóór de backup?</li>
+<li><b>Liefst met een tweede stick</b> van minstens 64 GB. Steek enkel die stick in de Pi 5. Hij wordt gewist:
+<pre><code>sudo basic2c-usbbackup --voorbereiden
+sudo basic2c-usbbackup --nu
+sudo systemctl enable --now basic2c-usbbackup.timer</code></pre>
+Bewaar de herstelstick tot de eerste backup <code>GELUKT</code> toont.</li>
+<li><b>Geen tweede stick?</b> Gebruik dan de herstelstick zelf. Voorbereiden is niet nodig. Wis de SSD van dhollander zeker niet: die is dan je extra reserve.
+<pre><code>sudo basic2c-usbbackup --nu
+sudo systemctl enable --now basic2c-usbbackup.timer</code></pre></li>
+</ol>
+<p>De laatste regel zet de automatische backup weer aan, op de dagen en het uur die ingesteld waren (zie <a href="#backup-instellen">Instellen en nakijken</a>). Zonder die regel komt er geen backup meer. Kort na die regel kan er meteen een extra backup starten: dat is normaal.</p>
+<div class="let">Steek nooit twee backupsticks tegelijk in de Pi: ze hebben dezelfde naam en de Pi neemt gewoon de eerste. En steek de herstelstick niet "even" in de Pi 5 terwijl de automatische backup aanstaat, want dan wordt hij overschreven.</div>
+
+<h3 id="reserve-damme">Moet er iets wijzigen in nginx op damme-rpi?</h3>
+<p><b>Normaal niet.</b> damme-rpi stuurt de externe link door naar het Tailscale-adres van dhollander (100.x.x.x). Antwoordde je J bij Tailscale, dan heeft de Pi 5 datzelfde adres overgenomen. Vergelijk de twee adressen:</p>
+<table>
+<tr><th>Waar</th><th>Opdracht</th></tr>
+<tr><td>Op de Pi 5</td><td><code>tailscale ip -4</code></td></tr>
+<tr><td>Op damme-rpi</td><td><code>grep -rn proxy_pass /etc/nginx/sites-enabled/</code></td></tr>
+</table>
+<p>Zijn ze gelijk, laat damme-rpi dan ongemoeid. Zijn ze verschillend (bv. omdat je N antwoordde), pas dan op <b>damme-rpi</b> het adres aan:</p>
+<pre><code>sudo cp /etc/nginx/sites-available/default ~/nginx-default.bak
+sudo nano /etc/nginx/sites-available/default</code></pre>
+<p>Zoek het blok <code>location /BASIC2C/</code> en zet het nieuwe adres in de regel <code>proxy_pass http://100.x.x.x:8000;</code>. Laat <code>:8000</code> staan en zet er geen schuine streep achter. Dan:</p>
+<pre><code>sudo nginx -t &amp;&amp; sudo systemctl reload nginx
+curl -sI http://100.x.x.x:8000/BASIC2C/login | head -1</code></pre>
+<p>De laatste regel moet <code>200</code> tonen. Fout 502 of 504 op de externe link betekent dat damme-rpi de Pi niet bereikt: kijk na of de Pi aanstaat en of Tailscale verbonden is (<code>tailscale status</code>).</p>
+
+<h3 id="reserve-problemen">Als iets niet werkt</h3>
+<table>
+<tr><th>Wat je ziet</th><th>Wat te doen</th></tr>
+<tr><td>502 bij /BESTANDEN/</td><td><code>journalctl -u filebrowser -n 50</code></td></tr>
+<tr><td>De knop BESTANDEN ontbreekt</td><td>Kijk eerst naar het adres in de browser. Via de externe link (hs-adcom.giradns.com) is hij altijd verborgen: gebruik <code>http://ADRES:8000/BASIC2C/</code> en meld je daar aan. Blijft hij weg, voer dan <code>sudo /opt/basic2c/WEB/pi/bestanden_activeren.sh</code> uit.</td></tr>
+<tr><td>404 Not Found van nginx</td><td>Stap 6 is niet volledig uitgevoerd: plak dat blok opnieuw.</td></tr>
+<tr><td>403 bij /BESTANDEN/</td><td>Gebruik het IP-adres in plaats van de naam. Op de Pi 5 zelf is 403 normaal.</td></tr>
+<tr><td>Windows weigert het juiste wachtwoord (fout 86)</td><td>Voer op de Pi 5 de twee regels hieronder uit (zelfde oplossing als op dhollander).</td></tr>
+</table>
+<pre><code>sudo sed -i '/^\[global\]/a\   ntlm auth = ntlmv1-permitted' /etc/samba/smb.conf
+sudo systemctl restart smbd</code></pre>
+<div class="let">Van dit archief is er geen backup: de USB-backup neemt enkel BASIC2C mee. Gebruik filebrowser enkel intern of via Tailscale, want het krijgt sinds 1 september 2026 geen veiligheidsupdates meer.</div>
+</section>
+
+<section id="pi-bijwerken" data-trefwoorden="Pi bijwerken, update, nieuwe versie, bijwerken.sh, systemctl restart, basic2c-web, versie nakijken, git log, timer, automatisch">
+<h2>De webversie bijwerken <span class="beheer-label">BEHEERDER</span></h2>
+<p>Normaal hoef je <b>niets</b> te doen: de Pi haalt elke 5 minuten de nieuwste programma's van GitHub, zodra niemand een terminal open heeft. De pagina herlaadt zichzelf.</p>
+<p>Met de hand (in de terminal van de Pi):</p>
+<table>
+<tr><th>Wat</th><th>Opdracht</th></tr>
+<tr><td>Nu bijwerken</td><td><code>sudo /opt/basic2c/WEB/pi/bijwerken.sh</code> (altijd met <code>sudo</code>)</td></tr>
+<tr><td>Staat automatisch bijwerken aan?</td><td><code>systemctl is-active basic2c-bijwerken.timer</code> (moet <code>active</code> tonen; zo niet, zie <a href="#reserve-crash">automatisch bijwerken aanzetten</a>)</td></tr>
+<tr><td>Webserver herstarten</td><td><code>sudo systemctl restart basic2c-web</code></td></tr>
+<tr><td>Welke versie draait er?</td><td><code>sudo -u wang git -C /opt/basic2c log --oneline -1</code></td></tr>
+</table>
+<p>Bijwerken past enkel programmabestanden aan, nooit gegevens.</p>
+</section>
+
+<section id="qr-installeren" data-trefwoorden="QR-Betaling installeren, installeer.bat, bckassa, BancontactKassa.exe, kassa-PC">
+<h2>QR-kassa op een PC installeren <span class="beheer-label">BEHEERDER</span></h2>
+<p>Op elke PC waar met QR-code betaald wordt: eenmalig <code>BASIC2C\QR-Betaling\installeer.bat</code> (geen beheerdersrechten nodig). Dat zet de link <code>bckassa:</code> klaar, zodat de knop KASSA STARTEN in de webversie de Bancontact-kassa op die PC opent. Zie ook <a href="#qr">QR-betaling</a>.</p>
+</section>
+
+<section id="facturen-versturen" data-trefwoorden="PEPPOL, e-factuur, peppol.py, --test, factuurmail, mail, Office 365, Entra, app-registratie, Allow public client flows, openbare clientstromen, o365.json, mail_test, mail_via, Outlook, devicelogin, geheim, Pingen, post, verkoopsvoorwaarden">
+<h2>Facturen versturen (PEPPOL en mail) <span class="beheer-label">BEHEERDER</span></h2>
+<ul>
+<li><b>PEPPOL</b>: facturen gaan via <code>BASIC2C\PEPPOL\peppol.py</code>. In BASIC2C altijd met <code>--test</code>: er gaat dus niets echt naar de klant.</li>
+<li><b>Mail op een Windows-PC</b>: via het standaard mailprogramma (Outlook) van die PC. Met <code>"mail_via": "o365"</code> in het stationsbestand mailt ook die PC via Office 365.</li>
+<li><b>Mail in de webversie</b>: via het eigen Office 365-account van de aangemelde gebruiker (Microsoft Graph, zie <a href="#mailen">E-mails versturen</a>).</li>
+<li><b>Inhoud</b>: onderwerp <i>"e-factuur/creditnota:&lt;nr&gt;-&lt;ddmmjj&gt;"</i>, vaste tekst met een link naar de algemene verkoopsvoorwaarden, bijlage <code>F&lt;nr&gt;.pdf</code> (en <code>.xml</code>).</li>
+<li><b>Per post</b> (Pingen): voorbereid in <code>BASIC2C\PINGEN</code>, nog niet in gebruik.</li>
+</ul>
+<h3>Office 365 instellen (eenmalig, Microsoft 365-beheerder)</h3>
+<ol>
+<li>Ga naar <code>https://entra.microsoft.com</code> en meld je aan als beheerder.</li>
+<li><b>Identiteit &gt; Toepassingen &gt; App-registraties &gt; Nieuwe registratie</b>. Naam <code>BASIC2C</code>, <i>Alleen accounts in deze organisatiemap</i>, omleidings-URI leeg, <b>Registreren</b>.</li>
+<li>Noteer op de overzichtspagina de <b>Toepassings-id (client)</b> en de <b>Map-id (tenant)</b>. Dat zijn geen geheimen. De object-id is niet nodig.</li>
+<li><b>Authentication (Preview)</b> &gt; tabblad <b>Settings</b>: zet <b>Allow public client flows</b> op <b>Enabled</b> en klik <b>Save</b>. (Ander scherm? Via <b>Manifest</b>: <code>isFallbackPublicClient</code> op <code>true</code>.)</li>
+<li><b>API-machtigingen &gt; Een machtiging toevoegen &gt; Microsoft Graph &gt; Gedelegeerde machtigingen</b>: <code>Mail.Send</code>, <code>User.Read</code> en <code>offline_access</code>. Klik daarna <b>Beheerderstoestemming verlenen</b>.</li>
+<li>Geen clientgeheim of certificaat aanmaken.</li>
+<li>Zet beide ID's in <code>o365.json</code> in de datamap: <code>{"client_id": "&lt;toepassings-id&gt;", "tenant_id": "&lt;map-id&gt;"}</code>.
+  Op de Pi is dat <code>/opt/basic2c/PYTHON/o365.json</code> (vanop de PC: <code>B:\PYTHON\o365.json</code>), op een PC <code>BASIC2C\PYTHON\o365.json</code>. Het bestand komt nooit in git.</li>
+</ol>
+<p>De koppeling van elke gebruiker staat in <code>&lt;datamap&gt;/geheim/o365/&lt;gebruiker&gt;.json</code> (enkel het vernieuwingstoken, leesbaar voor het programma alleen, nooit in git). Dat bestand wissen = de gebruiker koppelt opnieuw, bv. na een nieuw wachtwoord of als een verkeerd account gekoppeld werd. Een gebruiker die uit dienst gaat: zijn account in Microsoft 365 blokkeren volstaat, de koppeling werkt dan niet meer.</p>
+<h3>Teststand uitzetten (pas als BASIC2C echt in gebruik gaat)</h3>
+<p>Zolang <code>"mail_test"</code> aan staat (standaard), gaat elke mail naar het eigen adres: in de webversie het adres van het Office 365-account, op een PC het adres dat de eerste keer gevraagd wordt. Uitzetten gebeurt per station, in het stationsbestand: <code>"mail_test": false</code> (en voor PEPPOL <code>"peppol_test": false</code>).
+Stationsbestanden: <code>PYTHON\stations\&lt;naam van de PC&gt;.json</code>, voor de webversie <code>stations/WEB-&lt;NAAM&gt;.json</code> per gebruiker (op de Pi in <code>/opt/basic2c/PYTHON/stations/</code>).</p>
+</section>
+
+<section id="mappen" data-trefwoorden="mappen, mapstructuur, PYTHON, RUNTIME, WANGPRINT, BACKUP, EXPORT, SERVER2012, SRC, CAT, PDF, OUD, WEB, werkkopie, uitvoer, cache, te weinig plaats, ruimte">
+<h2>Wat zit er in de map BASIC2C? <span class="beheer-label">BEHEERDER</span></h2>
+<table>
+<tr><th>Map / bestand</th><th>Inhoud</th></tr>
+<tr><td><code>START_BASIC2C.bat</code> (<code>.command</code>, <code>.sh</code>)</td><td>Programma starten (Windows, Mac, Linux).</td></tr>
+<tr><td><code>BASIC2C_OP_DE_PI.bat</code></td><td>Snelkoppeling maken om op de gegevens van de Pi te werken (<a href="#pc-op-pi">uitleg</a>).</td></tr>
+<tr><td><code>INSTALLEER.bat</code> (<code>.command</code>, <code>.sh</code>)</td><td>Eenmalig: controle, installatie en snelkoppeling.</td></tr>
+<tr><td><code>HANDLEIDING.html</code></td><td>Deze handleiding.</td></tr>
+<tr><td><code>backup.bat</code></td><td>Kopie naar de USB-stick en de Pi.</td></tr>
+<tr><td><code>PYTHON\</code></td><td>De programma's. Daarin: <code>werkkopie\</code> (jouw wijzigingen), <code>uitvoer\&lt;PC&gt;\</code> (rapporten, fouten.log), <code>stations\</code>, <code>cache\</code>, <code>instellingen.json</code>.</td></tr>
+<tr><td><code>RUNTIME\</code></td><td>Meegeleverde Python 3.13 (niet aankomen).</td></tr>
+<tr><td><code>WANGPRINT\</code></td><td>WANGprint 3: afdrukken, voorbeeld, PDF en formulieren.</td></tr>
+<tr><td><code>WEB\</code></td><td>De webversie (ook <code>GEBRUIKERS.bat</code> en de Pi-scripts).</td></tr>
+<tr><td><code>BACKUP\</code></td><td>Kopieën van de Wang-schijven (platters, <code>*.BS2</code>).</td></tr>
+<tr><td><code>EXPORT\</code></td><td>Export van klanten, leveranciers, facturen, artikels.</td></tr>
+<tr><td><code>SERVER2012\</code></td><td>Kopie van de serverbestanden (J:), o.a. factuurteksten en PDF-archieven.</td></tr>
+<tr><td><code>OUD\</code></td><td>Vorige werkkopieën (na elke actualisatie).</td></tr>
+<tr><td><code>PDF\</code></td><td>Gemaakte PDF's.</td></tr>
+<tr><td><code>QR-Betaling\</code>, <code>PEPPOL\</code>, <code>PINGEN\</code></td><td>Kassa, e-facturen, post.</td></tr>
+<tr><td><code>SRC\</code>, <code>CAT\</code></td><td>Broncode en inhoud van de oude Wang-programma's (naslag).</td></tr>
+</table>
+<h3 id="minimaal">Te weinig plaats?</h3>
+<p>Strikt nodig zijn enkel <code>PYTHON</code>, <code>RUNTIME</code>, <code>WANGPRINT</code>, <code>BACKUP</code>, <code>EXPORT</code>, <code>SCRIPTS</code>, de <code>.bat</code>-bestanden en uit <code>SERVER2012</code> enkel <code>Boekhouding\global_data\UITGFACT</code> (factuurteksten, voor oude facturen). Samen ± 3 GB.</p>
+</section>
+
+<section id="opnieuw-beginnen" data-trefwoorden="opnieuw beginnen, werkkopie verwijderen, reset, terug naar kopie, sloten verwijderen, VRIJMAKEN ARTIKELS">
+<h2>Opnieuw beginnen en sloten <span class="beheer-label">BEHEERDER</span></h2>
+<ul>
+<li><b>Terug naar de toestand van de kopie</b>: sluit BASIC2C op alle PC's en verwijder (of hernoem) <code>PYTHON\werkkopie</code>.</li>
+<li><b>Sloten</b>: tijdens het bewaren zet een PC een slot (<code>werkkopie\.sloten</code>). Sloten ouder dan 60 seconden ruimt het programma zelf op. Is een PC vastgelopen: Toonzaalmenu taak <b>12</b>, keuze <b>3</b> toont alle sloten en kan ze verwijderen.</li>
+</ul>
+</section>
+
+<section id="nog-bekijken" data-trefwoorden="productie, voorlopig, teststand, checklist, nog te doen">
+<h2>Voorlopige instellingen <span class="beheer-label">BEHEERDER</span></h2>
+<p>Deze instellingen staan bewust zo zolang BASIC2C naast global5 draait. Vóór BASIC2C het echte systeem wordt, moeten ze opnieuw bekeken worden:</p>
+<ul>
+<li>Alle afdrukken naar PDF (teststand) in plaats van naar de printers.</li>
+<li>PEPPOL altijd met <code>--test</code>.</li>
+<li>Mail in teststand (<code>mail_test</code>): elke mail naar het eigen adres, niet naar de klant (zie <a href="#facturen-versturen">Facturen versturen</a>).</li>
+<li>Bij elke actualisatie gaat de werkkopie naar <code>OUD</code>.</li>
+<li>Gegevens komen uit kopieën van global5, niet uit een eigen databank.</li>
+</ul>
+</section>
+
+<!-- ===================================================================== -->
+<div class="deelkop" data-deel="Register">Register</div>
+<section id="register">
+<h2>Trefwoordenregister</h2>
+<p>Klik op een trefwoord om naar het juiste hoofdstuk te gaan, of gebruik het zoekvak links.</p>
+<div class="letters"></div>
+</section>
+</main>
+<button id="boven" type="button" title="Naar boven" aria-label="Naar boven">&uarr;</button>
+<script>
+(function () {
+  "use strict";
+  var main = document.querySelector("main");
+  var secties = Array.prototype.slice.call(document.querySelectorAll("main section"));
+  var tocLijst = document.querySelector("#toc ol");
+  var zoek = document.getElementById("zoek");
+  var info = document.getElementById("zoekinfo");
+
+  // ---- nummering en inhoudstafel ----
+  var n = 0, tocLinks = [];
+  Array.prototype.forEach.call(main.children, function (el) {
+    if (el.classList.contains("deelkop")) {
+      var d = document.createElement("li");
+      d.className = "deel"; d.textContent = el.getAttribute("data-deel");
+      tocLijst.appendChild(d);
+      el._toc = d;
+      return;
+    }
+    if (el.tagName !== "SECTION") return;
+    var h2 = el.querySelector("h2");
+    var nr = el.id === "register" ? "" : String(++n);
+    if (nr) h2.insertAdjacentHTML("afterbegin", '<span class="nr">' + nr + '.</span>');
+    var li = document.createElement("li");
+    li.innerHTML = '<a href="#' + el.id + '"></a>';
+    li.firstChild.textContent = (nr ? nr + ". " : "") + h2.textContent.replace(/^\d+\./, "").replace("BEHEERDER", "").trim();
+    tocLijst.appendChild(li);
+    tocLinks.push(li.firstChild);
+    el._toc = [li];
+    var m = 0;
+    Array.prototype.forEach.call(el.querySelectorAll("h3[id]"), function (h3) {
+      var sub = nr + "." + (++m);
+      h3.insertAdjacentHTML("afterbegin", '<span class="nr">' + sub + '</span>');
+      var l3 = document.createElement("li");
+      l3.className = "h3";
+      l3.innerHTML = '<a href="#' + h3.id + '"></a>';
+      l3.firstChild.textContent = sub + " " + h3.textContent.replace(/^[\d.]+/, "").trim();
+      tocLijst.appendChild(l3);
+      el._toc.push(l3);
+    });
+  });
+
+  // ---- trefwoordenregister ----
+  var woorden = [];
+  secties.forEach(function (s) {
+    var t = s.getAttribute("data-trefwoorden");
+    if (!t) return;
+    var titel = s.querySelector("h2").textContent.replace("BEHEERDER", "").trim();
+    t.split(",").forEach(function (w) { w = w.trim(); if (w) woorden.push({ w: w, id: s.id, titel: titel }); });
+  });
+  woorden.sort(function (a, b) { return a.w.localeCompare(b.w, "nl", { sensitivity: "base" }); });
+  var groepen = {}, volg = [];
+  woorden.forEach(function (x) {
+    var l = x.w.charAt(0).toUpperCase();
+    if (!/[A-Z]/.test(l)) l = "#";
+    if (!groepen[l]) { groepen[l] = []; volg.push(l); }
+    groepen[l].push(x);
+  });
+  var reg = document.querySelector("#register .letters");
+  volg.forEach(function (l) {
+    var g = document.createElement("div");
+    g.className = "groep";
+    var h = document.createElement("h3"); h.textContent = l; g.appendChild(h);
+    var ul = document.createElement("ul");
+    groepen[l].forEach(function (x) {
+      var li = document.createElement("li");
+      var a = document.createElement("a");
+      a.href = "#" + x.id; a.textContent = x.w;
+      li.appendChild(a);
+      li.appendChild(document.createTextNode(" \u2013 " + x.titel));
+      ul.appendChild(li);
+    });
+    g.appendChild(ul); reg.appendChild(g);
+  });
+
+  // ---- zoeken ----
+  function wisMarks() {
+    Array.prototype.forEach.call(main.querySelectorAll("mark"), function (m) {
+      var p = m.parentNode; p.replaceChild(document.createTextNode(m.textContent), m); p.normalize();
+    });
+  }
+  function norm(s) { return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+  function markeer(el, term) {
+    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null), knopen = [], k;
+    while ((k = walker.nextNode())) {
+      if (k.parentNode.closest(".nr")) continue;
+      knopen.push(k);
+    }
+    var aantal = 0;
+    knopen.forEach(function (node) {
+      var tekst = node.nodeValue, n2 = norm(tekst), i = n2.indexOf(term);
+      if (i < 0) return;
+      var frag = document.createDocumentFragment(), pos = 0;
+      while (i >= 0) {
+        frag.appendChild(document.createTextNode(tekst.slice(pos, i)));
+        var m = document.createElement("mark"); m.textContent = tekst.slice(i, i + term.length);
+        frag.appendChild(m); aantal++;
+        pos = i + term.length; i = n2.indexOf(term, pos);
+      }
+      frag.appendChild(document.createTextNode(tekst.slice(pos)));
+      node.parentNode.replaceChild(frag, node);
+    });
+    return aantal;
+  }
+  var treffers = [], huidig = -1;
+  function toonVolgende(stap) {
+    if (!treffers.length) return;
+    if (huidig >= 0) treffers[huidig].classList.remove("nu");
+    huidig = (huidig + stap + treffers.length) % treffers.length;
+    treffers[huidig].classList.add("nu");
+    treffers[huidig].scrollIntoView({ block: "center" });
+    info.firstChild.nodeValue = (huidig + 1) + " van " + treffers.length + " ";
+  }
+  function zoeken() {
+    wisMarks(); treffers = []; huidig = -1;
+    var term = norm(zoek.value.trim());
+    document.querySelectorAll(".verborgen").forEach(function (e) { e.classList.remove("verborgen"); });
+    if (term.length < 2) { info.textContent = ""; return; }
+    var gevonden = 0;
+    secties.forEach(function (s) {
+      if (s.id === "register") { s.classList.add("verborgen"); s._toc && s._toc.forEach(function (l) { l.classList.add("verborgen"); }); return; }
+      var trefwoorden = norm(s.getAttribute("data-trefwoorden") || "");
+      var a = markeer(s, term);
+      var raak = a > 0 || trefwoorden.indexOf(term) >= 0;
+      if (!raak) {
+        s.classList.add("verborgen");
+        s._toc.forEach(function (l) { l.classList.add("verborgen"); });
+      } else gevonden++;
+    });
+    Array.prototype.forEach.call(main.querySelectorAll(".deelkop"), function (d) {
+      var e = d.nextElementSibling, zicht = false;
+      while (e && e.tagName === "SECTION") { if (!e.classList.contains("verborgen")) zicht = true; e = e.nextElementSibling; }
+      if (!zicht) { d.classList.add("verborgen"); d._toc.classList.add("verborgen"); }
+    });
+    treffers = Array.prototype.slice.call(main.querySelectorAll("mark"));
+    if (!gevonden) { info.textContent = "Niets gevonden"; return; }
+    info.textContent = "";
+    info.appendChild(document.createTextNode(gevonden + (gevonden === 1 ? " hoofdstuk" : " hoofdstukken") + " "));
+    if (treffers.length) {
+      var v = document.createElement("button"); v.type = "button"; v.textContent = "\u2193 volgende"; v.title = "Enter";
+      v.addEventListener("click", function () { toonVolgende(1); });
+      info.appendChild(v);
+    }
+    var w = document.createElement("button"); w.type = "button"; w.textContent = "wissen";
+    w.addEventListener("click", function () { zoek.value = ""; zoeken(); zoek.focus(); });
+    info.appendChild(w);
+  }
+  var wacht;
+  zoek.addEventListener("input", function () { clearTimeout(wacht); wacht = setTimeout(zoeken, 150); });
+  zoek.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); clearTimeout(wacht); if (huidig < 0 && !treffers.length) zoeken(); toonVolgende(e.shiftKey ? -1 : 1); }
+    if (e.key === "Escape") { zoek.value = ""; zoeken(); }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "/" && document.activeElement !== zoek) { e.preventDefault(); zoek.focus(); zoek.select(); }
+  });
+  // ?zoek=... in de adresbalk
+  var q = new URLSearchParams(location.search).get("zoek");
+  if (q) { zoek.value = q; zoeken(); }
+
+  // ---- actief hoofdstuk in de inhoudstafel ----
+  if ("IntersectionObserver" in window) {
+    var obs = new IntersectionObserver(function (items) {
+      items.forEach(function (it) {
+        if (!it.isIntersecting) return;
+        tocLinks.forEach(function (a) { a.classList.toggle("actief", a.getAttribute("href") === "#" + it.target.id); });
+      });
+    }, { rootMargin: "-10% 0px -80% 0px" });
+    secties.forEach(function (s) { obs.observe(s); });
+  }
+
+  // ---- klein scherm: inhoud open/dicht; naar boven ----
+  document.getElementById("menuknop").addEventListener("click", function () { document.body.classList.toggle("toc-open"); });
+  document.getElementById("toc").addEventListener("click", function (e) {
+    if (e.target.tagName === "A") document.body.classList.remove("toc-open");
+  });
+  document.getElementById("boven").addEventListener("click", function () { window.scrollTo(0, 0); });
+})();
+</script>
+</body>
+</html>

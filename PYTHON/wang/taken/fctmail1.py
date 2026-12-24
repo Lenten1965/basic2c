@@ -185,7 +185,7 @@ class Fctmail1:
         self.pp2 = "--pdf" if sw6 == 1 else " "
         if not self.openen():
             return False
-        if config.station().get("mail_test", True) and not config.station().get("mail_eigen_adres"):
+        if config.station().get("mail_test", True) and not config.station().get("mail_eigen_adres") and not mail.via_o365():
             self.eigen_adres()
         self.mailen()
         return False
@@ -377,7 +377,7 @@ class Fctmail1:
                  "https://dhollander.be/algemene-verkoopsvoorwaarden")
         try:
             mail.verstuur(aan, "e-factuur/creditnota:" + m0, tekst, [fn, xml_doel if xml else None],
-                          tonen=self.ds == "1")
+                          tonen=self.ds == "1", t=self.t)
         except mail.MailFout:
             t.at(20, 0, 79).p("Fout bij versturen e-mail (DRUK RETURN): ")
             t.invoer(None, 4)
@@ -385,7 +385,9 @@ class Fctmail1:
         # Versturen naar PEPPOL (6740)
         if self.pp0 == 0 or xml == 0:
             return True
-        if not self.peppol(nr5):
+        ok, reden = self.peppol(nr5)
+        if not ok:
+            t.at(19, 0, 79).p(("PEPPOL: " + reden)[:79])
             t.at(20, 0, 79).p("Fout bij versturen naar PEPPOL (DRUK RETURN): ")
             t.invoer(None, 4)
             return False
@@ -404,14 +406,20 @@ class Fctmail1:
         try:
             r = subprocess.run([py, script] + args, cwd=os.path.dirname(script), env=env, timeout=300,
                                capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        except (OSError, subprocess.SubprocessError):
-            return False
+        except (OSError, subprocess.SubprocessError) as e:
+            return False, str(e) or "PROGRAMMA NIET GESTART"
         try:
             with open(os.path.join(self.wp_map, f"peppol_{nr5}.log"), "wb") as f:
                 f.write(r.stdout + r.stderr)
         except OSError:
             pass
-        return r.returncode == 0
+        if r.returncode == 0:
+            return True, ""
+        # reden: de laatste foutregel (ERROR / mislukt / Python-fout), zie ook peppol_nnnnn.log
+        regels = [x.strip() for x in (r.stdout + r.stderr).decode("utf-8", "replace").splitlines() if x.strip()]
+        fouten = ([x for x in regels if "ERROR" in x or "Error" in x] or [x for x in regels if "mislukt" in x]
+                  or regels or ["ONBEKENDE FOUT"])
+        return False, fouten[-1]
 
     # ------------------------------------------------------------------ verbeteren (2150)
     def verbeteren(self):

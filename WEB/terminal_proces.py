@@ -82,7 +82,7 @@ def beeld(t):
         if t.invoer_actief:
             cursor = list(t.inv_cursor)
         return {"soort": "scherm", "rijen": rijen, "dozen": [list(d) for d in t.dozen], "cursor": cursor,
-                "afm": [RIJEN, KOLOMMEN]}
+                "afm": [RIJEN, KOLOMMEN], "ftoetsen": sorted(getattr(t, "ftoetsen", ()))}
 
 
 def ververs(t):

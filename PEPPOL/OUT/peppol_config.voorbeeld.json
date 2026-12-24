@@ -1,0 +1,17 @@
+{
+  "playground": {
+    "teamId": "team_...",
+    "companyId": "c_...",
+    "apiKey": "key_...",
+    "apiSecret": "secret_..."
+  },
+  "productie": {
+    "teamId": "team_...",
+    "companyId": "c_...",
+    "apiKey": "key_...",
+    "apiSecret": "secret_..."
+  },
+  "betalingstermijnen": {
+    "BE0464547945": 60
+  }
+}

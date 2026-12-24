@@ -1,1 +1,2 @@
 aiohttp>=3.9
+pypdf>=4.0

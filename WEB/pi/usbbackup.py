@@ -20,6 +20,9 @@ BACKUP schrijft ze in /opt/basic2c/PYTHON/usb_backup.json) of er een backup moet
     basic2c-usbbackup --status           toon de toestand
     basic2c-usbbackup --instellen        dagen, uur en opties instellen in de terminal van de Pi
                                          (hetzelfde als de knop BACKUP in de webversie)
+    basic2c-usbbackup --server-instellen aanmelding voor SERVER2012 ingeven (eenmalig): vanaf dan haalt elke
+                                         backup eerst de nieuwe documenten van de server op
+    basic2c-usbbackup --server-nu        nu nieuwe documenten ophalen, zonder backup
 
 De stick wordt herkend aan zijn label BASIC2C-USB. Na de backup wordt hij afgekoppeld (veilig uittrekken),
 behalve als iemand anders hem aankoppelde.
@@ -28,6 +31,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -42,6 +46,22 @@ LABEL = "BASIC2C-USB"
 AANKOPPEL = "/mnt/basic2c-usb"
 SLOT = "/run/basic2c-usbbackup.lock"
 INSTALLATIE = os.path.join(BASIS, "WEB", "pi", "usbbackup")      # INSTALLEER.sh en HERSTELLEN.txt
+
+# Documenten van de Windows-server (enkel lezen, enkel wat op de Pi nog niet bestaat; nooit iets wissen).
+# De aanmelding staat enkel in SERVER_CRED (root, 0600): niet in /opt/basic2c, dus niet in git en niet op de stick.
+SERVER_CRED = "/etc/basic2c-server.cred"
+SERVER_KOPPEL = "/run/basic2c-server"
+SERVER_GEBRUIKER = "wang"
+# Afspraak Alain 23-12-2026: enkel nieuwe bestanden, in de (onder)mappen op de Pi waar al bestanden staan.
+# Een map die op de Pi niet bestaat of leeg is, wordt niet opgehaald; het logboek noemt nieuwe mappen wel.
+# Uitzondering: een nieuwe dag-, maand- of jaarmap (bv. peppol-in/2026-12-23, KLANT/2027) van dit of vorig jaar
+# in een map die al op de Pi staat, komt volledig mee.
+# (share, map in de share, map in SERVER2012 op de Pi)
+SERVER_MAPPEN = [("Boekhouding", "global_data", "Boekhouding/global_data"),
+                 ("gebruikers", "Desk/office/scans", "gebruikers/Desk/office/scans")]
+SERVER_ALLES = ("peppol-in", "peppol-uit")       # alles hieronder komt mee, ook nieuwe en oude mappen (Alain)
+SERVER_GEEN_LOSSE = ("scans",)                    # losse bestanden in de hoofdmap scans blijven weg (Alain)
+SERVER_NIET = ("thumbs.db", "desktop.ini")
 
 STANDAARD = {
     "aan": True,
@@ -356,6 +376,192 @@ def wielen(doel, pip, vast):
     log(f"wielen bijgewerkt: {len(os.listdir(w)) - 1} pakketten")
 
 
+# ---------------------------------------------------------------- documenten van SERVER2012
+
+def _server_naam():
+    try:
+        with open(SERVER_CRED, encoding="utf-8") as f:
+            for regel in f:
+                if regel.startswith("# server="):
+                    return regel.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    return ""
+
+
+def _submap(basis, naam):
+    """Naam zoals ze op de server geschreven is (Windows maakt geen verschil tussen hoofd- en kleine letters)."""
+    for n in os.listdir(basis):
+        if n.lower() == naam.lower() and os.path.isdir(os.path.join(basis, n)):
+            return n
+    return None
+
+
+def _server_adres(server):
+    """Ip-adres via DNS of, zoals Windows zelf, via NetBIOS (nmblookup van Samba)."""
+    if subprocess.run(["getent", "ahostsv4", server], capture_output=True).returncode == 0:
+        return server
+    try:
+        r = subprocess.run(["nmblookup", server], capture_output=True, text=True, timeout=20)
+        for regel in r.stdout.splitlines():
+            if "<00>" in regel and regel[:1].isdigit():
+                return regel.split()[0]
+    except (OSError, subprocess.SubprocessError):
+        pass
+    raise Fout(f"de Pi vindt {server} niet op het netwerk")
+
+
+def _koppel_server(server, share):
+    os.makedirs(SERVER_KOPPEL, mode=0o755, exist_ok=True)
+    opties = (f"ro,credentials={SERVER_CRED},uid={SERVER_GEBRUIKER},gid={SERVER_GEBRUIKER},"
+              "iocharset=utf8,soft,nosuid,nodev,noexec")
+    doe(["mount", "-t", "cifs", f"//{_server_adres(server)}/{share}", SERVER_KOPPEL, "-o", opties], timeout=90)
+
+
+def _inhoud(map_):
+    """({naam in kleine letters: naam} van de bestanden, idem van de submappen)."""
+    bestanden, mappen = {}, {}
+    with os.scandir(map_) as it:
+        for e in it:
+            if e.is_dir(follow_symlinks=False):
+                mappen[e.name.lower()] = e.name
+            elif e.is_file(follow_symlinks=False):
+                bestanden[e.name.lower()] = e.name
+    return bestanden, mappen
+
+
+def _periodemap(naam):
+    """Mapnaam die een datum of jaartal is (2026, BJ2026, 2026-12, 20261223), van dit of vorig jaar."""
+    m = re.fullmatch(r"(?:BJ)?(20\d\d)(?:([-_.]?)(0[1-9]|1[0-2])(?:\2(0[1-9]|[12]\d|3[01]))?)?", naam)
+    return bool(m) and int(m.group(1)) >= dt.date.today().year - 1
+
+
+def _heeft_bestanden(map_):
+    return any(bestanden for _, _, bestanden in os.walk(map_))
+
+
+def _vul_aan(bron, doel, pad, nieuwe_mappen, alles=False):
+    """Nieuwe bestanden van bron naar doel, enkel waar op de Pi al bestanden staan; geeft (aantal, volledig)."""
+    aantal, volledig = 0, True
+    try:
+        b_hier, m_hier = _inhoud(doel)
+        b_srv, m_srv = _inhoud(bron)
+    except PermissionError:         # bv. CODA-OUT: afgeschermd op de server, geen storing
+        log(f"  server: {pad} overgeslagen: geen toegang")
+        return 0, True
+    except OSError as e:
+        log(f"  server: {pad} niet opgehaald: {e.strerror}")
+        return 0, False
+    if pad in SERVER_GEEN_LOSSE:
+        b_srv = {}
+    if b_srv and not b_hier and not alles:
+        log(f"  server: {pad}: {len(b_srv)} losse bestanden overgeslagen (op de Pi staan daar geen bestanden)")
+    if b_hier or alles:
+        nieuw = [n for k, n in sorted(b_srv.items())
+                 if k not in b_hier and k not in SERVER_NIET and not k.startswith("~$")]
+        if nieuw:
+            r = subprocess.run(["runuser", "-u", SERVER_GEBRUIKER, "--", "rsync", "-t", "--ignore-existing",
+                                "--chmod=F664", "--from0", "--files-from=-", "--stats", bron + "/", doel + "/"],
+                               input="\0".join(nieuw), capture_output=True, text=True,
+                               errors="surrogateescape", timeout=3 * 3600, env={**os.environ, "LC_ALL": "C.UTF-8"})
+            for regel in r.stdout.splitlines():
+                if regel.startswith("Number of regular files transferred:"):
+                    aantal = int("".join(ch for ch in regel.split(":")[1] if ch.isdigit()) or 0)
+            if r.returncode not in (0, 24):
+                volledig = False
+                log(f"  server: {pad} niet volledig opgehaald: {(r.stderr.strip().splitlines() or ['?'])[0][:200]}")
+    for k, naam in sorted(m_srv.items()):
+        van, hele_map = os.path.join(bron, naam), alles or k in SERVER_ALLES or _periodemap(naam)
+        naar = os.path.join(doel, m_hier.get(k, naam))
+        if k not in m_hier:
+            if not hele_map:
+                nieuwe_mappen.append(f"{pad}/{naam}")
+                continue
+            if not _heeft_bestanden(van):
+                continue
+            doe(["runuser", "-u", SERVER_GEBRUIKER, "--", "mkdir", "-m", "775", naar])
+        n, goed = _vul_aan(van, naar, f"{pad}/{naam}", nieuwe_mappen, hele_map)
+        aantal, volledig = aantal + n, volledig and goed
+    return aantal, volledig
+
+
+def haal_server():
+    """Vult de mappen in SERVER2012 op de Pi aan met nieuwe documenten van de server.
+    Een probleem (server uit, wachtwoord gewijzigd) komt in het logboek maar houdt de backup nooit tegen.
+    Geeft een korte melding, of "" als er geen aanmelding ingesteld is."""
+    server = _server_naam()
+    if not server:
+        return ""
+    totaal, volledig = 0, True
+    for share, map_, lokaal in SERVER_MAPPEN:
+        doel = os.path.join(BASIS, "SERVER2012", lokaal)
+        if not os.path.isdir(doel):
+            continue
+        gekoppeld = False
+        try:
+            _koppel_server(server, share)
+            gekoppeld = True
+            bron = SERVER_KOPPEL
+            for deel in map_.split("/"):
+                echt = _submap(bron, deel)
+                if not echt:
+                    raise Fout(f"map {map_} niet gevonden op de server")
+                bron = os.path.join(bron, echt)
+            nieuwe_mappen = []
+            n, goed = _vul_aan(bron, doel, os.path.basename(lokaal), nieuwe_mappen)
+            totaal, volledig = totaal + n, volledig and goed
+            log(f"  server {lokaal}: {n} nieuw")
+            if nieuwe_mappen:
+                log(f"  server: {len(nieuwe_mappen)} mappen staan niet op de Pi en zijn overgeslagen: "
+                    + ", ".join(nieuwe_mappen[:40]) + (" ..." if len(nieuwe_mappen) > 40 else ""))
+        except (Fout, OSError, subprocess.SubprocessError) as e:
+            volledig = False
+            log(f"  server {share}: NIET opgehaald: {e}")
+        finally:
+            if gekoppeld:
+                ontkoppel(SERVER_KOPPEL)
+    melding = f"SERVER2012: {totaal} nieuwe documenten" + ("" if volledig else ", NIET volledig (zie logboek)")
+    log(melding)
+    return melding
+
+
+def server_instellen():
+    import getpass
+    if not shutil.which("mount.cifs"):
+        print("cifs-utils installeren ...")
+        subprocess.run(["apt-get", "install", "-y", "-q", "cifs-utils"], check=True)
+    print("Aanmelding voor SERVER2012. De Pi leest enkel op de server, hij schrijft er nooit.\n")
+    server = input("Naam of ip-adres van de server [SERVER2012]: ").strip() or "SERVER2012"
+    domein = input("Domein [dhollandera]: ").strip() or "dhollandera"
+    gebruiker = input("Gebruiker [adcom]: ").strip() or "adcom"
+    wachtwoord = getpass.getpass("Wachtwoord (je ziet niets terwijl je typt): ")
+    nieuw = SERVER_CRED + ".nieuw"
+    oud = SERVER_CRED + ".oud"
+    if os.path.exists(nieuw):
+        os.remove(nieuw)
+    with os.fdopen(os.open(nieuw, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as f:
+        f.write(f"# server={server}\nusername={gebruiker}\npassword={wachtwoord}\ndomain={domein}\n")
+    if os.path.exists(SERVER_CRED):
+        os.replace(SERVER_CRED, oud)
+    os.replace(nieuw, SERVER_CRED)
+    try:
+        for share in dict.fromkeys(m[0] for m in SERVER_MAPPEN):
+            _koppel_server(server, share)
+            ontkoppel(SERVER_KOPPEL)
+    except (Fout, OSError, subprocess.SubprocessError) as e:
+        os.remove(SERVER_CRED)
+        if os.path.exists(oud):
+            os.replace(oud, SERVER_CRED)
+        print(f"\nNIET GELUKT, niets gewijzigd: {e}")
+        print("Klopt het wachtwoord? Vindt de Pi de server niet, probeer dan opnieuw met zijn ip-adres.")
+        return 1
+    if os.path.exists(oud):
+        os.remove(oud)
+    print("\nGELUKT. Vanaf nu haalt elke backup eerst de nieuwe documenten op.")
+    print("Nu meteen ophalen:  sudo basic2c-usbbackup --server-nu")
+    return 0
+
+
 def historiek(doel, c, stempel):
     h = os.path.join(doel, "historiek")
     os.makedirs(h, exist_ok=True)
@@ -377,6 +583,7 @@ def backup(c, reden):
     map_, zelf = None, False
     try:
         map_, zelf = koppel_stick()
+        server = haal_server() if c["server2012"] else ""
         uitsluiten = list(UITSLUITEN)
         if not c["server2012"]:
             uitsluiten.append("/SERVER2012/")
@@ -413,7 +620,7 @@ def backup(c, reden):
                     f"Duur: {duur / 60:.1f} minuten. Vrij op de stick: {mens(vrij)}.\n"
                     f"Herstellen: zie HERSTELLEN.txt\n")
         subprocess.run(["sync"])
-        melding = f"GELUKT in {duur / 60:.1f} min, {mens(vrij)} vrij op de stick"
+        melding = f"GELUKT in {duur / 60:.1f} min, {mens(vrij)} vrij op de stick" + (f"; {server}" if server else "")
         log(melding)
         bewaar_status(bezig=False, einde=dt.datetime.now().isoformat(timespec="seconds"), resultaat="gelukt",
                       melding=melding, laatste_gelukt=dt.datetime.now().isoformat(timespec="seconds"),
@@ -561,6 +768,8 @@ def main(argv=None):
     g.add_argument("--nu", action="store_true", help="meteen een backup")
     g.add_argument("--voorbereiden", nargs="?", const="", metavar="SCHIJF", help="stick klaarmaken (wist alles)")
     g.add_argument("--status", action="store_true")
+    g.add_argument("--server-instellen", action="store_true", help="aanmelding voor SERVER2012 ingeven")
+    g.add_argument("--server-nu", action="store_true", help="nu nieuwe documenten van SERVER2012 ophalen")
     g.add_argument("--instellen", action="store_true", help="dagen, uur en opties instellen")
     a = ap.parse_args(argv)
     if a.status:
@@ -581,6 +790,13 @@ def main(argv=None):
     except OSError:
         print("Er loopt al een backup.")
         return 0
+    if a.server_instellen:
+        return server_instellen()
+    if a.server_nu:
+        melding = haal_server()
+        if not melding:
+            print("Nog geen aanmelding: eerst  sudo basic2c-usbbackup --server-instellen")
+        return 0 if melding and "NIET" not in melding else 1
     if a.nu:
         return 0 if backup(lees_instellingen(), "met de hand gestart") else 1
     return 0 if gepland() else 1

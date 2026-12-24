@@ -18,11 +18,13 @@
   <h1>GEBRUIKERS</h1>
   <p class="uitleg">Wie mag aanmelden op de webterminal. Elke gebruiker is een eigen station (WEB-&lt;NAAM&gt;) met een
     eigen terminalnummer en printer. Nonactief = kan niet meer aanmelden, maar blijft bewaard.
-    Een gewijzigde terminal of printer geldt vanaf de volgende terminal (0 in het menu, dan NIEUWE TERMINAL).</p>
+    Een gewijzigde terminal of printer geldt vanaf de volgende terminal (0 in het menu, dan NIEUWE TERMINAL).
+    Office 365: het mailadres waarmee de gebruiker mailt; bij het koppelen moet hij met dat adres aanmelden en in de
+    teststand gaat elke mail naar dat adres.</p>
 
   <table class="lijst">
-    <thead><tr><th>NAAM</th><th>STATION</th><th>TERM.</th><th>PRINTER</th><th>BEHEERDER</th><th>TOESTAND</th><th></th></tr></thead>
-    <tbody id="rijen"><tr><td colspan="7">...</td></tr></tbody>
+    <thead><tr><th>NAAM</th><th>STATION</th><th>TERM.</th><th>PRINTER</th><th>OFFICE 365</th><th>BEHEERDER</th><th>TOESTAND</th><th></th></tr></thead>
+    <tbody id="rijen"><tr><td colspan="8">...</td></tr></tbody>
   </table>
   <div class="knoppen"><button type="button" id="nieuw" class="hoofd">GEBRUIKER TOEVOEGEN</button></div>
   <p id="bericht" role="status"></p>
@@ -35,6 +37,7 @@
     <span class="uitleg" id="pwuitleg"></span><br>
     <label>Terminal <input id="terminal" type="number" min="0" max="99"></label>
     <label>Printer <select id="printer"><option value="">(volgens terminal)</option></select></label><br>
+    <label>Office 365-adres <input id="mail" type="email" maxlength="80" autocomplete="off" placeholder="naam@dhollander.be"></label><br>
     <label><input type="checkbox" id="beheerder"> Beheerder (mag BACKUP en GEBRUIKERS openen)</label><br>
     <label><input type="checkbox" id="actief" checked> Actief</label>
     <div class="knoppen">
