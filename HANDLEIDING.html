@@ -216,7 +216,7 @@ mark.nu { background: var(--mark-nu); }
 <tr><td><kbd>3</kbd> EXCEL</td><td>Een CSV-bestand (puntkomma, komma als decimaalteken) dat meteen opent in Excel.</td></tr>
 <tr><td><kbd>4</kbd> PRINTER (of gewoon <kbd>Enter</kbd>)</td><td>Afdrukken met WANGprint, met dezelfde formulieren als global5.</td></tr>
 </table>
-<p><b>Voorlopig wordt elke afdruk een PDF</b> (teststand): niets gaat echt naar een printer. De PDF opent meteen in je pdf-lezer; daar kun je hem afdrukken of bewaren.</p>
+<p><b>PDF of echt afdrukken hangt af van je terminal.</b> Standaard wordt elke afdruk een PDF: niets gaat echt naar een printer. De PDF opent meteen in je pdf-lezer; daar kun je hem afdrukken of bewaren. Staat je terminal op <b>ECHT</b> (zie <a href="#terminals-printers">Terminals en printers</a>), dan gaat de afdruk naar de gekozen printer. In de webversie wordt elke afdruk altijd een PDF.</p>
 <h3 id="waar-pdf">Waar komen de PDF's?</h3>
 <table>
 <tr><th>Soort</th><th>Map</th></tr>
@@ -373,14 +373,15 @@ sudo basic2c-gebruikers lijst</code></pre>
 <table>
 <tr><th>Keuze</th><th>Wat</th></tr>
 <tr><td>1</td><td>Terminalnummer van deze PC.</td></tr>
-<tr><td>2</td><td>Per terminal: startmenu (TZA, MN, BH, AF, ST, PS, AL) en standaardprinter.</td></tr>
+<tr><td>2</td><td>Per terminal: startmenu (TZA, MN, BH, AF, ST, PS, AL), standaardprinter en AFDRUK: <b>1 = PDF</b> (elke afdruk wordt een PDF) of <b>2 = ECHT</b> (naar de printer). De tabel op het scherm toont dat in de kolom AFDRUK.</td></tr>
 <tr><td>3</td><td>Een eigen printer voor deze PC (wint van de tabel).</td></tr>
-<tr><td>4</td><td>Teststand PDF aan/uit. <b>Aan</b> = elke afdruk wordt een PDF; <b>uit</b> = echt afdrukken.</td></tr>
+<tr><td>4</td><td>Een eigen afdrukinstelling voor deze PC, die voorgaat op de terminal: <b>1 = PDF</b>, <b>2 = ECHT</b>, <b>0 = volgens de terminaltabel</b>. Bovenaan het scherm staat dan <i>(EIGEN)</i>.</td></tr>
 </table>
 <h3 id="mn17">Hoofdmenu 17 - INGEVEN PRINTERS</h3>
 <p>Toont de printertabel (dezelfde als PRINTERS in global5) en welke printers op deze PC gevonden worden. Printer <b>6 = WINDOWS (Preview)</b> maakt altijd een PDF.</p>
-<div class="let">Voorlopig staat elke PC in de <b>teststand</b> (alles naar PDF). Dat is één van de instellingen die vóór het echte gebruik opnieuw bekeken moeten worden.</div>
-<p>Waar het staat: <code>PYTHON\terminals.json</code> (tabel per terminal, gedeeld) en <code>PYTHON\stations\&lt;naam van de PC&gt;.json</code> (per PC, bv. <code>{"terminal": 2, "pdf_test": false}</code>). Een webgebruiker heeft <code>stations\WEB-&lt;NAAM&gt;.json</code>.</p>
+<div class="let">Zolang een terminal niet op ECHT staat, wordt elke afdruk een PDF. Zet dus enkel de terminals op ECHT die echt moeten afdrukken. Lukt een echte afdruk niet (printer niet gevonden, ...), dan staat de fout in <code>uitvoer\&lt;PC&gt;\fouten.log</code>.</div>
+<p>Facturen die aan het einde van het factureren (KLIFAK5) afgedrukt worden, gaan naar de standaardprinter van de terminal.</p>
+<p>Waar het staat: <code>PYTHON\terminals.json</code> (tabel per terminal, gedeeld, bv. <code>{"2": {"menu": "MENU.TZA", "printer": 3, "pdf_test": false}}</code> = terminal 2 drukt echt af op printer 3) en <code>PYTHON\stations\&lt;naam van de PC&gt;.json</code> (per PC, bv. <code>{"terminal": 2}</code>; een eigen <code>"pdf_test"</code> daar gaat voor). Een webgebruiker heeft <code>stations\WEB-&lt;NAAM&gt;.json</code>.</p>
 </section>
 
 <section id="multi-user" data-trefwoorden="multi user, meerdere PC's, BASIC2C_OP_DE_PI.bat, snelkoppeling BASIC2C Pi, server, netwerk, gedeelde map, INSTALLEER keuze 2, INSTALLEER keuze 3, instellingen.json, data_map, bron_map, server_map, Extern bureaublad">
@@ -399,8 +400,8 @@ sudo basic2c-gebruikers lijst</code></pre>
 <p>Enkel als er geen Pi is, en niet samen met de webversie op dezelfde gegevens.</p>
 <ol class="stappen">
 <li>Zet de map <code>BASIC2C</code> op de server, bv. <code>\\server\wang\BASIC2C</code>.</li>
-<li>Op de server (of een PC die de share ziet): <code>INSTALLEER.bat</code> in die map, <b>keuze 2</b>. Bevestig of wijzig de voorgestelde mappen (gedeelde datamap, BACKUP/EXPORT, SERVER2012) en vul per terminal het startmenu en de printer in.</li>
-<li>Op elke PC: <code>INSTALLEER.bat</code> <b>vanuit de map op de server</b>, <b>keuze 3</b>. Kies het terminalnummer; staat het nog niet in de tabel, kies dan startmenu en printer. De snelkoppeling start het programma van de server.</li>
+<li>Op de server (of een PC die de share ziet): <code>INSTALLEER.bat</code> in die map, <b>keuze 2</b>. Bevestig of wijzig de voorgestelde mappen (gedeelde datamap, BACKUP/EXPORT, SERVER2012) en vul per terminal het startmenu, de printer en PDF of echt afdrukken in.</li>
+<li>Op elke PC: <code>INSTALLEER.bat</code> <b>vanuit de map op de server</b>, <b>keuze 3</b>. Kies het terminalnummer; staat het nog niet in de tabel, kies dan startmenu, printer en of deze terminal echt afdrukt (J) of elke afdruk als PDF toont (N). De snelkoppeling start het programma van de server.</li>
 <li>Later wijzigen: <a href="#terminals-printers">hoofdmenu 17 en 18</a>.</li>
 </ol>
 <p>De keuzes komen in <code>PYTHON\instellingen.json</code>:</p>
@@ -821,7 +822,7 @@ Stationsbestanden: <code>PYTHON\stations\&lt;naam van de PC&gt;.json</code>, voo
 <h2>Voorlopige instellingen <span class="beheer-label">BEHEERDER</span></h2>
 <p>Deze instellingen staan bewust zo zolang BASIC2C naast global5 draait. Vóór BASIC2C het echte systeem wordt, moeten ze opnieuw bekeken worden:</p>
 <ul>
-<li>Alle afdrukken naar PDF (teststand) in plaats van naar de printers.</li>
+<li>Afdrukken: elke terminal maakt PDF's tot ze in hoofdmenu 18 op ECHT gezet wordt (zie <a href="#terminals-printers">Terminals en printers</a>).</li>
 <li>PEPPOL altijd met <code>--test</code>.</li>
 <li>Mail in teststand (<code>mail_test</code>): elke mail naar het eigen adres, niet naar de klant (zie <a href="#facturen-versturen">Facturen versturen</a>).</li>
 <li>Bij elke actualisatie gaat de werkkopie naar <code>OUD</code>.</li>
