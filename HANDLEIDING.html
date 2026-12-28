@@ -205,18 +205,32 @@ mark.nu { background: var(--mark-nu); }
 </ul>
 </section>
 
-<section id="uitvoer" data-trefwoorden="afdrukken, printer, uitvoer, SCHERM, TXT, EXCEL, CSV, PDF, WANGprint, Preview, printer 6, KEUZE PRINTER, Documenten">
+<section id="uitvoer" data-trefwoorden="afdrukken, printer, uitvoer, SCHERM, TXT, EXCEL, CSV, PDF, MAIL, pdf mailen, afdruk mailen, onderwerp, vaste printer, factuurprinter, WANGprint, Preview, printer 6, KEUZE PRINTER, Documenten">
 <h2>Afdrukken en uitvoer</h2>
 <p>Waar global5 vroeg naar de printer, vraagt BASIC2C:</p>
-<pre><code>UITVOER : 1=SCHERM 2=TXT 3=EXCEL 4=PRINTER</code></pre>
+<pre><code>UITVOER : 1=SCHERM 2=TXT 3=EXCEL 4=PRINTER 5=PDF 6=MAIL</code></pre>
 <table>
 <tr><th>Keuze</th><th>Resultaat</th></tr>
 <tr><td><kbd>1</kbd> SCHERM</td><td>Bladeren op het scherm (<kbd>Enter</kbd> = verder).</td></tr>
 <tr><td><kbd>2</kbd> TXT</td><td>Een tekstbestand, dat meteen opent.</td></tr>
 <tr><td><kbd>3</kbd> EXCEL</td><td>Een CSV-bestand (puntkomma, komma als decimaalteken) dat meteen opent in Excel.</td></tr>
-<tr><td><kbd>4</kbd> PRINTER (of gewoon <kbd>Enter</kbd>)</td><td>Afdrukken met WANGprint, met dezelfde formulieren als global5.</td></tr>
+<tr><td><kbd>4</kbd> PRINTER (of gewoon <kbd>Enter</kbd>)</td><td>Afdrukken met WANGprint, met dezelfde formulieren als global5. Daarna vraagt BASIC2C het printernummer: <kbd>Enter</kbd> = de vaste printer van deze PC.</td></tr>
+<tr><td><kbd>5</kbd> PDF</td><td>Een PDF, die meteen opent in je pdf-lezer.</td></tr>
+<tr><td><kbd>6</kbd> MAIL</td><td>Een PDF die je meteen mailt (zie <a href="#afdruk-mailen">hieronder</a>).</td></tr>
 </table>
-<p><b>Voorlopig wordt elke afdruk een PDF</b> (teststand): niets gaat echt naar een printer. De PDF opent meteen in je pdf-lezer; daar kun je hem afdrukken of bewaren.</p>
+<p>Programma's die in global5 zonder vraag afdrukken (bv. de lijsten bij <i>ZOEKEN KLIENTEN</i> of een bestelbrief) vragen nu onderaan <code>4=printer 5=PDF 6=MAIL</code>. Bij de dubbels van bons en bestelbrieven kies je met <code>-1</code> een andere printer, PDF of mail.</p>
+<h3 id="vaste-printer">De vaste printer</h3>
+<p>Zoals in global5 hangt de printer af van het <b>terminalnummer</b> en van het programma. Facturen gaan zonder vraag naar de factuurprinter: in global5 is dat voor iedereen printer 7 (HP P3015 P1). Een andere vaste printer voor jouw PC stelt de beheerder in (zie <a href="#terminals-printers">Terminals en printers</a>). Bestaat de vaste printer niet op je PC, dan wordt het een PDF.</p>
+<p><b>Voorlopig staat de teststand aan</b>: ook wat naar een printer gaat, wordt een PDF. Achter de printernaam staat dan <code>(TEST: PDF)</code>. In de webversie wordt elke afdruk altijd een PDF.</p>
+<h3 id="afdruk-mailen">Een afdruk mailen</h3>
+<ol>
+<li>Kies <kbd>6</kbd> bij de uitvoer.</li>
+<li>Vul het <b>mailadres</b> in. Is het adres van de klant of leverancier gekend, dan staat het er al: <kbd>Enter</kbd> = goed, <kbd>0</kbd> = niet mailen.</li>
+<li>Vul het <b>onderwerp</b> in, of <kbd>Enter</kbd> voor het voorstel.</li>
+<li>Pas de <b>tekst</b> aan, lijn per lijn (8 lijnen). <kbd>Enter</kbd> houdt een lijn, <kbd>F1</kbd> = klaar.</li>
+<li>Kies <kbd>1</kbd> VERSTUREN, of <kbd>2</kbd>, <kbd>3</kbd>, <kbd>4</kbd> om nog iets te wijzigen.</li>
+</ol>
+<p>Op een PC opent daarna het gewone mailprogramma met alles ingevuld; in de webversie vertrekt de mail via Office 365. In de teststand gaat de mail naar je eigen adres, niet naar het ingevulde (zie <a href="#mailen">E-mails versturen</a>). De PDF blijft altijd bewaard.</p>
 <h3 id="waar-pdf">Waar komen de PDF's?</h3>
 <table>
 <tr><th>Soort</th><th>Map</th></tr>
@@ -366,19 +380,21 @@ sudo basic2c-gebruikers lijst</code></pre>
 <p>Dubbelklik <code>WEB\GEBRUIKERS.bat</code>: een venster op de gebruikerslijst van die installatie.</p>
 </section>
 
-<section id="terminals-printers" data-trefwoorden="terminals, terminalnummer, printers, INGEVEN TERMINALS, INGEVEN PRINTERS, startmenu, standaardprinter, pdf_test, teststand, echt afdrukken, stations, MENU.MN 17, MENU.MN 18">
+<section id="terminals-printers" data-trefwoorden="terminals, terminalnummer, printers, INGEVEN TERMINALS, INGEVEN PRINTERS, startmenu, standaardprinter, vaste printer, factuurprinter, printer_facturen, pdf_test, teststand, echt afdrukken, stations, MENU.MN 17, MENU.MN 18">
 <h2>Terminals en printers <span class="beheer-label">BEHEERDER</span></h2>
 <p>Zoals op de Wang heeft elke PC (en elke webgebruiker) een <b>terminalnummer</b>, met een eigen startmenu en standaardprinter.</p>
 <h3 id="mn18">Hoofdmenu 18 - INGEVEN TERMINALS</h3>
 <table>
 <tr><th>Keuze</th><th>Wat</th></tr>
 <tr><td>1</td><td>Terminalnummer van deze PC.</td></tr>
-<tr><td>2</td><td>Per terminal: startmenu (TZA, MN, BH, AF, ST, PS, AL) en standaardprinter.</td></tr>
-<tr><td>3</td><td>Een eigen printer voor deze PC (wint van de tabel).</td></tr>
+<tr><td>2</td><td>Per terminal: startmenu (TZA, MN, BH, AF, ST, PS, AL) en vaste printer (0 = zoals in global5).</td></tr>
+<tr><td>3</td><td>Een eigen vaste printer voor deze PC (wint van de tabel). 0 = zoals in global5.</td></tr>
 <tr><td>4</td><td>Teststand PDF aan/uit. <b>Aan</b> = elke afdruk wordt een PDF; <b>uit</b> = echt afdrukken.</td></tr>
+<tr><td>5</td><td>Een eigen printer enkel voor de <b>facturen</b> van deze PC. 0 = de eigen printer van keuze 3, en anders zoals in global5 (printer 7).</td></tr>
 </table>
+<p>Onderaan het scherm staat waar facturen, bons en lijsten van deze PC naartoe gaan. Voorbeeld: Michele is in global5 terminal 9. Geef die PC terminalnummer 9, dan gaan de facturen naar printer 7 en de meeste andere afdrukken naar printer 2 (HP-TOONZAAL4).</p>
 <h3 id="mn17">Hoofdmenu 17 - INGEVEN PRINTERS</h3>
-<p>Toont de printertabel (dezelfde als PRINTERS in global5) en welke printers op deze PC gevonden worden. Printer <b>6 = WINDOWS (Preview)</b> maakt altijd een PDF.</p>
+<p>Toont de printertabel (dezelfde als PRINTERS in global5) en welke printers op deze PC gevonden worden. Printer <b>6 = WINDOWS (Preview)</b> maakt altijd een PDF, printer <b>4 = E-MAIL</b> mailt de PDF. Een sterretje = een vaste printer van deze PC. Geef een printernummer om omschrijving, Windows-naam (kiezen uit de printers van deze PC) en papierlade te wijzigen; dat geldt voor alle PC's.</p>
 <div class="let">Voorlopig staat elke PC in de <b>teststand</b> (alles naar PDF). Dat is één van de instellingen die vóór het echte gebruik opnieuw bekeken moeten worden.</div>
 <p>Waar het staat: <code>PYTHON\terminals.json</code> (tabel per terminal, gedeeld) en <code>PYTHON\stations\&lt;naam van de PC&gt;.json</code> (per PC, bv. <code>{"terminal": 2, "pdf_test": false}</code>). Een webgebruiker heeft <code>stations\WEB-&lt;NAAM&gt;.json</code>.</p>
 </section>

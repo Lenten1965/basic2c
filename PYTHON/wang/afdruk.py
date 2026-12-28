@@ -10,7 +10,8 @@ Op de Wang/Niakwa (zie projectgeheugen wangprint.md):
 Hier:
   * printertabel = <data_map>\\printers.json (GEDEELD door alle stations); bij de eerste start gevuld uit
     PRINTERS van de D11-kopie (BACKUP\\PLAT1_D11_*.BS2).
-  * standaardprinter = "printer" in <data_map>\\stations\\<PC>.json (PER STATION).
+  * standaardprinter: zie standaard_printer() (eigen printer van de PC > terminaltabel > zoals in global5).
+  * printer 4 = E-MAIL: de afdruk wordt een PDF die gemaild wordt (pdfmail.py); 6 = PDF.
   * het tekstbestand komt in de uitvoermap van het station (nooit gedeeld: twee PC's overschrijven
     elkaars PRINTER.TXT dus niet).
 """
@@ -21,14 +22,16 @@ import re
 import subprocess
 import sys
 
-from . import config
+from . import config, standaardprinters
 from .config import schrijf_json
 
 WANGPRINT_STANDAARD = r"C:\Program Files\Dhollander\WANGprint\WANGprint.exe"
 # WANGprint 3 (Python) zit mee in BASIC2C\WANGPRINT: gebruikt als WANGprint.exe op deze PC ontbreekt
 # (autonome kopie op USB / andere PC) en voor de PDF-teststand.
 WANGPRINT_PY = os.path.join(config.BRON_MAP, "WANGPRINT", "wangprint.py")
-PREVIEW, EMAIL = 6, 4
+PREVIEW, EMAIL, KOPIETOESTEL = 6, 4, 3
+PROGRAMMA = ""    # het lopende global5-programma (menu._start), voor de standaardprinter
+TERMINAL = None   # het scherm van dit proces (menu.hoofd): PDF mailen vraagt het adres daarop
 # Alain 10-12-2026: voorlopig geen keuze scherm/bestand/printer en geen printernummer meer: elke afdruk gaat
 # met wangprint.py naar een PDF, die meteen opent in de standaard pdf-lezer en bewaard wordt in de map
 # Documenten van het toestel (plus de kopie in SERVER2012). Terug naar de keuzes: ALLES_PDF = False.
@@ -113,11 +116,50 @@ def windows_printer(naam, lokaal=None):
 
 
 def beschikbaar(nr, lokaal=None):
-    """Kan dit station op printer nr afdrukken? (preview kan altijd; in de webversie wordt alles een PDF)"""
-    if nr == PREVIEW or WEB:
+    """Kan dit station op printer nr afdrukken? (PDF en mail kunnen altijd; in de webversie en in de teststand
+    wordt alles een PDF)"""
+    if nr in (PREVIEW, EMAIL) or WEB or config.station().get("pdf_test"):
         return True
     tabel = printers()
     return 1 <= nr <= len(tabel) and windows_printer(tabel[nr - 1]["windowsnaam"], lokaal) is not None
+
+
+def standaard_printer(programma=None):
+    """De printer die RETURN geeft, zoals PN01 in global5, voor het lopende programma. In deze volgorde:
+      1. facturen: "printer_facturen" van deze PC, dan "printer" van deze PC (stations\\<PC>.json);
+      2. hetzelfde uit de terminaltabel (terminals.json);
+      3. zoals in global5: per programma en terminalnummer (standaardprinters.py).
+    Bestaat die printer niet op deze PC, of in de webversie: 6 = PDF."""
+    if WEB:
+        return PREVIEW
+    programma = PROGRAMMA if programma is None else programma
+    term = config.station()["terminal"]
+    nr = None
+    for bron in (config.station_bestand(), config.terminals().get(term, {})):
+        if programma in standaardprinters.FACTUREN:
+            nr = nr or bron.get("printer_facturen")
+        nr = nr or bron.get("printer")
+    nr = nr or standaardprinters.global5(programma, term)
+    return nr if beschikbaar(nr) else PREVIEW
+
+
+def printer_naam(nr):
+    """Omschrijving van printer nr voor op het scherm; in de teststand staat erbij dat het een PDF wordt."""
+    if nr == PREVIEW:
+        return "PDF"
+    try:
+        naam = printers()[nr - 1]["omschrijving"] or f"PRINTER {nr}"
+    except (IndexError, KeyError, OSError, ValueError):
+        naam = f"PRINTER {nr}"
+    if nr != EMAIL and (WEB or config.station().get("pdf_test")):
+        naam += " (TEST: PDF)"
+    return naam
+
+
+def melding(nr, pad):
+    """Wat er met de afdruk gebeurde, voor onderaan het scherm."""
+    return ("PDF BEWAARD: " if nr in (PREVIEW, EMAIL) or pad.lower().endswith(".pdf") else "AFGEDRUKT: ") \
+        + os.path.basename(pad)
 
 
 def wangprint_pad():
@@ -143,6 +185,11 @@ def opdracht(bestand, nr, formulier=0, kopies=1, breed=False):
     cmd = wangprint_prefix() + [bestand, f"/k={kopies}", f"/f={formulier}"]
     if nr == PREVIEW or not pr["windowsnaam"]:
         cmd.append("?")  # voorbeeld op het scherm
+    elif nr == KOPIETOESTEL:
+        # global5: lijsten op A3 liggend (als het programma dat doet), anders A4 uit lade 3 (liggend) of 2 (staand)
+        if formulier == 0 and PROGRAMMA in standaardprinters.A3_OP_KOPIETOESTEL:
+            return cmd + [f"/p=1{pr['lade']}", f"/pn={pr['windowsnaam']}", "/A3", "/LS"]
+        cmd += [f"/p=1{3 if breed else 2}", f"/pn={pr['windowsnaam']}"]
     else:
         cmd += [f"/p=1{pr['lade']}", f"/pn={pr['windowsnaam']}"]
     if breed in ("LS", "/LS"):
@@ -171,10 +218,10 @@ def _blad_liggend(regels):
     return uit
 
 
-def druk_af(regels, nr, naam="PRINTER", formulier=0, kopies=1, uitvoeren=True, liggend=None, archief=None):
-    """Schrijft het tekstbestand (ANSI, CRLF, FF tussen bladen) en start WANGprint. Geeft (pad, opdracht)."""
-    if nr == EMAIL:
-        raise ValueError("E-MAIL WORDT NOG NIET ONDERSTEUND")
+def druk_af(regels, nr, naam="PRINTER", formulier=0, kopies=1, uitvoeren=True, liggend=None, archief=None,
+            mail_aan=""):
+    """Schrijft het tekstbestand (ANSI, CRLF, FF tussen bladen) en start WANGprint. Geeft (pad, opdracht).
+    nr = 4 (E-MAIL): PDF maken en mailen; mail_aan = het voorgestelde adres."""
     pad = os.path.join(config.uitvoer_map(), f"{naam}_{dt.datetime.now():%Y%m%d_%H%M%S}.TXT")
     # Geen eigen paginasprongen (zoals global5): een nieuw blad enkel bij FF in de tekst; WANGprint doet de rest.
     tekst = "\r\n".join(regels).replace("\r\n\f\r\n", "\f").replace("\f\r\n", "\f") + "\r\n"
@@ -182,19 +229,17 @@ def druk_af(regels, nr, naam="PRINTER", formulier=0, kopies=1, uitvoeren=True, l
         f.write(tekst)
     if liggend is None:  # niet opgegeven: liggend (/LC) als een regel niet op staand A4 past
         liggend = max((len(r) for r in regels), default=0) > 80
-    return _start(pad, nr, formulier, kopies, liggend, uitvoeren, archief)
+    return _start(pad, nr, formulier, kopies, liggend, uitvoeren, archief, mail_aan)
 
 
-def druk_bestand(bron, nr, naam=None, formulier=0, kopies=1, uitvoeren=True):
+def druk_bestand(bron, nr, naam=None, formulier=0, kopies=1, uitvoeren=True, mail_aan=""):
     """Een bestaand WANGprint-tekstbestand (met stuurcodes, bv. J:/UITGFACT/UFCnnnnn.TXT) ongewijzigd
     afdrukken: eerst een kopie in de uitvoermap van het station, het origineel wordt niet aangeraakt."""
-    if nr == EMAIL:
-        raise ValueError("E-MAIL WORDT NOG NIET ONDERSTEUND")
     naam = naam or os.path.splitext(os.path.basename(bron))[0]
     pad = os.path.join(config.uitvoer_map(), f"{naam}_{dt.datetime.now():%Y%m%d_%H%M%S}.TXT")
     with open(bron, "rb") as f, open(pad, "wb") as g:
         g.write(f.read())
-    return _start(pad, nr, formulier, kopies, False, uitvoeren)
+    return _start(pad, nr, formulier, kopies, False, uitvoeren, mail_aan=mail_aan)
 
 
 def open_bestand(pad):
@@ -229,10 +274,12 @@ def archief_pdf(map_, naam):
     return pad
 
 
-def _start(pad, nr, formulier, kopies, breed, uitvoeren, archief=None):
+def _start(pad, nr, formulier, kopies, breed, uitvoeren, archief=None, mail_aan=""):
+    if nr == EMAIL:
+        kopies = 1  # de kopie voor onszelf hoort niet bij de mail
     cmd = opdracht(pad, nr, formulier, kopies, breed=breed)
     st = config.station()
-    if st.get("pdf_test") or nr == PREVIEW or WEB:  # webversie: elke afdruk wordt een PDF in de browser
+    if st.get("pdf_test") or nr in (PREVIEW, EMAIL) or WEB:  # webversie: elke afdruk wordt een PDF in de browser
         # Printer 6 = WINDOWS (Preview), en elke printer in de teststand ("pdf_test": true): niet afdrukken, maar
         # met WANGprint 3 (wangprint.py) dezelfde commandline (formulier, kopies, /LC) uitvoeren met /pdf=.
         # Waar het programma de afdruk bewaart in SERVER2012 (archief, bv. LEVBON/PDF/039988.pdf) komt de PDF
@@ -256,13 +303,32 @@ def _start(pad, nr, formulier, kopies, breed, uitvoeren, archief=None):
                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             if not os.path.exists(pdf):
                 # zonder PDF zag de gebruiker niets: de fout van WANGprint bewaren en melden
-                with open(os.path.join(config.uitvoer_map(), "fouten.log"), "a", encoding="utf-8") as f:
-                    f.write(f"--- {dt.datetime.now():%Y-%m-%d %H:%M:%S} WANGprint (afsluitcode {r.returncode})\n"
-                            f"{' '.join(cmd)}\n{r.stdout.decode(errors='replace')}{r.stderr.decode(errors='replace')}\n")
+                _log_fout(cmd, r)
                 raise OSError(f"WANGPRINT MAAKTE GEEN PDF (code {r.returncode}, zie fouten.log)")
-            if (WEB or st.get("pdf_openen", True)) and os.path.exists(pdf):
+            if nr == EMAIL:
+                from . import pdfmail
+                # de PDF kan een archiefnaam hebben (039988.pdf): het onderwerp komt van het rapport (BON39988)
+                oms = pdfmail.omschrijving(os.path.splitext(os.path.basename(pad))[0])
+                pdfmail.mail_pdf(TERMINAL, pdf, mail_aan, oms)
+            elif WEB or st.get("pdf_openen", True):
                 open_pdf(pdf)
         return pdf, cmd
-    if uitvoeren:
+    if uitvoeren and len(wangprint_prefix()) == 1:  # WANGprint.exe, zoals global5: starten en verder werken
         subprocess.Popen(cmd, cwd=os.path.dirname(pad))
+    elif uitvoeren:  # WANGprint 3 (Python): wachten, een fout (printer weg, ...) melden
+        cmd[0] = cmd[0].replace("pythonw.exe", "python.exe")
+        try:
+            r = subprocess.run(cmd, cwd=os.path.dirname(wangprint_py()), timeout=600, capture_output=True,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except subprocess.TimeoutExpired as e:
+            raise OSError("WANGPRINT ANTWOORDT NIET") from e
+        if r.returncode:
+            _log_fout(cmd, r)
+            raise OSError(f"WANGPRINT FOUT {r.returncode}, zie fouten.log")
     return pad, cmd
+
+
+def _log_fout(cmd, r):
+    with open(os.path.join(config.uitvoer_map(), "fouten.log"), "a", encoding="utf-8") as f:
+        f.write(f"--- {dt.datetime.now():%Y-%m-%d %H:%M:%S} WANGprint (afsluitcode {r.returncode})\n"
+                f"{' '.join(cmd)}\n{r.stdout.decode(errors='replace')}{r.stderr.decode(errors='replace')}\n")

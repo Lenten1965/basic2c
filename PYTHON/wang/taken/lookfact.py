@@ -16,7 +16,7 @@ De wijzigjobs 4-7 schrijven in de platters en zijn niet overgenomen. Alles allee
 import datetime as dt
 import os
 
-from .. import afdruk, config
+from .. import afdruk, config, pdfmail
 from ..gemeen import Rapport, druk_return, kies_printer, lever_af
 from ..platters import open_platter
 from ..relaties import relatie, ufact
@@ -94,8 +94,7 @@ def _scherm_of_printer(t):
         if nr is None:
             return None
         t.printer_nr = nr
-        oms = afdruk.printers()[nr - 1]["omschrijving"] or f"PRINTER {nr}"
-        t.at(2, 30, 49).p(f"PRINTER : {oms}- /A4")
+        t.at(2, 30, 49).p(f"PRINTER : {afdruk.printer_naam(nr)}- /A4"[:49])
         return 4
     return 1 if v == 2 else None
 
@@ -226,9 +225,10 @@ def _job3(t):
         for f in range(f0, min(f9, f0 + 200) + 1):
             pad = os.path.join(UITGFACT, f"UFC{f:05d}.TXT")
             if os.path.exists(pad):
-                uit, _ = afdruk.druk_bestand(pad, nr, formulier=25)
+                uit, _ = afdruk.druk_bestand(pad, nr, formulier=25,
+                                             mail_aan=pdfmail.factuur_adres(f) if nr == afdruk.EMAIL else "")
                 gedaan.append(os.path.basename(uit))
-        druk_return(t, f"{len(gedaan)} FACTUUR/FACTUREN AFGEDRUKT" + (f": {gedaan[-1]}" if gedaan else ""), 22, 0)
+        druk_return(t, f"{len(gedaan)} FACTUUR/FACTUREN " + ("ALS PDF" if nr in (afdruk.PREVIEW, afdruk.EMAIL) else "AFGEDRUKT") + (f": {gedaan[-1]}" if gedaan else ""), 22, 0)
 
 
 def start(t, d):

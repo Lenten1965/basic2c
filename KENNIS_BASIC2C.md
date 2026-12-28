@@ -71,8 +71,11 @@ D18 VERKGR · D66 = werkplatter voor de CL-exportprogramma's.
   de formulieren.
 - Per taak dezelfde argumenten als global5: bon BNLEVC5 `/k=2 /f=2`, kopieën `/f=22`, bestelbon en
   kasverkoop `/f=2`, facturen `/f=25`, lijsten `/LC`. Nieuw blad enkel bij FF.
-- Uitvoerkeuze 1=scherm 2=bestand 3=openen 4=printer blijft overal; RETURN = 4. Standaardprinter 6 = WINDOWS
-  (Preview): wangprint.py maakt een PDF (zelfde /f=, /k=, /LC) en toont hem (in de webversie in de browser).
+- Uitvoerkeuze 1=scherm 2=txt 3=excel 4=printer 5=pdf 6=mail (28-12-2026); RETURN = 4. 5 en 6 zijn voor het programma
+  ook 4, met t.printer_nr 6 of 4 (E-MAIL, pdfmail.py: adres, onderwerp, tekst). Vaste printer = afdruk.standaard_printer:
+  eigen printer van de PC (facturen: `printer_facturen`) > terminaltabel > global5-tabel per programma en terminal
+  (standaardprinters.py; facturen overal 7) > 6 als de printer niet op de PC bestaat of in de webversie.
+  Printer 6 = WINDOWS (Preview): wangprint.py maakt een PDF (zelfde /f=, /k=, /LC) en toont hem (in de webversie in de browser).
   Met een archief van het programma komt de PDF enkel in SERVER2012 (LEVBON\PDF\nnnnnn.pdf, BESTELBON\PDF,
   OFFERTE\PDF, WRKBON\PDF); alle andere afdrukken in `BASIC2C\PDF\<naam>_<tijd>.pdf` (Alain, 11-12-2026).
   Andere printers: echte WANGprint, behalve met `"pdf_test": true` (dan ook PDF).
@@ -96,7 +99,7 @@ bureaublad-sessie `%CLIENTNAME%`, anders `%COMPUTERNAME%`. `WANG_TERMINAL` overs
 Multi user (gebouwd 9-12-2026):
 - **Startmenu per terminal**: `terminals.json` = `{"2": {"menu": "MENU.TZA", "printer": 3}, ...}`, in te
   vullen via MENU.MN 18 "INGEVEN TERMINALS". Volgorde: stationsbestand > terminaltabel > standaard
-  (terminal 1, MENU.TZA, printer 6 = voorbeeld). Omgezette menu's: TZA, MN, BH, AF, ST, PS, AL; een ander
+  (terminal 1, MENU.TZA, printer zoals global5). Omgezette menu's: TZA, MN, BH, AF, ST, PS, AL; een ander
   menu start MENU.MN. MENU.MN 17 "INGEVEN PRINTERS" toont de printertabel en wat op deze PC bestaat.
 - **Printer per terminal/station**: standaardprinter uit de terminaltabel of het stationsbestand; echt
   afdrukken = `"pdf_test": false` in `stations\<PC>.json` (of MENU.MN 18, keuze 4). PDF's van twee

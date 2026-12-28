@@ -15,7 +15,7 @@ B66=2 automatische printer: D=7 = per factuur een tekstbestand UFCnnnnn.TXT):
 Het factuurbestand gaat naar UITGFACT in de SERVER2012-kopie (in global5 J:\UITGFACT, nooit naar J:) en wordt
 op het einde met WANGprint /f=5 als PDF afgedrukt (behalve bij klanten met "enkel per e-mail").
 Afwijkingen: het bezet zetten (STAT A(55), FACMAIL FE(1,1), dagboek Z(39), klant "z") wordt niet nagebootst;
-"ANDERE PRINTER=-1" vraagt enkel opnieuw (alles gaat naar PDF); een nieuwe verkoopfile komt in de werkkopie.
+"ANDERE PRINTER=-1" vraagt enkel opnieuw (facturen gaan naar de vaste factuurprinter); een nieuwe verkoopfile komt in de werkkopie.
 """
 import os
 from decimal import Decimal
@@ -1106,6 +1106,8 @@ class Klifak5:
         """PRINTEN FACTUREN OP WINDOWS PRINTER (7780): F0-1 tot F00."""
         if self.f0 == self.f00 or self.f00 == 0:
             return
+        nr = afdruk.standaard_printer()  # global5: PN01=7, zonder vraag
+        self.t.at(23, 0, 79).p(f"FACTUREN NAAR : {afdruk.printer_naam(nr)}"[:78])
         for f in range(int(self.f0) - 1, int(self.f00) - 1, -1):
             try:
                 _, _, _, fu1, _ = self.lees_ufact(f)
@@ -1119,7 +1121,7 @@ class Klifak5:
             if not os.path.exists(pad):
                 continue
             try:
-                afdruk.druk_bestand(pad, afdruk.PREVIEW, formulier=PN5, kopies=PN4)
+                afdruk.druk_bestand(pad, nr, formulier=PN5, kopies=PN4)
             except (OSError, ValueError) as e:
                 druk_return(self.t, f"AFDRUKKEN MISLUKT: {e}"[:60])
 

@@ -12,7 +12,7 @@ import os
 import re
 import traceback
 
-from . import config
+from . import afdruk, config
 from .data import Gelijktijdig, data
 from .gemeen import bron_balk, druk_return
 from .menulijsten import PROGR_AF, PROGR_AL, PROGR_BH, PROGR_DP, PROGR_JO, PROGR_PS, PROGR_ST
@@ -140,6 +140,7 @@ def scherm(t, d, m):
 
 
 def hoofd(t):
+    afdruk.TERMINAL = t  # PDF mailen vraagt adres en tekst op dit scherm
     t.cls()
     t.at(10, 10).p("EVEN GEDULD - GEGEVENS OPENEN (ALLEEN LEZEN)")
     try:
@@ -265,6 +266,7 @@ def _start(t, d, item):
     if f is None:
         druk_return(t, f"{naam} IS NOG NIET OMGEZET NAAR PYTHON", 22, 0)
         return False
+    afdruk.PROGRAMMA = naam  # bepaalt de standaardprinter (standaardprinters.py)
     try:
         t.ftoetsen = gebruikte_toetsen(f)
         t.vuil = True

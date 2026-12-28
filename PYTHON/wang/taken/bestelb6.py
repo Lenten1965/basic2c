@@ -14,11 +14,10 @@ Niet omgezet: artikels uit lijst '0000', e-mail/archief-DOS-bestand.
 """
 import copy
 import datetime as dt
-import os
 
-from .. import afdruk, artindex, bestel, config
+from .. import afdruk, artindex, bestel, pdfmail
 from ..data import Gelijktijdig
-from ..gemeen import druk_return, pu
+from ..gemeen import druk_return, kies_druk, pu
 from ..relaties import relatie
 from . import copbest6
 
@@ -293,7 +292,6 @@ def _zin(t, keuzes, standaard, tekst):
 
 
 def start(t, d):
-    nr_pr = config.station().get("printer", afdruk.PREVIEW)
     while True:
         t.cls()
         t.at(0, 0).p("MAKEN BESTELBRIEF")
@@ -346,9 +344,11 @@ def start(t, d):
         except Gelijktijdig as e:
             druk_return(t, f"NIET BEWAARD: {e}"[:70], 22, 0)
             continue
-        if afdruk.beschikbaar(nr_pr):
+        nr_pr = kies_druk(t, 18, 0)
+        if nr_pr:
             pad, _ = afdruk.druk_af(copbest6.regels(d, b.hoofd, b.lijnen) + ["\f"], nr_pr, f"BESTEL{b.hoofd['ref']}", formulier=2,
-                                    archief=("BESTELBON", f"BESTEL{b.hoofd['ref']}"))  # BESTELB6: /f=2
-            druk_return(t, f"BEWAARD EN AFGEDRUKT: {os.path.basename(pad)}"[:69], 20, 10)
+                                    archief=("BESTELBON", f"BESTEL{b.hoofd['ref']}"),
+                                    mail_aan=pdfmail.lev_adres(b.hoofd["lev"]) if nr_pr == afdruk.EMAIL else "")  # BESTELB6: /f=2
+            druk_return(t, ("BESTELBRIEF BEWAARD - " + afdruk.melding(nr_pr, pad))[:69], 20, 10)
         else:
-            druk_return(t, "BEWAARD - PRINTER VAN DIT STATION NIET OP DEZE PC", 20, 10)
+            druk_return(t, "BEWAARD, NIET AFGEDRUKT", 20, 10)

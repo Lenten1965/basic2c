@@ -203,7 +203,7 @@ def zonder_stuurcodes(r):
 class Rapport:
     """Vangt de 'printer'-uitvoer op; wordt een tekstbestand in PYTHON\\uitvoer en/of op het scherm getoond."""
 
-    def __init__(self, naam, formulier=0, kopies=1, liggend=None, archief=None):
+    def __init__(self, naam, formulier=0, kopies=1, liggend=None, archief=None, mail_aan=""):
         """formulier/kopies/liggend = de WANGprint-argumenten van het global5-programma (/f=, /k=, /LC).
         liggend None: /LC enkel als een regel breder is dan 80 tekens."""
         self.naam = naam
@@ -211,6 +211,7 @@ class Rapport:
         self.formulier = formulier
         self.kopies = kopies
         self.liggend = liggend
+        self.mail_aan = mail_aan  # voorgesteld adres bij 6=MAIL
         self.archief = archief  # (map, naam): PDF ook bewaren in SERVER2012/<map>/PDF/<naam>.pdf
 
     def p(self, tekst=""):
@@ -301,59 +302,86 @@ class WangUit:
         with open(pad, "w", encoding="cp1252", errors="replace", newline="") as f:
             f.write(self.tekst())
 
+UITVOER = "1=SCHERM 2=TXT 3=EXCEL 4=PRINTER 5=PDF 6=MAIL"
+UITVOER_KORT = "1=SCHERM 2=TXT 3=XLS 4=PRN 5=PDF 6=MAIL"  # waar maar 40 kolommen vrij zijn
+
+
 def kies_uitvoer(t, rij=2, kol=30):
-    """Vervangt 'KEUZE PRINTER': 1=SCHERM 2=TXT 3=EXCEL 4=PRINTER, 0 = einde (Alain 17-12-2026, alle
-    programma's; vroeger 2=BESTAND 3=OPENEN). Het TXT- of CSV-bestand wordt meteen geopend (webversie: gedownload).
-    Bij 3 maakt lever_af de CSV uit rapport.csv (rijen) als het programma die vult, anders uit de afgedrukte
-    regels (csv_uit_regels).
-    RETURN = 4 (Alain, 11-12-2026). Bij 4 wordt het printernummer onthouden in t.printer_nr (standaard: de
-    printer van dit station, normaal 6 = WINDOWS (Preview): PDF met wangprint.py, meteen getoond)."""
+    """Vervangt 'KEUZE PRINTER': 1=SCHERM 2=TXT 3=EXCEL 4=PRINTER 5=PDF 6=MAIL, 0 = einde (Alain 28-12-2026).
+    Het TXT- of CSV-bestand wordt meteen geopend (webversie: gedownload). Bij 3 maakt lever_af de CSV uit
+    rapport.csv (rijen) als het programma die vult, anders uit de afgedrukte regels (csv_uit_regels).
+    RETURN = 4 (Alain, 11-12-2026): daarna het printernummer, RETURN = de vaste printer (afdruk.standaard_printer).
+    5 en 6 zijn voor de programma's ook "4": het printernummer in t.printer_nr is dan 6 (PDF) of 4 (E-MAIL)."""
     if afdruk.ALLES_PDF:
         t.printer_nr = afdruk.PREVIEW
         return 4
-    t.at(rij, kol, 50).p("UITVOER : 1=SCHERM 2=TXT 3=EXCEL 4=PRINTER")
+    b = min(50, KOL_REST(kol))
+    t.at(rij, kol, b).p(UITVOER if len(UITVOER) < b else UITVOER_KORT)
     while True:
-        t.at(rij + 1, kol, 50)
+        t.at(rij + 1, kol, b)
         v = t.getal("KEUZE (0=EINDE) : ", 2, "4")
-        if v == 4:
-            nr = kies_printer(t, rij + 1, kol)
+        if v in (4, 5, 6):
+            nr = {5: afdruk.PREVIEW, 6: afdruk.EMAIL}.get(v) or kies_printer(t, rij + 1, kol)
             if nr is None:
                 continue
             t.printer_nr = nr
-            oms = afdruk.printers()[nr - 1]["omschrijving"] or f"PRINTER {nr}"
-            t.at(rij, kol, 50).p(f"PRINTER : {oms}- /A4"[:49])
-            t.at(rij + 1, kol, 50)
-            return v
+            t.at(rij, kol, b).p(f"PRINTER : {afdruk.printer_naam(nr)}- /A4"[:b - 1])
+            t.at(rij + 1, kol, b)
+            return 4
         if v in (0, 1, 2, 3):
             namen = ["", "SCHERM", "TXT", "EXCEL"]
-            t.at(rij, kol, 50).p("UITVOER : " + namen[v] if v else "")
-            t.at(rij + 1, kol, 50)
+            t.at(rij, kol, b).p("UITVOER : " + namen[v] if v else "")
+            t.at(rij + 1, kol, b)
             return v
 
 
 def kies_printer(t, rij, kol):
-    """Printernummer vragen; RETURN = standaardprinter van dit station. Controleert of de Windows-printer
-    op deze PC bestaat (zoals 'wangprint printers')."""
+    """Printernummer vragen; RETURN = de vaste printer van dit station voor dit programma. Controleert of de
+    Windows-printer op deze PC bestaat (zoals 'wangprint printers'). 4 = E-MAIL, 6 = PDF."""
     if afdruk.ALLES_PDF:
         return afdruk.PREVIEW
-    std = config.station().get("printer", afdruk.PREVIEW)
+    std = afdruk.standaard_printer()
+    b = min(50, KOL_REST(kol))
     while True:
-        t.at(rij, kol, 50)
+        t.at(rij, kol, b)
         nr = t.getal(f"PRINTERNR 1-20 (RETURN={std}, 0=TERUG) : ", 2, str(std))
         if nr in (0, "ESC"):
             return None
         tabel = afdruk.printers()
-        if not isinstance(nr, int) or not 1 <= nr <= len(tabel) or not (tabel[nr - 1]["omschrijving"] or nr == afdruk.PREVIEW):
+        if not isinstance(nr, int) or not 1 <= nr <= len(tabel) or not (
+                tabel[nr - 1]["omschrijving"] or nr in (afdruk.PREVIEW, afdruk.EMAIL)):
             t.at(22, 0, 80).p(f"PRINTER {nr} NIET IN DE PRINTERTABEL")
-            continue
-        if nr == afdruk.EMAIL:
-            t.at(22, 0, 80).p("E-MAIL IS NOG NIET OMGEZET")
             continue
         if not afdruk.beschikbaar(nr):
             t.at(22, 0, 80).p(f"{tabel[nr - 1]['windowsnaam']} NIET GEVONDEN OP {config.STATION}"[:79])
             continue
         t.at(22, 0, 80)
         return nr
+
+
+def kies_druk(t, rij=22, kol=0):
+    """Voor programma's die zonder vraag op de vaste printer afdrukten: 4=PRINTER (RETURN) 5=PDF 6=MAIL.
+    Geeft het printernummer of None (0 = niet afdrukken)."""
+    std = afdruk.standaard_printer()
+    while True:
+        t.at(rij, kol, KOL_REST(kol))
+        v = t.getal(f"4={afdruk.printer_naam(std)[:36].strip()} 5=PDF 6=MAIL (0=EINDE) : ", 2, "4", leeg=4)
+        if v in (0, "ESC"):
+            return None
+        if v in (4, 5, 6):
+            t.at(rij, kol, KOL_REST(kol))
+            return {4: std, 5: afdruk.PREVIEW, 6: afdruk.EMAIL}[v]
+
+
+def kies_ander(t, rij, huidig):
+    """-1=ANDERE PRINTER/PDF/MAIL: geeft het nieuwe printernummer, of het huidige bij 0 of ESC."""
+    t.at(rij, 0, 80)
+    v = t.getal("4=PRINTER 5=PDF 6=MAIL (0=TERUG) : ", 2, "4", leeg=4)
+    if v == 5:
+        return afdruk.PREVIEW
+    if v == 6:
+        return afdruk.EMAIL
+    return (kies_printer(t, rij, 0) if v == 4 else None) or huidig
 
 
 def lever_af(t, rapport, keuze, ext="txt", inhoud=None):
@@ -363,19 +391,19 @@ def lever_af(t, rapport, keuze, ext="txt", inhoud=None):
         return
     if keuze == 4:
         regels = rapport.regels if inhoud is None else inhoud.splitlines()
-        nr = getattr(t, "printer_nr", None) or config.station().get("printer", afdruk.PREVIEW)
+        nr = getattr(t, "printer_nr", None) or afdruk.standaard_printer()
         try:
             pad, _ = afdruk.druk_af(regels, nr, rapport.naam.upper(), formulier=getattr(rapport, "formulier", 0),
                                     kopies=getattr(rapport, "kopies", 1), liggend=getattr(rapport, "liggend", None),
-                                    archief=getattr(rapport, "archief", None))
+                                    archief=getattr(rapport, "archief", None),
+                                    mail_aan=getattr(rapport, "mail_aan", ""))
         except (OSError, ValueError) as e:
             druk_return(t, f"AFDRUKKEN MISLUKT: {e}"[:60])
             return
-        if afdruk.ALLES_PDF:
-            druk_return(t, f"PDF: {os.path.basename(pad)}"[:60])
-            return
-        oms = afdruk.printers()[nr - 1]["omschrijving"] or f"PRINTER {nr}"
-        druk_return(t, f"NAAR {oms}: {os.path.basename(pad)}"[:60])
+        if nr == afdruk.EMAIL:
+            return  # het mailscherm meldde al of de mail vertrokken is
+        naar = "" if nr == afdruk.PREVIEW else f"NAAR {afdruk.printer_naam(nr)}: "
+        druk_return(t, (naar or "PDF: ")[:35] + os.path.basename(pad)[:60 - len((naar or "PDF: ")[:35])])
     elif keuze in (2, 3):
         if keuze == 3 and inhoud is None:  # 3=EXCEL: CSV met ; en decimale komma
             rijen = getattr(rapport, "csv", None)

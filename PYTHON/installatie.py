@@ -184,15 +184,18 @@ def server():
 
 # ------------------------------------------------------------------ 3 terminal
 def vraag_terminal(nr, huidig, data_map):
-    """Startmenu en standaardprinter voor terminal nr: {"menu": ..., "printer": ...}."""
+    """Startmenu en vaste printer voor terminal nr: {"menu": ..., "printer": ...}; zonder "printer" zoals global5."""
     print(f"   Startmenu voor terminal {nr}:")
     for i, m in enumerate(MENUS, 1):
         print(f"     {i} = {m:<9} {MENU_UITLEG[m]}")
     std = MENUS.index(huidig["menu"]) + 1 if huidig.get("menu") in MENUS else 1
     menu = MENUS[getal("Keuze", std, 1, len(MENUS)) - 1]
     toon_printers(data_map)
-    printer = getal(f"Standaardprinter (1-20, {PREVIEW} = voorbeeld op het scherm)", huidig.get("printer", PREVIEW), 1, 20)
-    return {"menu": menu, "printer": printer}
+    printer = getal(f"Vaste printer (1-20, 0 = zoals in global5, {PREVIEW} = PDF)", huidig.get("printer", 0), 0, 20)
+    uit = {**huidig, "menu": menu, "printer": printer}
+    if not printer:
+        uit.pop("printer")
+    return uit
 
 
 def toon_printers(data_map):
@@ -278,7 +281,7 @@ def terminal():
         print("   Gestopt: niets gewijzigd.")
         return
     huidig = tab.get(str(nr), {})
-    if huidig and not ja(f"Terminal {nr}: {huidig.get('menu')} en printer {huidig.get('printer')} aanpassen?", False):
+    if huidig and not ja(f"Terminal {nr}: {huidig.get('menu')} en printer {huidig.get('printer', 'zoals global5')} aanpassen?", False):
         instel = huidig
     else:
         instel = vraag_terminal(nr, huidig, data_map)
@@ -297,11 +300,12 @@ def terminal():
         st.update({"terminal": nr, "pdf_test": not echt})
         st.pop("menu", None)      # menu en printer komen uit de terminaltabel
         st.pop("printer", None)
+        st.pop("printer_facturen", None)
         schrijf_json(st_pad, st)
     print("")
-    print(f"   Klaar: {station} = terminal {nr}, start in {instel['menu']}, printer {instel['printer']}, "
+    print(f"   Klaar: {station} = terminal {nr}, start in {instel['menu']}, printer {instel.get('printer', 'zoals global5')}, "
           f"{'echt afdrukken' if echt else 'PDF-teststand'}.")
-    print("   Later wijzigen: MENU.MN 18 = INGEVEN TERMINALS.")
+    print("   Later wijzigen: MENU.MN 18 = INGEVEN TERMINALS (17 = PRINTERS).")
 
 
 # ------------------------------------------------------------------ keuze

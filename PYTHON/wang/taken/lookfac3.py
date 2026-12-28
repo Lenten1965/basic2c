@@ -225,7 +225,7 @@ def _job1(t, d):
                 continue
             t.printer_nr = nr
             keuze = 4
-            t.at(2, 30, 50).p(f"PRINTER : {afdruk.printers()[nr - 1]['omschrijving'] or nr}- /A4")
+            t.at(2, 30, 50).p(f"PRINTER : {afdruk.printer_naam(nr)}- /A4"[:49])
         while True:
             codes = _typenrs(t)
             if codes == "-1":

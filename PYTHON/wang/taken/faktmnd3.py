@@ -14,7 +14,7 @@ bereikbaar): het menu FACTUREN MAKEN = 1 / GEGEVENS INBR = 2 / GEGEVENS PRINTEN 
 Het factuurbestand gaat naar UITGFACT in de SERVER2012-kopie (in global5 J:\UITGFACT, nooit naar J:) en wordt
 op het einde met WANGprint /f=5 als PDF afgedrukt (behalve bij klanten met "enkel per e-mail").
 Afwijkingen zoals bij KLIFAK5: het bezet zetten (klant, STAT, FACMAIL, dagboek) wordt niet nagebootst en
-"ANDERE PRINTER=-1" vraagt enkel opnieuw (alles gaat naar PDF).
+"ANDERE PRINTER=-1" vraagt enkel opnieuw (facturen gaan naar de vaste factuurprinter).
 """
 from ..gemeen import cnv, druk_return, lever_af, pu, wnum
 from ..platters import open_platter, schrijf_da, schrijf_dc

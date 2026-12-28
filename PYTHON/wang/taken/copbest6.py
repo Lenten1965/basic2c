@@ -8,10 +8,9 @@ Bestellijst T1 (Depagas & Marnix) of T2 (Mieke), bestelbriefnr, dan:
 Afdruk 1800-2590: leverancier (D19, of het adres bij levnr 99), ref, besteldatum, aanhef, lijnen
 "#### ###### ## ...", extra korting, omschrijving, slot. Gira (20254) in het Duits. Alleen lezen.
 """
-import os
 
-from .. import afdruk, bestel, config
-from ..gemeen import druk_return, pu
+from .. import afdruk, bestel, pdfmail
+from ..gemeen import druk_return, kies_ander, pu
 from ..relaties import relatie
 
 A0 = {3: "Wir bestellen hiermit,an unsere allgemeine Lieferbedinungen,folgendes Material:",
@@ -76,7 +75,7 @@ def regels(d, hoofd, lijnen, b=2, b1=2, b2=2):
 
 
 def start(t, d):
-    nr_pr = config.station().get("printer", afdruk.PREVIEW)
+    nr_pr = afdruk.standaard_printer()
     while True:
         t.cls()
         t.at(0, 0).p("KOPIE VAN BESTELBRIEF")
@@ -89,14 +88,11 @@ def start(t, d):
         while True:
             t.wis_rijen(10, 23)
             t.at(10, 10)
-            n0 = t.invoer("GEEF BESTELBRIEFNR. (-1=ANDERE PRINTER) : ", 5).strip()
+            n0 = t.invoer("GEEF BESTELBRIEFNR. (-1=ANDERE PRINTER/PDF/MAIL) : ", 5).strip()
             if n0 in ("", "0", "ESC"):
                 break
             if n0 == "-1":
-                from ..gemeen import kies_printer
-                n = kies_printer(t, 21, 0)
-                if n:
-                    nr_pr = n
+                nr_pr = kies_ander(t, 21, nr_pr)
                 continue
             f = bestel.zoek(t6, n0)
             if not f:
@@ -119,5 +115,6 @@ def start(t, d):
                 druk_return(t, "PRINTER VAN DIT STATION NIET OP DEZE PC", 22, 0)
                 continue
             pad, _ = afdruk.druk_af(regels(d, hoofd, lijnen, b, b1, b2) + ["\f"], nr_pr, f"BESTEL{n0}", formulier=22,
-                                    archief=("BESTELBON", f"BESTEL{n0}"))  # COPBEST6: /f=22
-            druk_return(t, f"AFGEDRUKT: {os.path.basename(pad)}"[:69], 20, 10)
+                                    archief=("BESTELBON", f"BESTEL{n0}"),
+                                    mail_aan=pdfmail.lev_adres(hoofd["lev"]) if nr_pr == afdruk.EMAIL else "")  # COPBEST6: /f=22
+            druk_return(t, afdruk.melding(nr_pr, pad)[:69], 20, 10)

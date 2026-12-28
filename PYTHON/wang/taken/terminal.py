@@ -4,8 +4,10 @@ TERMINAL ("INGEVEN TERMINALS", MENU.MN 18) en FREEPRNT ("INGEVEN PRINTERS", MENU
 Op de Wang krijgt elke terminal een nummer (#TERM), een startmenu en een standaardprinter (PN01).
 Hier (zie wang/config.py):
   * <data_map>\\terminals.json   GEDEELD: per terminalnummer {"menu": "MENU.TZA", "printer": 3}
-  * <data_map>\\stations\\<PC>.json  PER PC: "terminal" en eventueel een eigen "printer"/"menu"/"pdf_test"
-    (wint van de terminaltabel).
+  * <data_map>\\stations\\<PC>.json  PER PC: "terminal" en eventueel een eigen "printer", "printer_facturen",
+    "menu" en "pdf_test" (wint van de terminaltabel).
+  * staat er nergens een printer, dan geldt die van global5 voor dat programma en terminalnummer
+    (standaardprinters.py); facturen gaan in global5 op elke terminal naar printer 7.
 De Wang-programma's TERMINAL en FREEPRNT zelf zijn niet beschikbaar; deze schermen zijn een vereenvoudigde
 versie die enkel de Python-instellingen bijhoudt (de Wang wordt niet aangeraakt).
 """
@@ -27,18 +29,22 @@ def _scherm_terminals(t):
     _kop(t, "INGEVEN TERMINALS (PYTHON)")
     st, eigen = config.station(), config.station_bestand()
     t.at(2, 2).p(f"DIT STATION : {config.STATION}")
-    t.at(3, 2).p(f"TERMINAL {st['terminal']}   STARTMENU {config.startmenu()}   PRINTER {st['printer']}"
-                 f"{' (EIGEN)' if 'printer' in eigen else ''}   "
-                 f"{'TESTSTAND PDF' if st.get('pdf_test') else 'ECHT AFDRUKKEN'}")
+    t.at(3, 2).p(f"TERMINAL {st['terminal']}   STARTMENU {config.startmenu()}   "
+                 f"{'TESTSTAND: ELKE AFDRUK WORDT EEN PDF' if st.get('pdf_test') else 'ECHT AFDRUKKEN'}")
+    for r, oms, prog, sleutel in ((16, "FACTUREN", "KLIFAK5", "printer_facturen"), (17, "BONS", "BNLEVC5", "printer"),
+                                  (18, "LIJSTEN", "", "printer")):
+        nr = afdruk.standaard_printer(prog)
+        t.at(r, 2).p(f"{oms:<9} NAAR PRINTER {nr:>2} {afdruk.printer_naam(nr)[:34]}"
+                     f"{'  (EIGEN KEUZE)' if eigen.get(sleutel) or eigen.get('printer') else ''}")
     t.at(4, 2).p(f"GEDEELDE DATAMAP : {config.DATA_MAP}"[:77])
     tab = config.terminals()
-    t.at(6, 2).p("TERM MENU PRINTER").at(6, 40).p("TERM MENU PRINTER")
+    t.at(5, 2).p("TERM MENU PRINTER").at(5, 40).p("TERM MENU PRINTER")
     for i in range(1, 21):
-        r, k = (6 + i, 2) if i <= 10 else (i - 4, 40)
+        r, k = (5 + i, 2) if i <= 10 else (i - 5, 40)
         e = tab.get(i)
         t.at(r, k).p(f"{i:>4} {_menu_kort(e.get('menu')) if e else '-':<4} {e.get('printer', '-') if e else '-':>4}")
-    t.at(18, 2).p("1 = TERMINALNUMMER VAN DIT STATION   2 = TERMINAL IN DE TABEL WIJZIGEN")
-    t.at(19, 2).p("3 = EIGEN PRINTER VAN DIT STATION    4 = TESTSTAND PDF AAN/UIT   0 = EINDE")
+    t.at(19, 2).p("1 = TERMINALNUMMER DEZE PC  2 = TERMINALTABEL        3 = EIGEN PRINTER")
+    t.at(20, 2).p("4 = TESTSTAND PDF AAN/UIT   5 = EIGEN FACTUURPRINTER  0 = EINDE")
 
 
 def _vraag_menu(t, rij, huidig):
@@ -79,7 +85,7 @@ def terminals(t, d=None):
                     continue
                 e = dict(config.terminals().get(nr, {}))
                 e["menu"] = _vraag_menu(t, 21, e.get("menu", "MENU.TZA"))
-                p = _vraag_printer(t, 21, e.get("printer", afdruk.PREVIEW))
+                p = _vraag_printer(t, 21, e.get("printer", 0), "ZOALS GLOBAL5")
                 if p:
                     e["printer"] = p
                 else:
@@ -88,15 +94,15 @@ def terminals(t, d=None):
                     tab = config.terminals()  # opnieuw lezen: een ander station kan intussen gewijzigd hebben
                     tab[nr] = e
                     config.bewaar_terminals(tab)
-            elif j == 3:
-                st = config.station_bestand()
-                p = _vraag_printer(t, 21, st.get("printer", 0), "VOLGENS TERMINALTABEL")
+            elif j in (3, 5):
+                sleutel = "printer" if j == 3 else "printer_facturen"
+                p = _vraag_printer(t, 21, config.station_bestand().get(sleutel, 0), "ZOALS GLOBAL5")
                 with sloten.slot("stations"):
                     st = config.station_bestand()
                     if p:
-                        st["printer"] = p
+                        st[sleutel] = p
                     else:
-                        st.pop("printer", None)
+                        st.pop(sleutel, None)
                     config.bewaar_station(st)
             elif j == 4:
                 with sloten.slot("stations"):
@@ -107,21 +113,66 @@ def terminals(t, d=None):
             druk_return(t, f"NIET BEWAARD: {e}"[:70], 21, 2)
 
 
-def printers(t, d=None):
-    """De printertabel (PRINTERS van D11, gedeeld) met per printer of hij op DEZE PC bestaat."""
+def _toon_printers(t, tabel, lokaal):
     _kop(t, "PRINTERS (PYTHON)")
-    tabel = afdruk.printers()
-    lokaal = afdruk.lokale_printers()
-    std = config.station().get("printer", afdruk.PREVIEW)
+    std = {afdruk.standaard_printer(p) for p in ("", "BNLEVC5", "KLIFAK5")}
     t.at(2, 1).p(" NR OMSCHRIJVING        WINDOWS-PRINTER               LADE  OP " + config.STATION[:14])
     for i, pr in enumerate(tabel[:20]):
         nr = i + 1
         if nr == afdruk.PREVIEW:
-            ok = "VOORBEELD"
+            ok = "PDF"
+        elif nr == afdruk.EMAIL:
+            ok = "PDF MAILEN"
         elif not pr.get("windowsnaam"):
             ok = "-"
         else:
             ok = afdruk.windows_printer(pr["windowsnaam"], lokaal) and "OK" or "NIET GEVONDEN"
-        t.at(3 + i, 1).p(f"{'*' if nr == std else ' '}{nr:>2} {pr.get('omschrijving', '')[:18]:<18} "
+        t.at(3 + i, 1).p(f"{'*' if nr in std else ' '}{nr:>2} {pr.get('omschrijving', '')[:18]:<18} "
                          f"{pr.get('windowsnaam', '')[:29]:<29} {pr.get('lade', 0):>4}  {ok}"[:78])
-    druk_return(t, "* = STANDAARDPRINTER VAN DIT STATION. AANPASSEN IN printers.json", 23, 1)
+
+
+def _wijzig_printer(t, nr, lokaal):
+    """"INGEVEN & VERBETEREN WINDOWS PRINTNAMEN" voor printer nr: een printer van deze PC kiezen of intikken."""
+    pr = dict(afdruk.printers()[nr - 1])
+    _kop(t, f"PRINTER {nr}")
+    t.at(2, 2).p("PRINTERS VAN DEZE PC :")
+    for i, naam in enumerate(lokaal[:14]):
+        t.at(3 + i, 2).p(f"{i + 1:>2} = {naam}"[:76])
+    t.at(18, 2)
+    oms = t.invoer("OMSCHRIJVING : ", 30, pr.get("omschrijving", "")).strip()
+    if oms == "ESC":
+        return
+    t.at(19, 2)
+    w = t.invoer("WINDOWS-NAAM (NR UIT DE LIJST OF TIKKEN) : ", 30, pr.get("windowsnaam", "")).strip()
+    if w == "ESC":
+        return
+    if w.isdigit() and 1 <= int(w) <= min(14, len(lokaal)):
+        w = lokaal[int(w) - 1]
+    t.at(20, 2)
+    lade = t.getal("LADE (0-9) : ", 2, str(pr.get("lade", 0)), leeg=pr.get("lade", 0))
+    if not isinstance(lade, int) or not 0 <= lade <= 9:
+        return
+    t.at(21, 2, 77)
+    if t.getal(f"PRINTER {nr} = {w[:30]} BEWAREN VOOR ALLE PC'S (JA=1) : ", 2, "", leeg=0) != 1:
+        return
+    try:
+        with sloten.slot("printers"):
+            tabel = afdruk.printers()  # opnieuw lezen: een ander station kan intussen gewijzigd hebben
+            tabel[nr - 1].update({"omschrijving": oms, "windowsnaam": w, "lade": lade})
+            config.schrijf_json(config.PRINTERS, tabel)
+    except (sloten.Gelijktijdig, OSError) as e:
+        druk_return(t, f"NIET BEWAARD: {e}"[:60], 22, 2)
+
+
+def printers(t, d=None):
+    """De printertabel (PRINTERS van D11, gedeeld) met per printer of hij op DEZE PC bestaat, en verbeteren."""
+    lokaal = afdruk.lokale_printers()
+    while True:
+        _toon_printers(t, afdruk.printers(), lokaal)
+        t.at(23, 1, 78)
+        nr = t.getal("* = VASTE PRINTER VAN DEZE PC. WIJZIGEN PRINTERNR (0=EINDE) : ", 2, "", leeg=0)
+        if not isinstance(nr, int) or not 1 <= nr <= 20:
+            return
+        if nr in (afdruk.PREVIEW, afdruk.EMAIL):
+            continue
+        _wijzig_printer(t, nr, lokaal)

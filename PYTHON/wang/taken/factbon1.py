@@ -19,7 +19,7 @@ B66=2 automatische printer: D=7 = per factuur een tekstbestand UFCnnnnn.TXT):
 Het factuurbestand gaat naar UITGFACT in de SERVER2012-kopie (in global5 J:\UITGFACT, nooit naar J:) en wordt
 op het einde met WANGprint /f=5 als PDF afgedrukt (behalve bij klanten met "enkel per e-mail").
 Afwijkingen zoals bij KLIFAK5: het bezet zetten (STAT, FACMAIL, dagboek, klant) wordt niet nagebootst en
-"ANDERE PRINTER=-1" vraagt enkel opnieuw (alles gaat naar PDF). Enkel bons op de D1D-kopie (+ werkkopie-overlay):
+"ANDERE PRINTER=-1" vraagt enkel opnieuw (facturen gaan naar de vaste factuurprinter). Enkel bons op de D1D-kopie (+ werkkopie-overlay):
 bons die de Python-BNLEVC5 in de werkkopie (bons\*.json) maakte, worden hier nog niet gevonden.
 STOP in global5 = melding en terug naar het menu.
 """

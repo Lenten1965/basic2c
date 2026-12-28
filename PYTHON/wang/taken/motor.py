@@ -5,8 +5,8 @@ van motoren. Zelfde formules als MOTOR regels 110-120 en 210. Uitschrijven gaat 
 """
 import math
 
-from .. import afdruk, config
-from ..gemeen import pu
+from .. import afdruk
+from ..gemeen import kies_druk, pu
 
 L1 = "." * 52
 L2 = "*" * 52
@@ -88,7 +88,9 @@ def start(t, d):
             for i, r in enumerate(regels):
                 t.at(i, 0).p(r)
             if p:
-                afdruk.druk_af(regels + ["\f"], config.station().get("printer", afdruk.PREVIEW), "MOTOR")
+                nr = kies_druk(t)
+                if nr:
+                    afdruk.druk_af(regels + ["\f"], nr, "MOTOR")
             t.at(len(regels) + 1, 0)
             a2 = t.getal("Wil U een ander AANTAL DRADEN neen=EXEC/JA= gewenst AANT inbr? ", 3, "", leeg=0)
             if not isinstance(a2, int) or a2 == 0:

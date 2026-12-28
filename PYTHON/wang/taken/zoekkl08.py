@@ -12,10 +12,9 @@ Bonlijn D1E sector INT(l/2)+1000: L(12) ########, tekst 49-119; L(1) bonnr, L(2)
   L(3) btwcd, L(4) aantal, L(6) prijs, L(8) recupel. Klant: P(7) = laatste bon, P(3) = laatste factuur.
 3 (werkbons) wordt niet meer gebruikt en is niet omgezet. Alles alleen lezen uit de kopieën.
 """
-import os
 
-from .. import afdruk, bonwerk, config
-from ..gemeen import pu
+from .. import afdruk, bonwerk
+from ..gemeen import kies_druk, pu
 from ..platters import open_platter
 from ..relaties import ufact_cijfers, ufact_tekst
 from ..wangbestand import tekst, unpack
@@ -275,14 +274,12 @@ def _detail_bon(t, b):
 
 
 def _afdrukken(t, k, naam, kop, regels):
-    nr = config.station().get("printer", afdruk.PREVIEW)
-    if not afdruk.beschikbaar(nr):
-        t.at(22, 0, 80).p("PRINTER VAN DIT STATION NIET OP DEZE PC - DRUK RETURN : ")
-        t.invoer(None, 2)
+    nr = kies_druk(t)
+    if nr is None:
         return
     uit = [f"{k['K']:g}" + " " * 12 + k["N"][1], k["N"][2], k["N"][3], "", kop, ""] + regels + ["\f"]
-    pad, _ = afdruk.druk_af(uit, nr, f"{naam}{k['K7']}")
-    t.at(22, 0, 80).p(f"AFGEDRUKT: {os.path.basename(pad)} - DRUK RETURN : ")
+    pad, _ = afdruk.druk_af(uit, nr, f"{naam}{k['K7']}", mail_aan=k.get("EM0", ""))
+    t.at(22, 0, 80).p(afdruk.melding(nr, pad)[:60] + " - DRUK RETURN : ")
     t.invoer(None, 2)
 
 

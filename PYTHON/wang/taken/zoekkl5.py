@@ -20,8 +20,8 @@ import datetime as dt
 import os
 import subprocess
 
-from .. import afdruk, config
-from ..gemeen import pu, toon_tekst
+from .. import afdruk, config, pdfmail
+from ..gemeen import kies_druk, pu, toon_tekst
 from ..platters import open_platter
 from ..relaties import dc, relatie, telnr, ufact, ufact_cijfers, ufact_tekst
 from ..wangbestand import tekst, unpack
@@ -351,10 +351,12 @@ def _lijst_facturen(t, k, d, printer):
         regels.append((n, pu(LIJST_IMG, fu1[1], fu1[2], f["X1"], f["X5"], f["X06"], fu1[4], f["C"][4], f["FU3"][6])))
         n = f["F03"]
     if printer:
-        nr = config.station().get("printer", afdruk.PREVIEW)
+        nr = kies_druk(t)
+        if nr is None:
+            return
         uit = [f"{k['K']:g}" + " " * 12 + k["N"][1], "", kop] + [r for _, r in regels] + ["\f"]
-        pad, _ = afdruk.druk_af(uit, nr, f"KLFACT{k['K7']}")
-        t.at(22, 0, 80).p(f"AFGEDRUKT: {os.path.basename(pad)}")
+        pad, _ = afdruk.druk_af(uit, nr, f"KLFACT{k['K7']}", mail_aan=k.get("EM0", ""))
+        t.at(22, 0, 80).p(afdruk.melding(nr, pad)[:79])
         return
     blad = 0
     while True:
@@ -389,9 +391,12 @@ def _txt_fact(t, f01, printer):
         t.invoer(None, 2)
         return
     if printer:
-        nr = config.station().get("printer", afdruk.PREVIEW)
-        uit, _ = afdruk.druk_bestand(pad, nr, formulier=25)
-        t.at(22, 0, 80).p(f"AFGEDRUKT: {os.path.basename(uit)}")
+        nr = kies_druk(t)
+        if nr is None:
+            return
+        uit, _ = afdruk.druk_bestand(pad, nr, formulier=25,
+                                     mail_aan=pdfmail.factuur_adres(f01) if nr == afdruk.EMAIL else "")
+        t.at(22, 0, 80).p(afdruk.melding(nr, uit)[:79])
         return
     cmd = afdruk.opdracht(pad, afdruk.PREVIEW, formulier=25)
     if os.path.exists(cmd[0]):

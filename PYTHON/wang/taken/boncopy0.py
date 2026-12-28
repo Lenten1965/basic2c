@@ -7,10 +7,9 @@ bij factuurcode 9), bonlijnen, recupel, kortingen, totalen, betalingen uit het k
 Leest de kopieën D1D (bonhoofd, +21000 = afhaler), D1E (bonlijnen), D1F (kasboek), klant D19/D29,
 en eerst de bons uit de werkkopie (bnlevc5). Alleen lezen; afdruk naar een printer van deze pc.
 """
-import os
 
-from .. import afdruk, bonwerk, config
-from ..gemeen import druk_return, pu
+from .. import afdruk, bonwerk, pdfmail
+from ..gemeen import druk_return, kies_ander, pu
 from ..platters import open_platter
 from ..wangbestand import tekst, unpack
 from . import zoekkl5 as Z5
@@ -234,12 +233,8 @@ def start(t, d, offerte=False):
     """offerte=True = OFFCOPY0 (COPY'S MAKEN VAN OFFERTEBONS): enkel offertes, altijd met prijs."""
     t.cls()
     t.at(0, 5 if offerte else 10).p("COPY'S MAKEN VAN OFFERTEBONS - ALAIN -" if offerte else "OPMAKEN VAN DUBBELS LEVERINGSBONS")
-    nr_pr = config.station().get("printer", afdruk.PREVIEW)
-    try:
-        oms = afdruk.printers()[nr_pr - 1]["omschrijving"] or f"PRINTER {nr_pr}"
-    except (IndexError, KeyError, OSError, ValueError):
-        oms = f"PRINTER {nr_pr}"
-    t.at(2, 30, 49).p(f"PRINTER : {oms}- /A4"[:49])
+    nr_pr = afdruk.standaard_printer()
+    t.at(2, 30, 49).p(f"PRINTER : {afdruk.printer_naam(nr_pr)}- /A4"[:49])
     while True:
         t.wis_rijen(20, 23)
         t.at(20, 0)
@@ -247,11 +242,8 @@ def start(t, d, offerte=False):
         if z in (0, "ESC") or not isinstance(z, int):
             return
         if z < 0:
-            from ..gemeen import kies_printer
-            n = kies_printer(t, 21, 0)
-            if n:
-                nr_pr = n
-                t.at(2, 30, 49).p(f"PRINTER : {afdruk.printers()[n - 1]['omschrijving']}- /A4"[:49])
+            nr_pr = kies_ander(t, 21, nr_pr)
+            t.at(2, 30, 49).p(f"PRINTER : {afdruk.printer_naam(nr_pr)}- /A4"[:49])
             continue
         bon = lees_bon(z, offerte)
         if bon is None:
@@ -281,8 +273,10 @@ def start(t, d, offerte=False):
             druk_return(t, "PRINTER VAN DIT STATION NIET OP DEZE PC", 22, 0)
             continue
         regels = afdruk_regels(bon, d, y == 2) + ["\f"]
+        mail_aan = pdfmail.klant_adres(bon.get("klantnr") or 0) if nr_pr == afdruk.EMAIL else ""
         pad, _ = afdruk.druk_af(regels, nr_pr, f"{'OFFCOPY' if offerte else 'BONCOPY'}{z}", kopies=d2,
                                     formulier=22,  # BONCOPY0: /f=22
-                                    archief=("OFFERTE", f"OFF{int(z):06d}") if offerte else ("LEVBON", f"{int(z):06d}"))
+                                    archief=("OFFERTE", f"OFF{int(z):06d}") if offerte else ("LEVBON", f"{int(z):06d}"),
+                                    mail_aan=mail_aan)
         t.wis_rijen(21, 23)
-        t.at(22, 10, 70).p(f"AFGEDRUKT: {os.path.basename(pad)}"[:69])
+        t.at(22, 10, 70).p(afdruk.melding(nr_pr, pad)[:69])

@@ -191,8 +191,7 @@ def _scherm_of_printer(t, rij=5):
         if nr is None:
             return None
         t.printer_nr = nr
-        oms = afdruk.printers()[nr - 1]["omschrijving"] or f"PRINTER {nr}"
-        t.at(2, 30, 50).p(f"PRINTER : {oms}- /A4")
+        t.at(2, 30, 50).p(f"PRINTER : {afdruk.printer_naam(nr)}- /A4"[:49])
         return 4
     return 1 if v == 2 else None
 

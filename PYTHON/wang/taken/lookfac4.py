@@ -276,7 +276,7 @@ def _job1(t, d):
                 continue
             t.printer_nr = nr
             keuze = 4
-            t.at(2, 30, 50).p(f"PRINTER : {afdruk.printers()[nr - 1]['omschrijving'] or nr}- /A4")
+            t.at(2, 30, 50).p(f"PRINTER : {afdruk.printer_naam(nr)}- /A4"[:49])
         t.at(6, 10, 69)
         s9 = t.getal("ZONDER KLANT DETAIL=1 / MET=2 / EINDE=0 : ", 2, "", leeg=2)
         if s9 not in (1, 2):

@@ -8,8 +8,8 @@ Detailscherm volgens 2750 (masker) en 2400-2590, laatste inkomende factuur (nieu
 met 1 = vorige, 2 = volgende, 3 = lijst facturen (13 = op printer), F1 = extra info (D29 + LEVBANK).
 Alles alleen lezen, uit de platterkopieën in BACKUP.
 """
-from .. import afdruk, config
-from ..gemeen import pu
+from .. import afdruk, pdfmail
+from ..gemeen import kies_druk, pu
 from ..relaties import datum6, dc, ifact, lev_extra, relatie, sleutels, telnr
 
 Z = ["", "lev bestaat niet meer", "leverancier failliet", "korting niet gekend", "bet normaal 30 dagen",
@@ -141,8 +141,11 @@ def _lijst_facturen(t, r, p3, printer):
                          fi1[8] // 100 % 10, f["FI3"][10]))
         p3 = fi1[7]
     if printer:
-        nr = config.station().get("printer", afdruk.PREVIEW)
-        afdruk.druk_af([f"LEVERANCIER : {r['K']:g}  {r['N'][1]}", ""] + regels + ["\f"], nr, "LEVFACT")
+        nr = kies_druk(t)
+        if nr is None:
+            return
+        afdruk.druk_af([f"LEVERANCIER : {r['K']:g}  {r['N'][1]}", ""] + regels + ["\f"], nr, "LEVFACT",
+                       mail_aan=pdfmail.lev_adres(r["nr"]) if nr == afdruk.EMAIL else "")
         return
     regels = regels[1:]
     blad = 0

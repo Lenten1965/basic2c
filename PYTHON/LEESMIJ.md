@@ -104,11 +104,12 @@ Zoals op de Wang (server + terminals): één gedeelde datamap, per PC een termin
 3. Start op elke PC één keer het menu: `data_map\stations\<PCNAAM>.json` wordt aangemaakt (terminal 1).
 4. MENU.MN **18 = INGEVEN TERMINALS** (vanuit MENU.TZA: 40, dan 18):
    1 = terminalnummer van deze PC, 2 = per terminal startmenu (TZA, MN, BH, ST, PS, AL) en standaardprinter,
-   3 = eigen printer voor deze PC (wint van de tabel), 4 = teststand PDF aan/uit.
+   3 = eigen printer voor deze PC (wint van de tabel), 4 = teststand PDF aan/uit, 5 = eigen printer enkel voor facturen.
+   Printer 0 = zoals in global5: per programma en terminalnummer (`wang/standaardprinters.py`), facturen naar 7.
    Dat komt in `terminals.json` (gedeeld) en `stations\<PC>.json`, bv.
    `terminals.json` = `{"1": {"menu": "MENU.MN", "printer": 1}, "2": {"menu": "MENU.TZA", "printer": 3}}`
    en `stations\TOONZAAL2.json` = `{"terminal": 2, "pdf_test": false}`.
-5. MENU.MN **17 = INGEVEN PRINTERS** toont de printertabel (`printers.json` = PRINTERS van D11) en welke printers op deze PC gevonden worden.
+5. MENU.MN **17 = INGEVEN PRINTERS** toont de printertabel (`printers.json` = PRINTERS van D11) en welke printers op deze PC gevonden worden; een printernummer ingeven = wijzigen.
 
 Stationnaam = `WANG_STATION`, anders in een Extern bureaublad-sessie `%CLIENTNAME%` (alle sessies op een
 terminalserver delen dezelfde `%COMPUTERNAME%`), anders `%COMPUTERNAME%`. `WANG_TERMINAL=n` overschrijft het
@@ -125,10 +126,10 @@ terminalnummer (bv. een tweede venster op dezelfde PC). Het venster toont menu, 
   bonnummer (getoond na het bewaren en op de afdruk); de tellers A2() worden herberekend. Het logboek vermeldt het station.
 * Testen zonder tweede PC: `python test_multiuser.py` (4 stations x 25 bewerkingen op een tijdelijke map; `python test_multiuser.py 8 40` = 8 stations).
 
-**Afdrukken**: keuze **4=PRINTER** bij de uitvoer. Printertabel `printers.json` = PRINTERS van D11
+**Afdrukken**: keuze **4=PRINTER** bij de uitvoer (5=PDF, 6=MAIL: PDF mailen met adres, onderwerp en tekst, `wang/pdfmail.py`). Printertabel `printers.json` = PRINTERS van D11
 (omschrijving, Windows-naam, lade); er wordt gecontroleerd of de Windows-printer op deze PC bestaat
 (zoals `wangprint printers`). Daarna `WANGprint bestand /k=1 /f=0 /p=1<lade> /pn=<naam> [/LC]`; printer 6 = voorbeeld.
-RETURN bij de printervraag = de standaardprinter van deze terminal.
+RETURN bij de printervraag = de vaste printer van deze PC (`afdruk.standaard_printer`).
 * **Teststand**: met `"pdf_test": true` in het stationsbestand (standaard voor een nieuw station) wordt niets afgedrukt
   maar maakt WANGprint 3 (Python) een PDF in `BASIC2C\PDF`. Echt afdrukken: `"pdf_test": false` (of 18, keuze 4).
 

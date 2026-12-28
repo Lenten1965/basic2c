@@ -77,11 +77,7 @@ def _klant_scherm(t, k, bonnr, nieuw=None):
 
 def _printer_naam():
     from .. import afdruk
-    nr = config.station().get("printer", afdruk.PREVIEW)
-    try:
-        return (afdruk.printers()[nr - 1]["omschrijving"] or f"PRINTER {nr}")[:24]
-    except (IndexError, KeyError, OSError, ValueError):
-        return f"PRINTER {nr}"
+    return afdruk.printer_naam(afdruk.standaard_printer())[:24]
 
 
 def _nieuwe_klant(t):
@@ -872,7 +868,8 @@ def _start(t, d):
         if not bon.kas:
             rap = Rapport(f"{'OFF' if bon.offerte else 'BON'}{bon.nr}", formulier=2, kopies=2,  # BNLEVC5: /k=2 /f=2
                           archief=("OFFERTE", f"OFF{int(bon.nr):06d}") if bon.offerte
-                          else ("LEVBON", f"{int(bon.nr):06d}"))
+                          else ("LEVBON", f"{int(bon.nr):06d}"),
+                          mail_aan=(bon.k or {}).get("EM0", "") or (bon.nieuw or {}).get("email", ""))
             for rg in afdruk_regels(bon, sl, d):
                 rap.p(rg) if rg != "\f" else rap.blad()
             rap.blad()
