@@ -74,7 +74,7 @@ D18 VERKGR · D66 = werkplatter voor de CL-exportprogramma's.
 - Uitvoerkeuze 1=scherm 2=txt 3=excel 4=printer 5=pdf 6=mail (28-12-2026); RETURN = 4. 5 en 6 zijn voor het programma
   ook 4, met t.printer_nr 6 of 4 (E-MAIL, pdfmail.py: adres, onderwerp, tekst). Vaste printer = afdruk.standaard_printer:
   eigen printer van de PC (facturen: `printer_facturen`) > terminaltabel > global5-tabel per programma en terminal
-  (standaardprinters.py; facturen overal 7) > 6 als de printer niet op de PC bestaat of in de webversie.
+  (standaardprinters.py; facturen overal 7) > 6 als de printer niet op de PC bestaat of in de webversie zonder LOKALE PRINTERS.
   Printer 6 = WINDOWS (Preview): wangprint.py maakt een PDF (zelfde /f=, /k=, /LC) en toont hem (in de webversie in de browser).
   Met een archief van het programma komt de PDF enkel in SERVER2012 (LEVBON\PDF\nnnnnn.pdf, BESTELBON\PDF,
   OFFERTE\PDF, WRKBON\PDF); alle andere afdrukken in `BASIC2C\PDF\<naam>_<tijd>.pdf` (Alain, 11-12-2026).
@@ -113,6 +113,15 @@ Multi user (gebouwd 9-12-2026):
   bewaren het volgende vrije nummer en worden de tellers A2() herberekend (vroeger: "INTUSSEN GEBRUIKT").
 - **Test**: `python PYTHON/test_multiuser.py [stations] [bewerkingen]` start meerdere stations als aparte
   processen op een tijdelijke gedeelde map. Nog te doen: test met twee echte PC's op de netwerkmap.
+
+### Webversie: afdrukken op de printers van de pc (28-12-2026)
+- Vinkje LOKALE PRINTERS (per pc, localStorage). De browser opent `basic2cprint:<sleutel>`; het printprogramma op de pc
+  (PowerShell, onderaan in `BASIC2C_LOKAAL_AFDRUKKEN.bat`) haalt het bestand op (GET druk/<sleutel>), start WANGprint.exe
+  en meldt het resultaat (POST). `WEB/lokaaldruk.py`: wachtrij per browser, sleutel 1 keer en 5 minuten geldig.
+- Een browser start zo'n link maar 1 keer per toets: een reeks gaat door omdat het printprogramma de volgende sleutel
+  krijgt en 5 s nawacht. Mislukt het, dan maakt het terminalproces er alsnog een PDF van.
+- Printerlijst van de pc -> `afdruk.LOKAAL` (None = alles PDF). Echt afdrukken vraagt ook `pdf_test` uit.
+- Een echte afdruk met een archief (LEVBON, BESTELBON, OFFERTE) wordt daarnaast als PDF bewaard.
 
 ### PC's en web op dezelfde gegevens (24-12-2026)
 

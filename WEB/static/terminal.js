@@ -186,6 +186,86 @@
     a.focus();
   }
 
+  // ------------------------------------------------------------------ lokale printers (Alain 28-12)
+  // Vinkje LOKALE PRINTERS, per pc bewaard: afdrukken voor een printer gaan naar het printprogramma op deze pc
+  // (BASIC2C_LOKAAL_AFDRUKKEN.bat) via de link basic2cprint:<sleutel>. Zie WEB/lokaaldruk.py.
+  var vinkLokaal = document.getElementById("lokaal"), drukTimer = null;
+  var geheugen = {
+    lees: function (k) { try { return localStorage.getItem(k); } catch (x) { return null; } },
+    zet: function (k, v) { try { localStorage.setItem(k, v); } catch (x) { /* privé venster */ } }
+  };
+
+  function lokalePrinters() {
+    try { return JSON.parse(geheugen.lees("basic2c_printers")) || []; } catch (x) { return []; }
+  }
+
+  function meldLokaal() {
+    if (vinkLokaal.checked) stuur({ soort: "lokaal", actie: "aan", printers: lokalePrinters() });
+  }
+
+  function zetLokaal(aan) {
+    vinkLokaal.checked = aan;
+    geheugen.zet("basic2c_lokaal", aan ? "1" : "0");
+    if (aan) meldLokaal(); else stuur({ soort: "lokaal", actie: "uit" });
+  }
+
+  function drukMelding(tekst, knoppen, sec) {
+    var s = document.createElement("span");
+    s.textContent = tekst;
+    toonMelding([s].concat(knoppen || [], [knop("X", function () { melding.hidden = true; focus(); })]));
+    if (sec) setTimeout(function () { if (melding.firstChild === s) melding.hidden = true; }, sec * 1000);
+  }
+
+  function wachtOpDruk(sec, anders) {
+    if (drukTimer) clearTimeout(drukTimer);
+    drukTimer = sec ? setTimeout(function () { drukTimer = null; anders(); }, sec * 1000) : null;
+  }
+
+  function drukStarten(m) {
+    var test = !m.naam;
+    drukMelding(test ? "PRINTERS VAN DEZE PC OPZOEKEN..." : "NAAR DE PRINTER: " + m.naam);
+    wachtOpDruk(m.wacht, function () {
+      var opnieuw = knop("OPNIEUW", function () { stuur({ soort: "lokaal", actie: "opnieuw" }); focus(); });
+      drukMelding("HET PRINTPROGRAMMA OP DEZE PC ANTWOORDT NIET (eenmalig BASIC2C_LOKAAL_AFDRUKKEN.bat uitvoeren)",
+        test ? [opnieuw] : [opnieuw, knop("ALS PDF", function () {
+          melding.hidden = true; stuur({ soort: "lokaal", actie: "pdf" }); focus();
+        })]);
+      if (test) zetLokaal(false);
+    });
+    var a = document.createElement("a");
+    a.href = "basic2cprint:" + m.sleutel;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  function drukBezig(m) {
+    if (!m.naam) return;
+    drukMelding("AFDRUKKEN: " + m.naam);
+    wachtOpDruk(m.wacht, function () { drukMelding("GEEN ANTWOORD VAN DE PRINTER VOOR " + m.naam + " - KIJK DE PRINTER NA"); });
+  }
+
+  function gedrukt(m) {
+    wachtOpDruk(0);
+    if (m.printers.length) geheugen.zet("basic2c_printers", JSON.stringify(m.printers));
+    if (m.test) {
+      zetLokaal(m.ok && m.printers.length > 0);
+      drukMelding(m.ok && m.printers.length ? m.printers.length + " PRINTERS GEVONDEN OP DEZE PC" : "GEEN LOKALE PRINTERS: " + m.melding, [], m.ok ? 10 : 0);
+    } else {
+      if (m.printers.length) meldLokaal();
+      drukMelding(m.ok ? "AFGEDRUKT: " + m.naam + " - " + m.melding : "NIET AFGEDRUKT: " + m.naam + " - " + m.melding, [], m.ok ? 10 : 0);
+    }
+  }
+
+  if (/Win/.test(navigator.platform)) {
+    document.getElementById("lokaalvak").hidden = false;
+    vinkLokaal.checked = geheugen.lees("basic2c_lokaal") === "1";
+    vinkLokaal.addEventListener("change", function () {
+      if (vinkLokaal.checked) stuur({ soort: "lokaal", actie: "test" }); else zetLokaal(false);
+      focus();
+    });
+  }
+
   var versie = null;
 
   // Alain 24-12: enkel de F-toetsen (en PG-toetsen) tonen die het lopende programma gebruikt
@@ -207,7 +287,7 @@
     url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
     ws = new WebSocket(url.href);
     zetStatus("VERBINDEN...");
-    ws.onopen = function () { pogingen = 0; zetStatus("VERBONDEN"); };
+    ws.onopen = function () { pogingen = 0; zetStatus("VERBONDEN"); meldLokaal(); };
     ws.onmessage = function (e) {
       var m = JSON.parse(e.data);
       if (m.soort === "scherm") {
@@ -223,6 +303,12 @@
         versie = m.v;
       } else if (m.soort === "kassa") {
         kassaStarten(m);
+      } else if (m.soort === "druk") {
+        drukStarten(m);
+      } else if (m.soort === "drukbezig") {
+        drukBezig(m);
+      } else if (m.soort === "gedrukt") {
+        gedrukt(m);
       } else if (m.soort === "einde") {
         gesloten = true;
         zetStatus("TERMINAL AFGESLOTEN (JOB 0)");

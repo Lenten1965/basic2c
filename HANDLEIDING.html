@@ -205,7 +205,7 @@ mark.nu { background: var(--mark-nu); }
 </ul>
 </section>
 
-<section id="uitvoer" data-trefwoorden="afdrukken, printer, uitvoer, SCHERM, TXT, EXCEL, CSV, PDF, MAIL, pdf mailen, afdruk mailen, onderwerp, vaste printer, factuurprinter, WANGprint, Preview, printer 6, KEUZE PRINTER, Documenten">
+<section id="uitvoer" data-trefwoorden="afdrukken, printer, uitvoer, SCHERM, TXT, EXCEL, CSV, PDF, MAIL, LOKALE PRINTERS, NIET AFGEDRUKT, printprogramma, pdf mailen, afdruk mailen, onderwerp, vaste printer, factuurprinter, WANGprint, Preview, printer 6, KEUZE PRINTER, Documenten">
 <h2>Afdrukken en uitvoer</h2>
 <p>Waar global5 vroeg naar de printer, vraagt BASIC2C:</p>
 <pre><code>UITVOER : 1=SCHERM 2=TXT 3=EXCEL 4=PRINTER 5=PDF 6=MAIL</code></pre>
@@ -221,7 +221,15 @@ mark.nu { background: var(--mark-nu); }
 <p>Programma's die in global5 zonder vraag afdrukken (bv. de lijsten bij <i>ZOEKEN KLIENTEN</i> of een bestelbrief) vragen nu onderaan <code>4=printer 5=PDF 6=MAIL</code>. Bij de dubbels van bons en bestelbrieven kies je met <code>-1</code> een andere printer, PDF of mail.</p>
 <h3 id="vaste-printer">De vaste printer</h3>
 <p>Zoals in global5 hangt de printer af van het <b>terminalnummer</b> en van het programma. Facturen gaan zonder vraag naar de factuurprinter: in global5 is dat voor iedereen printer 7 (HP P3015 P1). Een andere vaste printer voor jouw PC stelt de beheerder in (zie <a href="#terminals-printers">Terminals en printers</a>). Bestaat de vaste printer niet op je PC, dan wordt het een PDF.</p>
-<p><b>Voorlopig staat de teststand aan</b>: ook wat naar een printer gaat, wordt een PDF. Achter de printernaam staat dan <code>(TEST: PDF)</code>. In de webversie wordt elke afdruk altijd een PDF.</p>
+<p><b>Voorlopig staat de teststand aan</b>: ook wat naar een printer gaat, wordt een PDF. Achter de printernaam staat dan <code>(TEST: PDF)</code>. In de webversie wordt elke afdruk een PDF, behalve op een PC waar <b>LOKALE PRINTERS</b> aangevinkt is (zie hieronder).</p>
+<h3 id="lokale-printers">BASIC2C Pi: afdrukken op de printers van je PC</h3>
+<p>Vink bovenaan <b>LOKALE PRINTERS</b> aan. Afdrukken gaan dan naar de vaste printer van deze PC, zoals in global5. Onderaan staat <code>AFGEDRUKT</code> met de naam van de printer. Het vinkje geldt enkel voor deze PC: thuis of op een ander toestel blijft alles een PDF.</p>
+<ul>
+<li>Lukt een afdruk niet, dan staat er <code>NIET AFGEDRUKT</code> met de reden, en krijg je de afdruk als PDF.</li>
+<li>Antwoordt het printprogramma niet, kies dan <b>OPNIEUW</b> of <b>ALS PDF</b>.</li>
+<li>Staat er achter de printernaam <code>(TEST: PDF)</code>, dan staat de teststand nog aan.</li>
+</ul>
+<p>De eerste keer moet de beheerder het printprogramma op je PC zetten (<a href="#lokaal-installeren">uitleg</a>).</p>
 <h3 id="afdruk-mailen">Een afdruk mailen</h3>
 <ol>
 <li>Kies <kbd>6</kbd> bij de uitvoer.</li>
@@ -399,7 +407,7 @@ sudo basic2c-gebruikers lijst</code></pre>
 <p>Waar het staat: <code>PYTHON\terminals.json</code> (tabel per terminal, gedeeld) en <code>PYTHON\stations\&lt;naam van de PC&gt;.json</code> (per PC, bv. <code>{"terminal": 2, "pdf_test": false}</code>). Een webgebruiker heeft <code>stations\WEB-&lt;NAAM&gt;.json</code>.</p>
 </section>
 
-<section id="multi-user" data-trefwoorden="multi user, meerdere PC's, BASIC2C_OP_DE_PI.bat, snelkoppeling BASIC2C Pi, server, netwerk, gedeelde map, INSTALLEER keuze 2, INSTALLEER keuze 3, instellingen.json, data_map, bron_map, server_map, Extern bureaublad">
+<section id="multi-user" data-trefwoorden="multi user, BASIC2C_LOKAAL_AFDRUKKEN.bat, LOKALE PRINTERS, meerdere PC's, BASIC2C_OP_DE_PI.bat, snelkoppeling BASIC2C Pi, server, netwerk, gedeelde map, INSTALLEER keuze 2, INSTALLEER keuze 3, instellingen.json, data_map, bron_map, server_map, Extern bureaublad">
 <h2>Meerdere PC's (multi user) <span class="beheer-label">BEHEERDER</span></h2>
 <p>Zoals op de Wang: één server met de gegevens, elke PC is een terminal. Die server is de <b>Pi</b>: daar staan alle gegevens en daar draaien de programma's. Wie op een PC in ons netwerk werkt en wie van buiten komt, zit zo altijd op dezelfde werkkopie.</p>
 <h3 id="pc-op-pi">Een PC op de Pi laten werken</h3>
@@ -409,6 +417,14 @@ sudo basic2c-gebruikers lijst</code></pre>
 <li>Start met de snelkoppeling <b>BASIC2C Pi</b> op het bureaublad. De eerste keer: aanmelden en <b>DIT TOESTEL ONTHOUDEN</b> aanvinken.</li>
 </ol>
 <p>Voor <a href="#qr-installeren">QR-betalingen</a> moet de kassa wel op die PC geïnstalleerd zijn.</p>
+<h3 id="lokaal-installeren">Afdrukken op de printers van die PC</h3>
+<ol class="stappen">
+<li>Dubbelklik op die PC op <code>BASIC2C_LOKAAL_AFDRUKKEN.bat</code> (één keer, geen beheerdersrechten nodig). Dat ene bestand volstaat. <code>WANGprint</code> moet er staan, zoals op elke PC met global5.</li>
+<li>Open <b>BASIC2C Pi</b> en vink bovenaan <b>LOKALE PRINTERS</b> aan. Vraagt de browser of hij het programma mag openen: vink <b>altijd toestaan</b> aan en kies <b>Openen</b>. Onderaan staat dan hoeveel printers er gevonden zijn.</li>
+<li>Kijk bij <a href="#gebruikers">Gebruikers</a> na: <b>terminal</b> = het nummer uit global5 (Michele = 9) en <b>printer</b> = <code>(volgens terminal)</code>.</li>
+<li>Zet voor die gebruiker de teststand uit: laat hem of haar in BASIC2C Pi <a href="#mn18">hoofdmenu 18</a>, keuze <b>4</b> kiezen. Druk eerst iets kleins af, bv. een dubbel van een bon.</li>
+</ol>
+<p>Weer uitzetten: het vinkje uit, of <code>BASIC2C_LOKAAL_AFDRUKKEN.bat WEG</code>. Wat er afgedrukt werd en elke fout staat op die PC in <code>%LocalAppData%\BASIC2C\afdrukken.log</code>.</p>
 <p>Internet uitgevallen, maar het eigen netwerk werkt nog? Open dan <code>http://ADRES-VAN-DE-PI:8000/BASIC2C/</code>.</p>
 <div class="let">Start <code>START_BASIC2C.bat</code> <b>niet</b> vanaf <code>B:</code> en laat <code>data_map</code> van een PC niet naar de Pi wijzen. Dan schrijven een PC en de webversie langs twee wegen in dezelfde bestanden, en over een netwerkschijf zijn de sloten minder betrouwbaar (bv. als de klok van de PC meer dan een minuut afwijkt).</div>
 <h3 id="multi-server">Andere manier: een gedeelde map op een Windows-server</h3>
@@ -806,6 +822,7 @@ Stationsbestanden: <code>PYTHON\stations\&lt;naam van de PC&gt;.json</code>, voo
 <tr><th>Map / bestand</th><th>Inhoud</th></tr>
 <tr><td><code>START_BASIC2C.bat</code> (<code>.command</code>, <code>.sh</code>)</td><td>Programma starten (Windows, Mac, Linux).</td></tr>
 <tr><td><code>BASIC2C_OP_DE_PI.bat</code></td><td>Snelkoppeling maken om op de gegevens van de Pi te werken (<a href="#pc-op-pi">uitleg</a>).</td></tr>
+<tr><td><code>BASIC2C_LOKAAL_AFDRUKKEN.bat</code></td><td>Vanuit BASIC2C Pi afdrukken op de printers van deze PC (<a href="#lokaal-installeren">uitleg</a>).</td></tr>
 <tr><td><code>INSTALLEER.bat</code> (<code>.command</code>, <code>.sh</code>)</td><td>Eenmalig: controle, installatie en snelkoppeling.</td></tr>
 <tr><td><code>HANDLEIDING.html</code></td><td>Deze handleiding.</td></tr>
 <tr><td><code>backup.bat</code></td><td>Kopie naar de USB-stick en de Pi.</td></tr>

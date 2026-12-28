@@ -36,6 +36,10 @@ TERMINAL = None   # het scherm van dit proces (menu.hoofd): PDF mailen vraagt he
 # met wangprint.py naar een PDF, die meteen opent in de standaard pdf-lezer en bewaard wordt in de map
 # Documenten van het toestel (plus de kopie in SERVER2012). Terug naar de keuzes: ALLES_PDF = False.
 WEB = False  # True in de webterminal (WEB/terminal_proces.py): bestanden gaan naar de browser
+# Webversie met LOKALE PRINTERS aangevinkt: LOKAAL = de Windows-printers van de pc waar de browser op draait en
+# DRUK_LOKAAL(pad, opdracht) geeft de afdruk aan die pc (BASIC2C_LOKAAL_AFDRUKKEN.bat). None = alles wordt een PDF.
+LOKAAL = None
+DRUK_LOKAAL = None
 ALLES_PDF = False  # Alain 11-12-2026: keuzes 1-4 terug (RETURN = 4), printer 6 = PDF via wangprint.py
 
 
@@ -95,7 +99,9 @@ def printers():
 
 
 def lokale_printers():
-    """Windows-printers op DEZE PC (wat 'wangprint printers' toont)."""
+    """Windows-printers op DEZE PC (wat 'wangprint printers' toont); in de webversie die van de pc met de browser."""
+    if WEB:
+        return list(LOKAAL or [])
     try:
         from PySide6.QtPrintSupport import QPrinterInfo
         return list(QPrinterInfo.availablePrinterNames())
@@ -115,10 +121,15 @@ def windows_printer(naam, lokaal=None):
     return None
 
 
+def alles_pdf():
+    """Wordt elke afdruk een PDF? In de teststand, en in de webversie zonder LOKALE PRINTERS."""
+    return bool(config.station().get("pdf_test")) or (WEB and LOKAAL is None)
+
+
 def beschikbaar(nr, lokaal=None):
-    """Kan dit station op printer nr afdrukken? (PDF en mail kunnen altijd; in de webversie en in de teststand
-    wordt alles een PDF)"""
-    if nr in (PREVIEW, EMAIL) or WEB or config.station().get("pdf_test"):
+    """Kan dit station op printer nr afdrukken? (PDF en mail kunnen altijd, en ook alles wat toch een PDF
+    wordt: zie alles_pdf)"""
+    if nr in (PREVIEW, EMAIL) or alles_pdf():
         return True
     tabel = printers()
     return 1 <= nr <= len(tabel) and windows_printer(tabel[nr - 1]["windowsnaam"], lokaal) is not None
@@ -129,8 +140,8 @@ def standaard_printer(programma=None):
       1. facturen: "printer_facturen" van deze PC, dan "printer" van deze PC (stations\\<PC>.json);
       2. hetzelfde uit de terminaltabel (terminals.json);
       3. zoals in global5: per programma en terminalnummer (standaardprinters.py).
-    Bestaat die printer niet op deze PC, of in de webversie: 6 = PDF."""
-    if WEB:
+    Bestaat die printer niet op deze PC, of in de webversie zonder LOKALE PRINTERS: 6 = PDF."""
+    if WEB and LOKAAL is None:
         return PREVIEW
     programma = PROGRAMMA if programma is None else programma
     term = config.station()["terminal"]
@@ -151,15 +162,16 @@ def printer_naam(nr):
         naam = printers()[nr - 1]["omschrijving"] or f"PRINTER {nr}"
     except (IndexError, KeyError, OSError, ValueError):
         naam = f"PRINTER {nr}"
-    if nr != EMAIL and (WEB or config.station().get("pdf_test")):
+    if nr != EMAIL and alles_pdf():
         naam += " (TEST: PDF)"
     return naam
 
 
 def melding(nr, pad):
     """Wat er met de afdruk gebeurde, voor onderaan het scherm."""
-    return ("PDF BEWAARD: " if nr in (PREVIEW, EMAIL) or pad.lower().endswith(".pdf") else "AFGEDRUKT: ") \
-        + os.path.basename(pad)
+    if nr in (PREVIEW, EMAIL) or pad.lower().endswith(".pdf"):
+        return "PDF BEWAARD: " + os.path.basename(pad)
+    return ("NAAR DE PRINTER: " if WEB else "AFGEDRUKT: ") + os.path.basename(pad)
 
 
 def wangprint_pad():
@@ -182,6 +194,10 @@ def opdracht(bestand, nr, formulier=0, kopies=1, breed=False):
     """Commandline voor WANGprint, zoals de BASIC-programma's ze opbouwen."""
     tabel = printers()
     pr = tabel[nr - 1] if 1 <= nr <= len(tabel) else {"windowsnaam": "", "lade": 0}
+    lokaal = lokale_printers()
+    if pr["windowsnaam"] and not any(x.startswith(pr["windowsnaam"]) for x in lokaal):
+        # WANGprint 2 zoekt enkel op het begin van de naam (bv. niet in \\\\SERVER\\HP-3015P1): de volledige naam geven
+        pr = {**pr, "windowsnaam": windows_printer(pr["windowsnaam"], lokaal) or pr["windowsnaam"]}
     cmd = wangprint_prefix() + [bestand, f"/k={kopies}", f"/f={formulier}"]
     if nr == PREVIEW or not pr["windowsnaam"]:
         cmd.append("?")  # voorbeeld op het scherm
@@ -274,48 +290,69 @@ def archief_pdf(map_, naam):
     return pad
 
 
+def _pdf_pad(pad, archief=None):
+    """Waar de PDF van tekstbestand `pad` komt. Waar het programma de afdruk bewaart in SERVER2012 (archief, bv.
+    LEVBON/PDF/039988.pdf) enkel daar; alle andere in BASIC2C\\PDF\\<naam>_<tijd>.pdf (Alain, 11-12-2026)."""
+    if archief:
+        try:
+            return archief_pdf(*archief)
+        except OSError:
+            pass
+    os.makedirs(PDF_MAP, exist_ok=True)
+    pdf = os.path.join(PDF_MAP, os.path.splitext(os.path.basename(pad))[0] + ".pdf")
+    if os.path.exists(pdf):  # gedeelde PDF-map: twee stations in dezelfde seconde
+        pdf = pdf[:-4] + f"_{config.STATION}.pdf"
+    return pdf
+
+
+def pdf_opdracht(args, pdf):
+    """De WANGprint-argumenten `args` (bestand, /k=, /f=, ...) naar een PDF met WANGprint 3 (wangprint.py)."""
+    py = sys.executable.replace("pythonw.exe", "python.exe")
+    return [py, wangprint_py()] + [c for c in args if c != "?"] + [f"/pdf={pdf}"]
+
+
+def maak_pdf(cmd, pdf):
+    r = subprocess.run(cmd, cwd=os.path.dirname(cmd[1]), timeout=120, capture_output=True,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if not os.path.exists(pdf):
+        # zonder PDF zag de gebruiker niets: de fout van WANGprint bewaren en melden
+        _log_fout(cmd, r)
+        raise OSError(f"WANGPRINT MAAKTE GEEN PDF (code {r.returncode}, zie fouten.log)")
+
+
 def _start(pad, nr, formulier, kopies, breed, uitvoeren, archief=None, mail_aan=""):
     if nr == EMAIL:
         kopies = 1  # de kopie voor onszelf hoort niet bij de mail
     cmd = opdracht(pad, nr, formulier, kopies, breed=breed)
-    st = config.station()
-    if st.get("pdf_test") or nr in (PREVIEW, EMAIL) or WEB:  # webversie: elke afdruk wordt een PDF in de browser
+    args = cmd[len(wangprint_prefix()):]
+    if nr in (PREVIEW, EMAIL) or alles_pdf():
         # Printer 6 = WINDOWS (Preview), en elke printer in de teststand ("pdf_test": true): niet afdrukken, maar
-        # met WANGprint 3 (wangprint.py) dezelfde commandline (formulier, kopies, /LC) uitvoeren met /pdf=.
-        # Waar het programma de afdruk bewaart in SERVER2012 (archief, bv. LEVBON/PDF/039988.pdf) komt de PDF
-        # enkel daar; alle andere afdrukken in BASIC2C\PDF\<naam>_<tijd>.pdf (Alain, 11-12-2026). Daarna getoond.
-        pdf = None
-        if archief:
-            try:
-                pdf = archief_pdf(*archief)
-            except OSError:
-                pdf = None
-        if pdf is None:
-            os.makedirs(PDF_MAP, exist_ok=True)
-            pdf = os.path.join(PDF_MAP, os.path.splitext(os.path.basename(pad))[0] + ".pdf")
-            if os.path.exists(pdf):  # gedeelde PDF-map: twee stations in dezelfde seconde
-                pdf = pdf[:-4] + f"_{config.STATION}.pdf"
-        wp = wangprint_py()
-        py = sys.executable.replace("pythonw.exe", "python.exe")
-        cmd = [py, wp] + [c for c in cmd[len(wangprint_prefix()):] if c != "?"] + [f"/pdf={pdf}"]
+        # met WANGprint 3 dezelfde commandline (formulier, kopies, /LC) uitvoeren met /pdf=. Daarna getoond.
+        pdf = _pdf_pad(pad, archief)
+        cmd = pdf_opdracht(args, pdf)
         if uitvoeren:
-            r = subprocess.run(cmd, cwd=os.path.dirname(wp), timeout=120, capture_output=True,
-                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-            if not os.path.exists(pdf):
-                # zonder PDF zag de gebruiker niets: de fout van WANGprint bewaren en melden
-                _log_fout(cmd, r)
-                raise OSError(f"WANGPRINT MAAKTE GEEN PDF (code {r.returncode}, zie fouten.log)")
+            maak_pdf(cmd, pdf)
             if nr == EMAIL:
                 from . import pdfmail
                 # de PDF kan een archiefnaam hebben (039988.pdf): het onderwerp komt van het rapport (BON39988)
                 oms = pdfmail.omschrijving(os.path.splitext(os.path.basename(pad))[0])
                 pdfmail.mail_pdf(TERMINAL, pdf, mail_aan, oms)
-            elif WEB or st.get("pdf_openen", True):
+            elif WEB or config.station().get("pdf_openen", True):
                 open_pdf(pdf)
         return pdf, cmd
-    if uitvoeren and len(wangprint_prefix()) == 1:  # WANGprint.exe, zoals global5: starten en verder werken
+    if not uitvoeren:
+        return pad, cmd
+    if archief:  # ook een echte afdruk van een bon, bestelbrief, ... blijft als PDF bewaard in SERVER2012
+        try:
+            pdf = _pdf_pad(pad, archief)
+            maak_pdf(pdf_opdracht(args, pdf), pdf)
+        except (OSError, subprocess.SubprocessError):
+            pass  # staat in fouten.log; de afdruk zelf gaat door
+    if WEB:  # de pc met de browser drukt af
+        DRUK_LOKAAL(pad, args)
+    elif len(wangprint_prefix()) == 1:  # WANGprint.exe, zoals global5: starten en verder werken
         subprocess.Popen(cmd, cwd=os.path.dirname(pad))
-    elif uitvoeren:  # WANGprint 3 (Python): wachten, een fout (printer weg, ...) melden
+    else:  # WANGprint 3 (Python): wachten, een fout (printer weg, ...) melden
         cmd[0] = cmd[0].replace("pythonw.exe", "python.exe")
         try:
             r = subprocess.run(cmd, cwd=os.path.dirname(wangprint_py()), timeout=600, capture_output=True,

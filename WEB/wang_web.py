@@ -31,6 +31,7 @@ from urllib.parse import quote
 from aiohttp import ClientError, ClientSession, ClientTimeout, WSMsgType, web
 
 import gebruikers
+import lokaaldruk
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "pi"))
 import usbbackup  # noqa: E402  (planning en instellingen van de USB-backup; de backup zelf draait als root)
@@ -54,6 +55,8 @@ class TerminalSessie:
         self.proc = None
         self.klanten = set()
         self.laatste_scherm = None
+        self.actief = None           # de browser waarop het laatst getypt werd: die drukt af
+        self.printers = None         # wat het terminalproces nu als lokale printers kent
         self.bestanden = {}          # sleutel -> pad (enkel wat dit proces zelf aanbood)
         self.zonder_klant_sinds = time.time()
         self.klaar = False
@@ -87,6 +90,8 @@ class TerminalSessie:
                     taak.add_done_callback(KOPIEEN.discard)
                 await self._naar_allen(json.dumps({"soort": "open", "url": f"bestand/{sleutel}",
                                                    "naam": os.path.basename(m["pad"])}))
+            elif m.get("soort") == "druk":
+                await self._druk(m["pad"], m["args"])
             elif m.get("soort") == "kassa":
                 # QR-betaling: de browser opent bckassa:<bedrag>/<referentie> (zie QR-Betaling\\installeer.bat)
                 await self._naar_allen(json.dumps({"soort": "kassa", "bedrag": str(m.get("bedrag", "")),
@@ -106,6 +111,20 @@ class TerminalSessie:
                 await ws.send_str(tekst)
             except (ConnectionError, RuntimeError):
                 self.klanten.discard(ws)
+
+    async def _druk(self, pad, args):
+        pc = self.actief if self.actief in self.klanten else None
+        if pc is None or pc["lokaal"].printers is None:   # die browser is intussen weg
+            await self.toets({"soort": "pdf", "pad": pad, "args": args})
+        else:
+            await pc["lokaal"].nieuw(pad, args)
+
+    async def zet_printers(self, ws):
+        """Het terminalproces de printers geven van de pc waarop nu getypt wordt."""
+        self.actief = ws
+        if ws["lokaal"].printers != self.printers:
+            self.printers = ws["lokaal"].printers
+            await self.toets({"soort": "printers", "lijst": self.printers})
 
     async def toets(self, bericht):
         if self.proc and self.proc.returncode is None:
@@ -533,6 +552,7 @@ async def websocket(request):
         term = TerminalSessie(s["naam"], s["station"], nr)
         TERMINALS[term.sleutel] = term
         await term.start()
+    ws["lokaal"] = lokaaldruk.Pc(ws)
     term.klanten.add(ws)
     # versie van de browserbestanden: na een update herlaadt de pagina zichzelf (terminal.js)
     v = max(os.path.getmtime(os.path.join(STATIC, f)) for f in ("terminal.js", "stijl.css", "terminal.html"))
@@ -549,7 +569,10 @@ async def websocket(request):
                 m = json.loads(msg.data)
             except ValueError:
                 continue
-            if m.get("soort") == "toets":
+            if m.get("soort") == "lokaal":
+                await ws["lokaal"].bericht(m, term)
+            elif m.get("soort") == "toets":
+                await term.zet_printers(ws)
                 await term.toets({"soort": "toets", "tekst": m.get("tekst"), "naam": m.get("naam")})
     finally:
         term.klanten.discard(ws)
@@ -607,6 +630,8 @@ def maak_app(inactief=240):
     app.router.add_get("/wie", wie)
     app.router.add_get("/ws", websocket)
     app.router.add_get("/bestand/{sleutel}", bestand)
+    app.router.add_get("/druk/{sleutel}", lokaaldruk.ophalen)
+    app.router.add_post("/druk/{sleutel}", lokaaldruk.gedrukt)
     app.router.add_get("/backup", backup_pagina)
     app.router.add_get("/backup/gegevens", backup_gegevens)
     app.router.add_post("/backup/bewaren", backup_bewaren)

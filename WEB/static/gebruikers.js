@@ -85,7 +85,7 @@
     $("wachtwoord").value = ""; $("wachtwoord2").value = "";
     $("wachtwoord").placeholder = u ? "leeg = ongewijzigd" : "";
     $("terminal").value = u && u.terminal !== null ? u.terminal : (u ? "" : "1");
-    var prn = u ? (u.printer !== null ? String(u.printer) : "") : "6";   // nieuw: 6 = WINDOWS (Preview), zoals gebruikers.py
+    var prn = u ? (u.printer !== null ? String(u.printer) : "") : "";   // nieuw: volgens terminal (zoals global5)
     if (prn && !$("printer").querySelector('option[value="' + prn + '"]')) {
       var o = document.createElement("option"); o.value = prn; o.textContent = prn; $("printer").appendChild(o);
     }

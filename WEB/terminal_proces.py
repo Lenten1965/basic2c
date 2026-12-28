@@ -8,9 +8,13 @@ versiecontrole op de gedeelde werkkopie. De code van de taken is precies die van
 
 Verkeer met de webserver: JSON, een bericht per regel.
   stdin  (server -> terminal):  {"soort": "toets", "tekst": "A"} / {"soort": "toets", "naam": "ENTER"}
+                                {"soort": "printers", "lijst": [...]}  de Windows-printers van de pc met de
+                                browser waarop getypt wordt (LOKALE PRINTERS aangevinkt), of null
+                                {"soort": "pdf", "pad": ..., "args": [...]}  afdruk die de pc niet kon doen, als PDF
                                 {"soort": "stop"}
   stdout (terminal -> server):  {"soort": "scherm", ...}   het hele 80x24-scherm (enkel bij wijziging)
                                 {"soort": "open", "pad": ...}   bestand/PDF om in de browser te openen
+                                {"soort": "druk", "pad": ..., "args": [...]}  afdrukken op de pc van de gebruiker
                                 {"soort": "kassa", "bedrag": "12,50", "referentie": "BON1"}  QR-kassa op de pc
                                 {"soort": "einde"}            het menu werd verlaten (job 0)
 Alles wat de taken zelf naar stdout zouden printen, gaat naar stderr (het logboek van de server).
@@ -65,6 +69,24 @@ def _kassa_in_browser(bedrag, referentie):
 qrbetaling.WEB = _kassa_in_browser
 
 
+def _druk_op_pc(pad, args):
+    """Afdruk voor een printer van de pc met de browser: die haalt het bestand op en start WANGprint."""
+    stuur({"soort": "druk", "pad": os.path.abspath(pad), "args": args[1:]})
+
+
+afdruk.DRUK_LOKAAL = _druk_op_pc
+
+
+def _toch_pdf(pad, args):
+    """De pc drukte niet af (geen printprogramma, printer weg): dezelfde afdruk als PDF in de browser."""
+    try:
+        pdf = afdruk._pdf_pad(pad)
+        afdruk.maak_pdf(afdruk.pdf_opdracht([pad] + args, pdf), pdf)
+        _open_in_browser(pdf)
+    except Exception as e:  # noqa: BLE001
+        print(f"PDF van {pad} mislukt: {e}", file=sys.stderr)
+
+
 def beeld(t):
     """Het scherm als JSON: per rij de tekst + de attributen als (attribuut, aantal)-reeksen."""
     with t.lock:
@@ -112,6 +134,11 @@ def lees(t):
                 for ch in str(tekst)[:200]:
                     if ch.isprintable():
                         t.toets(tekst=ch)
+        elif m.get("soort") == "printers":
+            lijst = m.get("lijst")
+            afdruk.LOKAAL = [str(x) for x in lijst] if isinstance(lijst, list) else None
+        elif m.get("soort") == "pdf":
+            threading.Thread(target=_toch_pdf, args=(m["pad"], list(m["args"])), daemon=True).start()
         elif m.get("soort") == "stop":
             break
     t.stop()  # stdin dicht = server gestopt of gebruiker afgemeld

@@ -64,7 +64,7 @@ class Formulier(QDialog):
         self.printer.addItem("(volgens terminal)", None)
         for p in keuzes["printers"]:
             self.printer.addItem(f"{p['nr']} {p['omschrijving']}", p["nr"])
-        nr = g["printer"] if g else config.STATION_STANDAARD["printer"]   # nieuw: 6 = WINDOWS (Preview)
+        nr = g["printer"] if g else None   # nieuw: volgens terminal (zoals global5)
         if nr is not None:
             i = self.printer.findData(nr)
             if i < 0:
