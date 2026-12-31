@@ -378,7 +378,8 @@ class Fctmail1:
         try:
             mail.verstuur(aan, "e-factuur/creditnota:" + m0, tekst, [fn, xml_doel if xml else None],
                           tonen=self.ds == "1", t=self.t)
-        except mail.MailFout:
+        except mail.MailFout as e:
+            t.at(19, 0, 79).p(f"MAIL: {e}"[:79])
             t.at(20, 0, 79).p("Fout bij versturen e-mail (DRUK RETURN): ")
             t.invoer(None, 4)
             return False

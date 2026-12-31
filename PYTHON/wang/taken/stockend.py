@@ -189,9 +189,11 @@ class Stockend:
         _bewaar(w, self.fl2)
         try:
             mail.verstuur(MAIL_AAN, "Stock-info", "", [self.fl2], tonen=False, t=self.t)
-        except Exception:
+        except Exception as e:  # noqa: BLE001  (het bestand is bewaard, enkel de mail niet)
+            t.at(19, 0, 79).p(f"MAIL: {e}"[:79])
             t.at(20, 0, 79)
             t.invoer("Fout bij versturen e-mail (DRUK RETURN): ", 2)
+            t.at(19, 0, 79)
         o = Omzwins0(t, self.d)
         _bewaar(o.lijst(stockend=(self.s0, 2)), self.fl6)
         if not self.kopie():

@@ -275,7 +275,8 @@ class Aanmail(Fctmail1):
                  "https://dhollander.be/algemene-verkoopsvoorwaarden")
         try:
             mail.verstuur(aan, "Rekeninguittreksel van: " + m0, tekst, [nfk], tonen=self.ds == "1", t=self.t)
-        except mail.MailFout:
+        except mail.MailFout as e:
+            t.at(19, 0, 79).p(f"MAIL: {e}"[:79])
             t.at(20, 0, 79).p("Fout bij versturen e-mail (DRUK RETURN): ")
             t.invoer(None, 4)
             return False

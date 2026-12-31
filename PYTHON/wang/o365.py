@@ -14,6 +14,7 @@ met dat adres aanmelden; een koppeling met een ander account wordt geweigerd (en
 ander adres opnieuw gevraagd).
 """
 import base64
+import io
 import json
 import mimetypes
 import os
@@ -21,6 +22,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zipfile
 
 from . import config
 
@@ -201,6 +203,28 @@ def eigen_adres(t=None):
     return adres
 
 
+def _zip(naam, inhoud):
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr(naam, inhoud)
+    return os.path.splitext(naam)[0] + ".zip", b.getvalue()
+
+
+def _bijlagen(paden):
+    """[(naam, inhoud)]; samen te groot voor een mail (bv. alle stocklijsten, 5 MB): elk bestand als .zip."""
+    bij = []
+    for p in [p for p in paden if p]:
+        if not os.path.exists(p):
+            raise Fout(f"BIJLAGE ONTBREEKT: {os.path.basename(p)}")
+        with open(p, "rb") as f:
+            bij.append((os.path.basename(p), f.read()))
+    if sum(len(i) for _, i in bij) > MAX_BIJLAGEN:
+        bij = [_zip(n, i) for n, i in bij]
+        if sum(len(i) for _, i in bij) > MAX_BIJLAGEN:
+            raise Fout("BIJLAGEN TE GROOT (MAX 3 MB)")
+    return bij
+
+
 def verstuur(aan, onderwerp, tekst, bijlagen=(), tonen=True, t=None):
     """Zoals mail.verstuur. tonen=True: eerst op het scherm bevestigen (er is geen mailvenster)."""
     a = token(t)
@@ -208,18 +232,9 @@ def verstuur(aan, onderwerp, tekst, bijlagen=(), tonen=True, t=None):
         aan = eigen_adres(t)  # teststand: nooit naar de klant
     if not aan or "@" not in aan:
         raise Fout("GEEN E-MAILADRES")
-    bij, totaal = [], 0
-    for b in [b for b in bijlagen if b]:
-        if not os.path.exists(b):
-            raise Fout(f"BIJLAGE ONTBREEKT: {os.path.basename(b)}")
-        with open(b, "rb") as f:
-            inh = f.read()
-        totaal += len(inh)
-        bij.append({"@odata.type": "#microsoft.graph.fileAttachment", "name": os.path.basename(b),
-                    "contentType": mimetypes.guess_type(b)[0] or "application/octet-stream",
-                    "contentBytes": base64.b64encode(inh).decode()})
-    if totaal > MAX_BIJLAGEN:
-        raise Fout("BIJLAGEN TE GROOT (MAX 3 MB)")
+    bij = [{"@odata.type": "#microsoft.graph.fileAttachment", "name": naam,
+            "contentType": mimetypes.guess_type(naam)[0] or "application/octet-stream",
+            "contentBytes": base64.b64encode(inh).decode()} for naam, inh in _bijlagen(bijlagen)]
     if tonen and t is not None:
         scherm = t.bewaar_scherm()
         try:
