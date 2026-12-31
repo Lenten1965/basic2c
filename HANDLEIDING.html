@@ -190,6 +190,8 @@ mark.nu { background: var(--mark-nu); }
 <tr><th>Nr in hoofdmenu</th><th>Menu</th></tr>
 <tr><td>1</td><td>MENU BOEKHOUDING (MENU.BH; met 40 naar het hulpmenu boekhouding MENU.AF)</td></tr>
 <tr><td>3</td><td>MENU STOCKBEHEER (MENU.ST)</td></tr>
+<tr><td>4</td><td>BONS EN FACTUREN MAILEN (<a href="#docmail">uitleg</a>)</td></tr>
+<tr><td>5</td><td>FACTUUR VERSTUREN PEPPOL (<a href="#docpeppol">uitleg</a>)</td></tr>
 <tr><td>10</td><td>MENU PERSONEEL (MENU.PS)</td></tr>
 <tr><td>17 / 18</td><td>INGEVEN PRINTERS / INGEVEN TERMINALS (<a href="#terminals-printers">beheer</a>)</td></tr>
 <tr><td>21</td><td>MENU DEPAGAS (MENU.DP)</td></tr>
@@ -249,6 +251,7 @@ mark.nu { background: var(--mark-nu); }
 <tr><td>TXT en CSV</td><td><code>PYTHON\uitvoer\&lt;naam van de PC&gt;</code></td></tr>
 </table>
 <p>In de <b>webversie</b> wordt elk bestand meteen gedownload en een PDF opent in een nieuw tabblad (zie <a href="#web">De webversie</a>).</p>
+<p>Druk je een leveringsbon, bestelbon of offerte af op een <b>echte printer</b>, dan blijft er ook een PDF van bewaard in de map hierboven.</p>
 </section>
 
 <section id="wijzigingen" data-trefwoorden="werkkopie, wijzigingen, bewaren, gegevens, BACKUP, EXPORT, SERVER2012, opnieuw beginnen, NIET BEWAARD, INTUSSEN GEWIJZIGD">
@@ -273,8 +276,7 @@ mark.nu { background: var(--mark-nu); }
 <li><b>Toetsen</b>: zoals op de PC. Omdat de browser zelf sommige F-toetsen gebruikt, staat onderaan een rij knoppen: ESC, END, RETURN en de F-toetsen en PG&uarr;/PG&darr; die het programma op het scherm gebruikt (in het menu dus geen F-toetsen).</li>
 <li><b>2de terminal</b>: de knop <b>2DE TERMINAL</b> bovenaan opent een tweede terminal van jezelf, bv. om een klantnummer op te zoeken terwijl je een bon maakt. Vink <b>OP TWEEDE BEELDSCHERM</b> aan, dan opent ze in een apart venster dat je naar je tweede scherm sleept; anders in een nieuw tabblad. Bovenaan staat dan <i>TERMINAL 2</i>. Ze gebruikt dezelfde terminal en printer als de eerste.</li>
 <li><b>Kopiëren en plakken</b>: <b>dubbelklik</b> op een woord of nummer, of <b>sleep</b> met de muis over een stuk tekst: het gaat meteen naar het klembord (bovenaan staat <i>GEKOPIEERD</i>). Plakken in BASIC2C met <kbd>Ctrl</kbd>+<kbd>V</kbd>: de tekst wordt getypt waar de cursor staat.</li>
-<li><b>iPad / tablet</b>: naast die knoppen staan cijfertoetsen (0-9, punt, min en &larr; om te wissen), zodat het schermtoetsenbord niet open moet. Waar een getal gevraagd wordt (bv. GEWENSTE JOB, bedragen, aantallen) worden letters en andere tekens genegeerd.</li>
-<li><b>Plakken</b> (<kbd>Ctrl</kbd>+<kbd>V</kbd>) werkt. Op een tablet opent een tik op het scherm het toetsenbord.</li>
+<li><b>iPad / tablet</b>: naast die knoppen staan cijfertoetsen (0-9, punt, min en &larr; om te wissen), zodat het schermtoetsenbord niet open moet. Waar een getal gevraagd wordt (bv. GEWENSTE JOB, bedragen, aantallen) worden letters en andere tekens genegeerd. Een tik op het scherm opent het toetsenbord.</li>
 <li><b>Je terminal blijft aan</b>: browser dicht en later opnieuw aanmelden (ook op een ander toestel) brengt je terug op hetzelfde scherm. <kbd>0</kbd> in het startmenu sluit de terminal; de knop NIEUWE TERMINAL start een nieuwe. Zonder browser stopt een terminal na 4 uur.</li>
 <li><b>Bestanden</b>: elke PDF, TXT of CSV wordt meteen gedownload; onderaan staat 30 seconden <i>GEDOWNLOAD</i>. Een PDF opent ook in een nieuw tabblad (knop OPENEN als pop-ups geblokkeerd zijn).</li>
 <li><b>AFMELDEN</b> (rechtsboven) meldt je af en vergeet dit toestel.</li>
@@ -297,9 +299,9 @@ mark.nu { background: var(--mark-nu); }
 <p>De knop werkt enkel op een PC waar de kassa geïnstalleerd is (eenmalig <code>QR-Betaling\installeer.bat</code>, zie <a href="#qr-installeren">beheer</a>).</p>
 </section>
 
-<section id="mailen" data-trefwoorden="mail, e-mail, mailen, facturen mailen, FCTMAIL1, HULPMENU BOEKHOUDING 23, rekeninguittreksel, Office 365, Outlook, devicelogin, code, koppelen, teststand, 3 MB">
+<section id="mailen" data-trefwoorden="mail, e-mail, mailen, facturen mailen, FCTMAIL1, HULPMENU BOEKHOUDING 23, rekeninguittreksel, Office 365, Outlook, devicelogin, code, koppelen, teststand, 3 MB, zip, stocklijsten mailen, STOCKEND, Fout bij versturen e-mail">
 <h2>E-mails versturen (facturen, uittreksels)</h2>
-<p>Facturen mailen (HULPMENU BOEKHOUDING 23), rekeninguittreksels en de mail bij het afsluiten van het boekjaar gaan:</p>
+<p>Facturen mailen (HULPMENU BOEKHOUDING 23), rekeninguittreksels, de stocklijsten bij het afsluiten van de stock (MENU ALAIN 19), de mail bij het afsluiten van het boekjaar en elke afdruk met <a href="#afdruk-mailen">uitvoer 6=MAIL</a> gaan:</p>
 <ul>
 <li><b>PC-versie</b>: via Outlook op de PC, met het mailadres van die PC. Kies je <i>MET verzendknop</i>, dan opent het Outlook-venster en verstuur je zelf.</li>
 <li><b>Webversie</b>: via <b>je eigen Office 365-account</b>. De mail vertrekt vanaf jouw adres en staat daarna in je <i>Verzonden items</i>.</li>
@@ -317,7 +319,7 @@ mark.nu { background: var(--mark-nu); }
 <li>De bijlagen samen mogen hoogstens <b>3 MB</b> zijn (een factuur is veel kleiner). Is een bestand groter, zoals alle stocklijsten samen bij het afsluiten van de stock, dan gaat het als <code>.zip</code> mee.</li>
 <li><b>Teststand</b>: zolang BASIC2C nog getest wordt, gaat elke mail naar <b>je eigen adres</b>, nooit naar de klant. Zo kun je zonder risico proberen.</li>
 <li>Staat bij jou in GEBRUIKERS een <b>Office 365-adres</b>, dan moet je met dat adres aanmelden. Met een ander account weigert BASIC2C de koppeling (<i>AANGEMELD ALS ..., MOET ... ZIJN</i>).</li>
-<li><i>Fout bij versturen e-mail</i> (de reden staat erboven): de mail is niet vertrokken en de factuur blijft in de lijst om te mailen. Probeer later opnieuw of meld het aan de beheerder.</li>
+<li><i>Fout bij versturen e-mail</i> (de reden staat erboven): de mail is niet vertrokken. Een factuur blijft in de lijst om te mailen: probeer later opnieuw of meld het aan de beheerder. Bij het afsluiten van de stock zijn de stocklijsten dan wel al bewaard (in <code>SERVER2012\nplplatv6\platters\&lt;jaar&gt;</code>); na <kbd>Return</kbd> gaat het programma gewoon verder.</li>
 </ul>
 <h3 id="docmail">Een dubbel van een factuur of leveringsbon mailen</h3>
 <p>Hoofdmenu (MENU'S) nummer <b>4 BONS EN FACTUREN MAILEN</b>. Handig om het mailen te testen of om een klant een dubbel te sturen. Er verandert niets in de boekhouding.</p>
@@ -346,6 +348,9 @@ mark.nu { background: var(--mark-nu); }
 <tr><td>"NIET BEWAARD ... INTUSSEN GEWIJZIGD"</td><td>Iemand anders bewaarde hetzelfde net. Open het opnieuw en doe je wijziging nog eens.</td></tr>
 <tr><td>Een taak blijft wachten op een slot</td><td>Sloten ouder dan 60 seconden worden vanzelf opgeruimd. Anders: Toonzaalmenu taak 12 (VRIJMAKEN ARTIKELS), keuze 3.</td></tr>
 <tr><td>"WANGPRINT MAAKTE GEEN PDF"</td><td>De oorzaak staat in <code>fouten.log</code> (zie hierboven). Geef die door aan de beheerder.</td></tr>
+<tr><td>"Fout bij versturen e-mail"</td><td>De reden staat op de lijn erboven. Zie <a href="#mailen">E-mails versturen</a>.</td></tr>
+<tr><td>"NIET AFGEDRUKT"</td><td>De reden staat erbij en je krijgt de afdruk als PDF. Kijk of de printer aanstaat. Zie <a href="#lokale-printers">afdrukken op de printers van je PC</a>.</td></tr>
+<tr><td>"HET PRINTPROGRAMMA OP DEZE PC ANTWOORDT NIET"</td><td>Kies OPNIEUW of ALS PDF. Gebeurt het telkens, laat de beheerder dan het printprogramma (opnieuw) op die PC zetten (<a href="#lokaal-installeren">uitleg</a>).</td></tr>
 <tr><td>Webversie: scherm reageert niet</td><td>AFMELDEN en opnieuw aanmelden. Helpt dat niet, vraag de beheerder de webserver te herstarten.</td></tr>
 </table>
 </section>
@@ -372,7 +377,7 @@ mark.nu { background: var(--mark-nu); }
 <ol class="stappen">
 <li>Meld je aan in de webversie als beheerder.</li>
 <li>Klik bovenaan op <b>GEBRUIKERS</b> (naast BACKUP; enkel zichtbaar voor beheerders).</li>
-<li>Hier kun je gebruikers <b>toevoegen</b>, <b>wijzigen</b> (wachtwoord, terminalnummer, printer, Office 365-adres, beheerder ja/nee), op <b>ACTIEF / NONACTIEF</b> zetten of <b>VERWIJDEREN</b> (een tweede klik bevestigt).</li>
+<li>Hier kun je gebruikers <b>toevoegen</b>, <b>wijzigen</b> (wachtwoord, terminalnummer, printer, Office 365-adres, beheerder ja/nee), op <b>ACTIEF / NONACTIEF</b> zetten of <b>VERWIJDEREN</b> (een tweede klik bevestigt). Een nieuwe gebruiker krijgt printer <i>(volgens terminal)</i>: de vaste printer die bij zijn terminalnummer hoort, zoals in global5.</li>
 </ol>
 <ul>
 <li><b>Nonactief</b> = kan niet aanmelden, maar blijft bewaard. Handig voor iemand die tijdelijk niet werkt.</li>
@@ -528,7 +533,7 @@ sudo bash /mnt/INSTALLEER.sh</code></pre></li>
 uname -m
 df -h /
 hostname -I</code></pre>
-<p>Er moet <code>trixie</code> en <code>aarch64</code> staan. Voor BASIC2C is later ongeveer 60 GB vrij nodig, plus de plaats voor het archief. Noteer het eerste adres: hieronder heet dat <b>IP-PI5</b>. Het mag niet het adres van dhollander zijn (10.0.1.148).</p>
+<p>Er moet <code>trixie</code> en <code>aarch64</code> staan. Voor BASIC2C is later ongeveer 60 GB vrij nodig, plus de plaats voor het archief. Noteer het eerste adres: hieronder heet dat <b>IP-PI5</b>. Het mag niet het adres van dhollander zijn (sinds 22 december 2026 is dat 10.0.0.60; <code>hostname -I</code> op dhollander toont het juiste).</p>
 
 <h3 id="reserve-naam">Stap 2: naam en updates</h3>
 <pre><code>sudo raspi-config nonint do_hostname dhollander2
@@ -695,6 +700,7 @@ De laatste regel moet <code>active</code> tonen.</li>
 </ol>
 
 <h3 id="reserve-adres">Nieuw adres of het oude behouden</h3>
+<div class="let">De adressen hieronder zijn die van 22 december 2026: toen verving de Pi 5 (10.0.0.60) de oude dhollander (10.0.1.148). Bij een volgende crash vul je in plaats van 10.0.1.148 het adres in dat dhollander op dat moment had.</div>
 <table>
 <tr><th></th><th>A. Nieuw adres gebruiken</th><th>B. 10.0.1.148 behouden</th></tr>
 <tr><td>In de router</td><td>Niets</td><td>Reservatie omzetten naar de Pi 5</td></tr>
@@ -854,7 +860,7 @@ Stationsbestanden: <code>PYTHON\stations\&lt;naam van de PC&gt;.json</code>, voo
 <h2>Voorlopige instellingen <span class="beheer-label">BEHEERDER</span></h2>
 <p>Deze instellingen staan bewust zo zolang BASIC2C naast global5 draait. Vóór BASIC2C het echte systeem wordt, moeten ze opnieuw bekeken worden:</p>
 <ul>
-<li>Alle afdrukken naar PDF (teststand) in plaats van naar de printers.</li>
+<li>Alle afdrukken naar PDF (teststand) in plaats van naar de printers. Uitzetten kan per PC of gebruiker: <a href="#mn18">hoofdmenu 18</a>, keuze 4.</li>
 <li>PEPPOL altijd met <code>--test</code>.</li>
 <li>Mail in teststand (<code>mail_test</code>): elke mail naar het eigen adres, niet naar de klant (zie <a href="#facturen-versturen">Facturen versturen</a>).</li>
 <li>Bij elke actualisatie gaat de werkkopie naar <code>OUD</code>.</li>
